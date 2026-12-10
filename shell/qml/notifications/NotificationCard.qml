@@ -48,10 +48,14 @@ GlassModule {
         return Quickshell.iconPath(v, true);
     }
 
+    // The app's own icon, as macOS shows it: its desktop entry's icon, else
+    // the icon the notification names, else a generic one. (An unknown app
+    // used to get the generic executable icon even when it named its own.)
     function iconSource() {
         var w = root.notifications ? root.notifications.windows : null;
-        if (w && root.e.key)
-            return String(w.iconFor(root.e.key));
+        var en = w && root.e.key ? w.entry(root.e.key) : null;
+        if (en && en.icon)
+            return String(Quickshell.iconPath(en.icon, "application-x-executable"));
         var s = root.asSource(root.e.appIcon);
         return s !== "" ? s : Quickshell.iconPath("dialog-information");
     }
@@ -74,7 +78,8 @@ GlassModule {
         root.cancelReply()
 
     radius: Tokens.notifRadius
-    color: Tokens.menuTint
+    // The Control Centre's clear glass: macOS 27 banners match its modules.
+    color: Tokens.notifFill
     implicitWidth: Tokens.notifWidth
     implicitHeight: Tokens.notifPadding * 2 + root.bodyHeight + (root.showExtras && root.hasExtras ? extras.implicitHeight + Tokens.notifGap : 0)
 
@@ -112,7 +117,8 @@ GlassModule {
 
     Image {
         id: thumb
-        visible: String(root.e.image || "") !== ""
+        // Hidden when it only repeats the app icon (notify-send -i sets both).
+        visible: source.toString() !== "" && source.toString() !== icon.source.toString()
         x: root.width - Tokens.notifPadding - width
         y: Tokens.notifPadding + (root.bodyHeight - height) / 2
         width: Tokens.notifThumbSize

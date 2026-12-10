@@ -217,6 +217,7 @@ QtObject {
     // Notifications
     readonly property int notifWidth: 344
     readonly property int notifRadius: 22 // macOS 27 banner (Apple Newsroom)
+    readonly property color notifFill: ccCardFill
     readonly property int notifPadding: 12
     readonly property int notifIconSize: 32
     readonly property int notifThumbSize: 40
@@ -237,8 +238,9 @@ QtObject {
     readonly property int notifStackInset: 8
     readonly property int notifStackLayers: 2
     readonly property int notifExpandedLines: 6
-    readonly property int ncWidth: 360
-    readonly property int ncPadding: 10
+    // No sheet behind the cards (macOS 27): cards line up with the banners.
+    readonly property int ncWidth: notifWidth
+    readonly property int ncPadding: 0
     readonly property int ncGroupGap: 10
     readonly property int ncHeaderFont: 15
     readonly property int notifHistoryMax: 100
