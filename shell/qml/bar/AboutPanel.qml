@@ -20,7 +20,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     implicitWidth: Tokens.aboutWidth
-    implicitHeight: content.implicitHeight + Tokens.sheetPadding * 2
+    implicitHeight: content.implicitHeight + Tokens.aboutPaddingY * 2
 
     FileView {
         id: hostFile
@@ -56,16 +56,21 @@ PanelWindow {
         }
     }
 
+    // About This Mac: the model name large, its parenthesised detail under
+    // it ("MacBook Pro" / "16-inch, M2 Pro, 2023"); the host name stands in
+    // when there is no device-tree model.
+    readonly property var model: About.splitModel(root.open ? read(modelFile) : "")
+    readonly property string hostName: About.orDash(root.open ? read(hostFile) : "")
+
     readonly property var fields: root.open ? [
-        { label: "Name", value: About.orDash(read(hostFile)) },
-        { label: "Model", value: About.cleanModel(read(modelFile)) },
-        { label: "NixOS", value: About.osVersion(read(osFile)) },
-        { label: "Memory", value: About.memTotal(read(memFile)) }
+        { label: "Name", value: root.hostName },
+        { label: "Memory", value: About.memTotal(read(memFile)) },
+        { label: "NixOS", value: About.osVersion(read(osFile)) }
     ] : []
 
     Rectangle {
         anchors.fill: parent
-        radius: Tokens.panelRadius
+        radius: Tokens.sheetRadius
         color: Tokens.menuTint
         border.width: 1
         border.color: Tokens.ccRim
@@ -77,54 +82,85 @@ PanelWindow {
 
             Column {
                 id: content
-                x: Tokens.sheetPadding
-                y: Tokens.sheetPadding
-                width: parent.width - Tokens.sheetPadding * 2
-                spacing: Tokens.aboutRowSpacing
+                y: Tokens.aboutPaddingY
+                width: parent.width
 
                 Text {
-                    text: "About This Computer"
+                    x: Tokens.sheetPadding
+                    width: parent.width - Tokens.sheetPadding * 2
+                    text: root.model.name !== "—" ? root.model.name : root.hostName
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignHCenter
                     color: Tokens.textPrimary
                     font.family: Tokens.fontFamily
                     font.pixelSize: Tokens.aboutTitleSize
                     font.weight: Font.Bold
                 }
 
+                Text {
+                    x: Tokens.sheetPadding
+                    width: parent.width - Tokens.sheetPadding * 2
+                    visible: root.model.detail !== ""
+                    text: root.model.detail
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignHCenter
+                    color: Tokens.textSecondary
+                    font.family: Tokens.fontFamily
+                    font.pixelSize: Tokens.aboutDetailSize
+                }
+
+                Item {
+                    width: 1
+                    height: Tokens.aboutDetailGap
+                }
+
                 Repeater {
                     model: root.fields
 
-                    delegate: Row {
+                    // Label right-aligned against the column split, value in
+                    // grey after it, as About This Mac lays out its rows.
+                    delegate: Item {
                         id: fieldRow
                         required property var modelData
                         width: content.width
-                        spacing: Tokens.sheetSpacing
+                        height: Math.max(Tokens.aboutRowHeight, valueText.implicitHeight)
 
                         Text {
-                            width: Tokens.aboutLabelWidth
+                            x: Tokens.sheetPadding
+                            width: Tokens.aboutLabelRight - Tokens.sheetPadding
                             text: fieldRow.modelData.label
-                            color: Tokens.textSecondary
-                            font.family: Tokens.fontFamily
-                            font.pixelSize: Tokens.panelFontSize
-                        }
-                        Text {
-                            width: parent.width - Tokens.aboutLabelWidth - Tokens.sheetSpacing
-                            text: fieldRow.modelData.value
-                            wrapMode: Text.Wrap
+                            horizontalAlignment: Text.AlignRight
                             color: Tokens.textPrimary
                             font.family: Tokens.fontFamily
-                            font.pixelSize: Tokens.panelFontSize
+                            font.pixelSize: Tokens.aboutFontSize
+                        }
+                        Text {
+                            id: valueText
+                            x: Tokens.aboutLabelRight + Tokens.aboutColumnGap
+                            width: parent.width - x - Tokens.sheetPadding
+                            text: fieldRow.modelData.value
+                            wrapMode: Text.Wrap
+                            color: Tokens.textSecondary
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: Tokens.aboutFontSize
                         }
                     }
                 }
 
+                Item {
+                    width: 1
+                    height: Tokens.aboutButtonGap
+                }
+
                 Rectangle {
-                    width: Tokens.buttonMinWidth
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.max(Tokens.buttonMinWidth, closeLabel.implicitWidth + Tokens.buttonPaddingX * 2)
                     height: Tokens.buttonHeight
                     radius: Tokens.buttonRadius
-                    color: Tokens.buttonFill
-                    anchors.right: parent.right
+                    color: Tokens.sheetButtonFill
 
                     Text {
+                        id: closeLabel
                         anchors.centerIn: parent
                         text: "Close"
                         color: Tokens.textPrimary

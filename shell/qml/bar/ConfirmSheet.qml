@@ -33,11 +33,11 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // No anchors: the compositor centres an unanchored layer surface.
     implicitWidth: Tokens.sheetWidth
-    implicitHeight: content.implicitHeight + Tokens.sheetPadding * 2
+    implicitHeight: content.implicitHeight + Tokens.sheetPaddingTop + Tokens.sheetPadding
 
     Rectangle {
         anchors.fill: parent
-        radius: Tokens.panelRadius
+        radius: Tokens.sheetRadius
         color: Tokens.menuTint
         border.width: 1
         border.color: Tokens.ccRim
@@ -48,49 +48,51 @@ PanelWindow {
             Keys.onEscapePressed: root.cancel()
             Keys.onReturnPressed: root.confirm()
 
+            // macOS 27 alert: left-aligned title, then full-width capsule
+            // buttons stacked with the action on top.
             Column {
                 id: content
                 x: Tokens.sheetPadding
-                y: Tokens.sheetPadding
+                y: Tokens.sheetPaddingTop
                 width: parent.width - Tokens.sheetPadding * 2
                 spacing: Tokens.sheetSpacing
 
                 Text {
-                    width: parent.width
+                    x: Tokens.sheetTextInset
+                    width: parent.width - Tokens.sheetTextInset * 2
                     text: root.title
                     wrapMode: Text.Wrap
-                    horizontalAlignment: Text.AlignHCenter
                     color: Tokens.textPrimary
                     font.family: Tokens.fontFamily
                     font.pixelSize: Tokens.sheetTitleSize
                     font.weight: Font.Bold
                 }
 
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Tokens.sheetSpacing
+                Column {
+                    width: parent.width
+                    spacing: Tokens.sheetButtonGap
 
                     Repeater {
                         model: [
-                            { text: "Cancel", primary: false },
-                            { text: root.button, primary: true }
+                            { text: root.button, primary: true },
+                            { text: "Cancel", primary: false }
                         ]
 
                         delegate: Rectangle {
                             id: btn
                             required property var modelData
-                            width: Math.max(Tokens.buttonMinWidth, label.implicitWidth + Tokens.buttonPaddingX * 2)
-                            height: Tokens.buttonHeight
-                            radius: Tokens.buttonRadius
-                            color: modelData.primary ? Tokens.accent : Tokens.buttonFill
+                            width: parent.width
+                            height: Tokens.sheetButtonHeight
+                            radius: height / 2
+                            color: modelData.primary ? Tokens.accent : Tokens.sheetButtonFill
 
                             Text {
-                                id: label
                                 anchors.centerIn: parent
                                 text: btn.modelData.text
                                 color: Tokens.textPrimary
                                 font.family: Tokens.fontFamily
                                 font.pixelSize: Tokens.panelFontSize
+                                font.weight: Font.Medium
                             }
                             MouseArea {
                                 anchors.fill: parent

@@ -57,6 +57,15 @@ TestCase {
         compare(About.orDash("  "), "—");
     }
 
+    function test_aboutSplitModel() {
+        compare(About.splitModel("Apple MacBook Pro (16-inch, M2 Pro, 2023)\u0000"),
+                { name: "MacBook Pro", detail: "16-inch, M2 Pro, 2023" });
+        compare(About.splitModel("Raspberry Pi 4 Model B Rev 1.4"),
+                { name: "Raspberry Pi 4 Model B Rev 1.4", detail: "" });
+        compare(About.splitModel(""), { name: "—", detail: "" });
+        compare(About.splitModel("Apple (M1)"), { name: "Apple", detail: "M1" });
+    }
+
     function test_trayClick() {
         // Left and right open the menu whenever there is one.
         compare(M.trayClick("left", true), "menu");

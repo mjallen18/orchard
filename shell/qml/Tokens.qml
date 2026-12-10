@@ -23,7 +23,6 @@ QtObject {
     // Menus measured against the macOS 27 HIG menu renders (2x):
     // radius 11, text 17.5 pt in from the edge, 11 pt separators.
     readonly property int menuRadius: 11
-    readonly property int panelRadius: 22
     readonly property int tileRadius: 14 // tune
 
     // Colours.
@@ -86,18 +85,38 @@ QtObject {
 
     // Apple menu submenu, confirm sheet and About panel (all "tune").
     readonly property int submenuIndent: 14 // tune
-    readonly property int sheetWidth: 320 // tune
-    readonly property int sheetPadding: 20 // tune
-    readonly property int sheetSpacing: 14 // tune
-    readonly property int sheetTitleSize: 13 // tune
-    readonly property int buttonHeight: 24 // tune
-    readonly property int buttonRadius: 6 // tune
-    readonly property int buttonMinWidth: 84 // tune
+    // Confirm sheet: the macOS 27 alert (HIG Alerts render, ~1.41 px/pt):
+    // left-aligned title, full-width capsule buttons stacked with the action
+    // on top.
+    readonly property int sheetWidth: 260
+    readonly property int sheetRadius: 20
+    readonly property int sheetPadding: 15
+    // Text sits this much further in than the buttons.
+    readonly property int sheetTextInset: 6
+    readonly property int sheetPaddingTop: 18
+    readonly property int sheetSpacing: 16
+    readonly property int sheetTitleSize: 13
+    readonly property int sheetButtonHeight: 26
+    readonly property int sheetButtonGap: 6
+    readonly property color sheetButtonFill: Qt.rgba(1, 1, 1, 0.10)
+    // Push buttons (About panel, notifications): macOS 27 About This Mac
+    // "More Info..." is 24 pt tall with 6 pt corners.
+    readonly property int buttonHeight: 24
+    readonly property int buttonRadius: 6
+    readonly property int buttonMinWidth: 84
     readonly property color buttonFill: Qt.rgba(1, 1, 1, 0.18) // tune
-    readonly property int aboutWidth: 300 // tune
-    readonly property int aboutLabelWidth: 110 // tune
-    readonly property int aboutTitleSize: 17 // tune
-    readonly property int aboutRowSpacing: 6 // tune
+    // About panel: macOS 27 About This Mac (Apple Support screenshot, 2x).
+    readonly property int aboutWidth: 280
+    readonly property int aboutPaddingY: 26
+    readonly property int aboutTitleSize: 25
+    readonly property int aboutDetailSize: 11
+    readonly property int aboutFontSize: 11
+    readonly property int aboutRowHeight: 16
+    // Labels end this far from the panel's left edge; values start a gap on.
+    readonly property int aboutLabelRight: 118
+    readonly property int aboutColumnGap: 11
+    readonly property int aboutDetailGap: 20
+    readonly property int aboutButtonGap: 16
 
     // Control Centre, after the macOS 26 press shot: no outer panel; glass
     // modules on a grid of 64 px cells with 12 px gaps (4 cells = 292 wide).
