@@ -6,6 +6,7 @@ import "bar"
 import "controlcentre"
 import "dock"
 import "notifications"
+import "osd"
 import "services"
 import "spotlight"
 import "switcher"
@@ -105,6 +106,20 @@ ShellRoot {
         }
         function close(): void {
             root.ipcControlCentre(false, "");
+        }
+    }
+
+    Osd {
+        id: osd
+        suppressed: root.anyCcOpen
+    }
+
+    // The media keys call this after changing the level: kind is "volume",
+    // "display" or "keyboard".
+    IpcHandler {
+        target: "osd"
+        function show(kind: string): void {
+            osd.show(kind);
         }
     }
 

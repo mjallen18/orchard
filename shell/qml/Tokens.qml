@@ -99,6 +99,8 @@ QtObject {
     readonly property int ccRightMargin: 10
     readonly property int ccTopGap: 6
     readonly property int ccSlide: 6
+    // Volume / brightness overlay: how long it stays after the last key press.
+    readonly property int osdTimeoutMs: 1500
     readonly property int ccTileHeight: ccCell
     readonly property int ccDiscSize: 34 // toggle disc inside a capsule
     readonly property int ccTileIconSize: 34

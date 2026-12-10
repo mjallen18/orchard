@@ -118,7 +118,7 @@ hl.window_rule({
 
 -- Shell surfaces: blur the backdrop and let fully transparent pixels through.
 -- The shell must use exactly these layer namespaces.
-for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "orchard-dock", "orchard-spotlight", "orchard-switcher", "orchard-banners", "orchard-notifcentre" }) do
+for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "orchard-dock", "orchard-spotlight", "orchard-switcher", "orchard-banners", "orchard-notifcentre", "orchard-osd" }) do
     hl.layer_rule({
         name         = ns .. "-blur",
         match        = { namespace = "^" .. ns .. "$" },
@@ -139,11 +139,15 @@ hl.gesture({
     action    = "workspace",
 })
 
--- Media keys.
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
-hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -d kbd_backlight set 10%+"),        { locked = true, repeating = true })
-hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -d kbd_backlight set 10%-"),        { locked = true, repeating = true })
+-- Media keys. Each changes the level itself (so it works with the shell
+-- down), then shows the shell's volume / brightness overlay.
+local function osd(cmd, kind)
+    return hl.dsp.exec_cmd(cmd .. "; qs ipc call osd show " .. kind)
+end
+hl.bind("XF86AudioRaiseVolume",  osd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", "volume"),  { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  osd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "volume"),       { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         osd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "volume"),      { locked = true })
+hl.bind("XF86MonBrightnessUp",   osd("brightnessctl -e4 -n2 set 5%+", "display"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", osd("brightnessctl -e4 -n2 set 5%-", "display"),                  { locked = true, repeating = true })
+hl.bind("XF86KbdBrightnessUp",   osd("brightnessctl -d kbd_backlight set 10%+", "keyboard"),       { locked = true, repeating = true })
+hl.bind("XF86KbdBrightnessDown", osd("brightnessctl -d kbd_backlight set 10%-", "keyboard"),       { locked = true, repeating = true })
