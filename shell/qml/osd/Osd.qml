@@ -12,7 +12,7 @@ import "../lib/osd.js" as O
 // Volume / brightness overlay: one Control Centre slider module under the
 // menu bar at the top right, where macOS 27 shows it, on the focused monitor.
 // The media keys still run wpctl / brightnessctl themselves (so they work
-// with the shell down) and then call `osd show <kind>` over IPC; this only
+// with the shell down) and then call `osd flash <kind>` over IPC; this only
 // reads the new value. Click-through, no keyboard focus.
 PanelWindow {
     id: root

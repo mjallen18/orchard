@@ -143,7 +143,7 @@ in
           verify "$lua"
           for lit in 'float = true' 'special:minimized' \
             'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
-            'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'ipc call spotlight' 'ipc call osd show ' \
+            'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'ipc call spotlight' 'ipc call osd flash ' \
             'allow_session_lock_restore' 'loginctl lock-session' 'XCURSOR_THEME' '"SUPER + SHIFT + 3"'; do
             has "$lua" "$lit"
           done

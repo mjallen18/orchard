@@ -115,10 +115,11 @@ ShellRoot {
     }
 
     // The media keys call this after changing the level: kind is "volume",
-    // "display" or "keyboard".
+    // "display" or "keyboard". Not named `show`: `qs ipc call osd show …`
+    // parses `show` as qs's own `ipc show` subcommand and fails.
     IpcHandler {
         target: "osd"
-        function show(kind: string): void {
+        function flash(kind: string): void {
             osd.show(kind);
         }
     }

@@ -142,7 +142,7 @@ hl.gesture({
 -- Media keys. Each changes the level itself (so it works with the shell
 -- down), then shows the shell's volume / brightness overlay.
 local function osd(cmd, kind)
-    return hl.dsp.exec_cmd(cmd .. "; qs ipc call osd show " .. kind)
+    return hl.dsp.exec_cmd(cmd .. "; qs ipc call osd flash " .. kind)
 end
 hl.bind("XF86AudioRaiseVolume",  osd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", "volume"),  { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume",  osd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "volume"),       { locked = true, repeating = true })
