@@ -78,6 +78,11 @@ PanelWindow {
 
     Rectangle {
         id: panel
+        // Inert once closing. While the menu holds its focus grab, Hyprland
+        // sends a press anywhere outside it to the surface the pointer was
+        // last on (this menu, when an item was hovered), then clears the
+        // grab; the release that follows must not fire that item.
+        enabled: root.open
         width: parent.width
         height: parent.height - Tokens.menuSlide
         y: root.fromBottom ? (root.open ? Tokens.menuSlide : Tokens.menuSlide * 2)

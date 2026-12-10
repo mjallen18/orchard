@@ -204,6 +204,9 @@ PanelWindow {
 
     Item {
         id: panel
+        // Inert once closing: see MenuSurface. A click on the bar after
+        // hovering a tile otherwise reaches that tile as the grab clears.
+        enabled: root.open
         width: parent.width
         height: parent.height - Tokens.ccSlide
         y: root.open ? 0 : -Tokens.ccSlide
