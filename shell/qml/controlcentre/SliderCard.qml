@@ -23,7 +23,7 @@ GlassModule {
 
     width: parent ? parent.width : 0
     // Title, gap, hit strip, each padded — sized from content so they can't overlap.
-    height: Tokens.ccPadding * 2 + titleText.implicitHeight + Tokens.ccSliderTitleGap / 2 + Tokens.ccSliderHitHeight
+    height: Tokens.ccSliderPadY * 2 + titleText.implicitHeight + Tokens.ccSliderTitleGap / 2 + Tokens.ccSliderHitHeight
     radius: Tokens.ccModuleRadius
 
     property real _drag: 0
@@ -32,7 +32,7 @@ GlassModule {
     Text {
         id: titleText
         x: Tokens.ccPadding + 2
-        y: Tokens.ccPadding
+        y: Tokens.ccSliderPadY
         text: root.title
         color: Tokens.textPrimary
         font.family: Tokens.fontFamily
@@ -46,7 +46,7 @@ GlassModule {
         width: parent.width - Tokens.ccPadding * 2
         height: Tokens.ccSliderHitHeight
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Tokens.ccPadding
+        anchors.bottomMargin: Tokens.ccSliderPadY
 
         Glyph {
             id: lowGlyph

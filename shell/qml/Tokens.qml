@@ -85,7 +85,8 @@ QtObject {
 
     // Control Centre, after the macOS 26 press shot: no outer panel; glass
     // modules on a grid of 64 px cells with 12 px gaps (4 cells = 292 wide).
-    readonly property int ccCell: 64
+    // Sizes compared against the macOS 27 Control Center (Apple Mac User Guide).
+    readonly property int ccCell: 60
     readonly property int ccGap: 12
     readonly property int ccWidth: ccCell * 4 + ccGap * 3
     readonly property int ccPadding: 16 // inside a module
@@ -94,8 +95,8 @@ QtObject {
     readonly property int ccTopGap: 6
     readonly property int ccSlide: 6
     readonly property int ccTileHeight: ccCell
-    readonly property int ccDiscSize: 38 // toggle disc inside a capsule
-    readonly property int ccTileIconSize: 38
+    readonly property int ccDiscSize: 34 // toggle disc inside a capsule
+    readonly property int ccTileIconSize: 34
     readonly property int ccTileSubtitleSize: 13
     readonly property int ccRowHeight: 30
     readonly property int ccFieldHeight: 26
@@ -103,7 +104,7 @@ QtObject {
     // Liquid-glass module: faint white fill over the blur, a bright rim, and a
     // top sheen.
     readonly property color ccCardFill: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color ccRim: Qt.rgba(1, 1, 1, 0.30)
+    readonly property color ccRim: Qt.rgba(1, 1, 1, 0.40)
     readonly property color ccSheen: Qt.rgba(1, 1, 1, 0.10)
     readonly property color ccIconOffFill: Qt.rgba(1, 1, 1, 0.18)
     readonly property color ccDiscOn: "white"
@@ -111,9 +112,11 @@ QtObject {
     readonly property color errorColor: "#ff6961"
 
     // Sliders: a thin track between two glyphs, title above.
-    readonly property int ccSliderTitleGap: 10
-    readonly property int ccSliderTrackHeight: 8
-    readonly property int ccSliderHitHeight: 24
+    readonly property int ccSliderTitleGap: 6
+    // Slider modules are about one tile tall (macOS 27).
+    readonly property int ccSliderPadY: 12
+    readonly property int ccSliderTrackHeight: 5
+    readonly property int ccSliderHitHeight: 16
     readonly property color ccSliderTrack: Qt.rgba(1, 1, 1, 0.22)
     readonly property color ccSliderFill: Qt.rgba(1, 1, 1, 0.92)
     readonly property color ccSliderGlyph: Qt.rgba(1, 1, 1, 0.85)

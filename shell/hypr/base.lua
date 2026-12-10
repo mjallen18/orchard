@@ -40,13 +40,17 @@ hl.config({
             color_inactive = "rgba(00000033)",
         },
 
-        -- Starting values, not yet tuned against macOS.
+        -- Tuned against macOS 27's clearer Liquid Glass: a lighter blur
+        -- that keeps the wallpaper readable, without Hyprland's default
+        -- contrast cut that greys it out.
         blur = {
-            enabled  = true,
-            size     = 20,
-            passes   = 3,
-            vibrancy = 0.2,
-            noise    = 0.01,
+            enabled    = true,
+            size       = 8,
+            passes     = 3,
+            contrast   = 1.05,
+            brightness = 1.08,
+            vibrancy   = 0.3,
+            noise      = 0.01,
         },
     },
 
