@@ -157,6 +157,12 @@ PanelWindow {
         closedPicker = picker;
         picker = "";
     }
+    // Shrink back to the tiles once the fade-out is over (not while visible).
+    onVisibleChanged: if (!visible) {
+        surfaceHeight = 0;
+        fitSurface();
+    }
+    Component.onCompleted: fitSurface()
 
     // Sound: bind the default sink so its audio.volume/muted are live.
     readonly property var sink: Pipewire.defaultAudioSink
@@ -200,7 +206,23 @@ PanelWindow {
     }
     // qmllint enable missing-property
     implicitWidth: Tokens.ccWidth
-    implicitHeight: content.implicitHeight + Tokens.ccSlide
+    // The surface never follows the picker's height animation: resizing a
+    // layer surface every frame is a compositor round trip each time, so the
+    // edge lagged the content ("rubberbanding"). It jumps once, at the start,
+    // to the height the content is heading for, and only grows while open;
+    // the animation then runs inside a surface of fixed size. The empty part
+    // is transparent and the input mask leaves it click-through.
+    readonly property real pickerTarget: root.picker !== "" ? pickerColumn.implicitHeight + 20 : 0
+    readonly property real contentTarget: content.implicitHeight - pickerModule.height + root.pickerTarget
+    property real surfaceHeight: 0
+    function fitSurface() {
+        root.surfaceHeight = Math.max(root.surfaceHeight, root.contentTarget, content.implicitHeight);
+    }
+    onContentTargetChanged: root.fitSurface()
+    implicitHeight: Math.max(root.surfaceHeight, 1) + Tokens.ccSlide
+    mask: Region {
+        item: content
+    }
 
     HyprlandFocusGrab {
         windows: [root]
