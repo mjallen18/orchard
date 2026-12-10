@@ -79,7 +79,7 @@ PanelWindow {
                         delegate: Rectangle {
                             id: btn
                             required property var modelData
-                            width: Math.max(Tokens.buttonMinWidth, label.implicitWidth + Tokens.menuItemPaddingX * 2)
+                            width: Math.max(Tokens.buttonMinWidth, label.implicitWidth + Tokens.buttonPaddingX * 2)
                             height: Tokens.buttonHeight
                             radius: Tokens.buttonRadius
                             color: modelData.primary ? Tokens.accent : Tokens.buttonFill

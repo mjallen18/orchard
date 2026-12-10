@@ -91,7 +91,7 @@ PanelWindow {
         radius: Tokens.menuRadius
         color: Tokens.menuTint
         border.width: 1
-        border.color: Tokens.ccRim
+        border.color: Tokens.menuRim
 
         Behavior on opacity {
             NumberAnimation {
@@ -124,7 +124,7 @@ PanelWindow {
                     readonly property bool inert: item.disabled === true
 
                     width: column.width
-                    height: item.separator ? Tokens.menuPaddingY * 2 + 1 : Tokens.menuItemHeight
+                    height: item.separator ? Tokens.menuSeparatorHeight : Tokens.menuItemHeight
 
                     Rectangle {
                         visible: row.item.separator

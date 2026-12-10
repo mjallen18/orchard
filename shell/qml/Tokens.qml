@@ -20,7 +20,9 @@ QtObject {
     readonly property int panelFontSize: 13 // tune
 
     // Radii.
-    readonly property int menuRadius: 14
+    // Menus measured against the macOS 27 HIG menu renders (2x):
+    // radius 11, text 17.5 pt in from the edge, 11 pt separators.
+    readonly property int menuRadius: 11
     readonly property int panelRadius: 22
     readonly property int tileRadius: 14 // tune
 
@@ -70,11 +72,16 @@ QtObject {
     readonly property int menuItemRadius: 8
     readonly property int menuPaddingY: 6
     readonly property int menuPaddingX: 5
-    readonly property int menuItemPaddingX: 10
+    readonly property int menuItemPaddingX: 12
+    readonly property int menuSeparatorHeight: 11
+    // Push buttons (confirm sheet): their own inset, not the menu text inset.
+    readonly property int buttonPaddingX: 10
     readonly property int menuSlide: 4
     readonly property int menuTopGap: 2
     readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.22)
-    readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.15) // tune
+    readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.10)
+    // Menus have a fainter rim than Control Centre modules (ccRim).
+    readonly property color menuRim: Qt.rgba(1, 1, 1, 0.25)
     readonly property color menuTint: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.55) // tune
 
     // Apple menu submenu, confirm sheet and About panel (all "tune").
