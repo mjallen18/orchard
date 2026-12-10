@@ -157,12 +157,6 @@ PanelWindow {
         closedPicker = picker;
         picker = "";
     }
-    // Shrink back to the tiles once the fade-out is over (not while visible).
-    onVisibleChanged: if (!visible) {
-        surfaceHeight = 0;
-        fitSurface();
-    }
-    Component.onCompleted: fitSurface()
 
     // Sound: bind the default sink so its audio.volume/muted are live.
     readonly property var sink: Pipewire.defaultAudioSink
@@ -206,20 +200,14 @@ PanelWindow {
     }
     // qmllint enable missing-property
     implicitWidth: Tokens.ccWidth
-    // The surface never follows the picker's height animation: resizing a
-    // layer surface every frame is a compositor round trip each time, so the
-    // edge lagged the content ("rubberbanding"). It jumps once, at the start,
-    // to the height the content is heading for, and only grows while open;
-    // the animation then runs inside a surface of fixed size. The empty part
-    // is transparent and the input mask leaves it click-through.
-    readonly property real pickerTarget: root.picker !== "" ? pickerColumn.implicitHeight + 20 : 0
-    readonly property real contentTarget: content.implicitHeight - pickerModule.height + root.pickerTarget
-    property real surfaceHeight: 0
-    function fitSurface() {
-        root.surfaceHeight = Math.max(root.surfaceHeight, root.contentTarget, content.implicitHeight);
-    }
-    onContentTargetChanged: root.fitSurface()
-    implicitHeight: Math.max(root.surfaceHeight, 1) + Tokens.ccSlide
+    // A fixed size: the full height under the bar. Resizing a layer surface is
+    // a compositor round trip, so a surface that followed the content made
+    // the picker animation rubberband, and even one resize as a list opened
+    // showed as a hitch on every reopen. The empty part is transparent (not
+    // blurred) and the input mask below leaves it click-through.
+    // qmllint disable missing-property
+    implicitHeight: (root.screen ? root.screen.height : 1117) - Tokens.barHeight - Tokens.ccTopGap
+    // qmllint enable missing-property
     mask: Region {
         item: content
     }
