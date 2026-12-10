@@ -18,6 +18,11 @@ rec {
     speaker-1 = "audio-volume-low-symbolic";
     speaker-2 = "audio-volume-medium-symbolic";
     speaker-3 = "audio-volume-high-symbolic";
+    # Sound output picker rows.
+    output-speakers = "audio-speakers-symbolic";
+    output-headphones = "audio-headphones-symbolic";
+    output-headset = "audio-headset-symbolic";
+    output-display = "video-display-symbolic";
     wifi-1 = "network-wireless-signal-weak-symbolic";
     wifi-2 = "network-wireless-signal-ok-symbolic";
     wifi-3 = "network-wireless-signal-excellent-symbolic";

@@ -128,6 +128,7 @@ QtObject {
     readonly property color ccSliderFill: Qt.rgba(1, 1, 1, 0.92)
     readonly property color ccSliderGlyph: Qt.rgba(1, 1, 1, 0.85)
     readonly property int ccSliderGlyphSize: 14
+    readonly property int ccActionSize: 26 // Sound's output button
     readonly property int ccArtSize: 44
     readonly property int ccArtRadius: 10
     readonly property int ccTransportSize: 18

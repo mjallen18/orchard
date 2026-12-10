@@ -99,7 +99,7 @@ ShellRoot {
 
     IpcHandler {
         target: "controlcentre"
-        // picker: "" for the tiles, or "wifi" / "bluetooth".
+        // picker: "" for the tiles, or "wifi" / "bluetooth" / "sound".
         function open(picker: string): void {
             nc.open = false;
             root.ipcControlCentre(true, picker);

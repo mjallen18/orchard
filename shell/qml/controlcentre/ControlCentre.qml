@@ -21,7 +21,7 @@ PanelWindow {
     property bool open: false
     // The shared Focus service (owned at ShellRoot).
     property var focus: null
-    // "wifi" | "bluetooth" | "" -- which picker is expanded.
+    // "wifi" | "bluetooth" | "sound" | "" -- which picker is expanded.
     property string picker: ""
     // The picker drawn in the expanded module: follows `picker`, but keeps the
     // last one while the module animates closed so its content stays put.
@@ -349,6 +349,14 @@ PanelWindow {
                                 root.open = false;
                             }
                         }
+                        SoundPicker {
+                            visible: root.shownPicker === "sound"
+                            height: visible ? implicitHeight : 0
+                            onSettingsRequested: {
+                                Quickshell.execDetached(["pavucontrol"]);
+                                root.open = false;
+                            }
+                        }
                     }
                 }
 
@@ -383,6 +391,10 @@ PanelWindow {
                         }
                     }
                     onIconClicked: root.sink.audio.muted = !root.sink.audio.muted
+                    // The output list, as macOS 27's button at the end of Sound.
+                    actionIcon: "output-speakers"
+                    actionOn: root.picker === "sound"
+                    onActionClicked: root.picker = root.picker === "sound" ? "" : "sound"
                 }
             }
         }

@@ -120,3 +120,29 @@ function splitNetworks(rows) {
     }
     return {known: connected.concat(known), other: other};
 }
+
+// Sound output picker. Icon for an output from its PipeWire node name and
+// description: headphones / headset / display by keyword, else speakers.
+function outputIcon(name, description) {
+    var s = (String(name || "") + " " + String(description || "")).toLowerCase();
+    if (/headset/.test(s))
+        return "output-headset";
+    if (/headphone|airpods|buds|earphone/.test(s))
+        return "output-headphones";
+    if (/hdmi|displayport|\bdp\b|monitor/.test(s))
+        return "output-display";
+    return "output-speakers";
+}
+
+// Sinks [{id, name, description, nickname}] and the default sink's id ->
+// rows {id, label, icon, checked}, sorted by label. Label: the description
+// ("Built-in Audio Speakers"), else the nickname, else the node name.
+function outputRows(sinks, defaultId) {
+    var out = (sinks || []).map(function (n) {
+        var label = String(n.description || n.nickname || n.name || "");
+        return { id: n.id, label: label, icon: outputIcon(n.name, n.description),
+                 checked: defaultId !== null && defaultId !== undefined && n.id === defaultId };
+    });
+    out.sort(function (a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : 0; });
+    return out;
+}

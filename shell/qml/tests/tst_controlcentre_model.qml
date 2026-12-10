@@ -137,4 +137,26 @@ TestCase {
         var a = [{name: "A", connected: false, status: ""}];
         compare(M.rowsNeedRebuild(a, [{name: "A", connected: false, status: "connecting"}], ""), true);
     }
+
+    function test_outputIcon() {
+        compare(M.outputIcon("alsa_output.platform-sound.HiFi__Speaker__sink", "Built-in Audio Speakers"), "output-speakers");
+        compare(M.outputIcon("alsa_output.platform-sound.HiFi__Headphones__sink", "Headphones"), "output-headphones");
+        compare(M.outputIcon("bluez_output.30_82_16_A6_16_6F.1", "AirPods Pro"), "output-headphones");
+        compare(M.outputIcon("bluez_output.x", "Jabra Headset"), "output-headset");
+        compare(M.outputIcon("alsa_output.pci.hdmi-stereo", "HDMI / DisplayPort 1 Output"), "output-display");
+        compare(M.outputIcon(null, undefined), "output-speakers");
+    }
+
+    function test_outputRows() {
+        var rows = M.outputRows([
+            { id: 70, name: "hp", description: "Headphones" },
+            { id: 69, name: "spk", description: "Built-in Audio Speakers" },
+            { id: 71, name: "bt", description: "", nickname: "Onkyo" }
+        ], 69);
+        compare(rows.map(function (r) { return r.label; }), ["Built-in Audio Speakers", "Headphones", "Onkyo"]);
+        compare(rows.map(function (r) { return r.checked; }), [true, false, false]);
+        compare(rows[1].icon, "output-headphones");
+        compare(M.outputRows([{ id: 1, name: "a" }], null)[0].checked, false);
+        compare(M.outputRows(null, 1), []);
+    }
 }
