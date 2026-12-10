@@ -99,4 +99,10 @@ TestCase {
         // The flattened rows expand the submenu inline like the Apple menu.
         compare(M.flatten(m, "For…").length, 6);
     }
+
+    function test_reopenAllowed() {
+        verify(M.reopenAllowed(0, 1000, 300));
+        verify(!M.reopenAllowed(1000, 1100, 300));
+        verify(M.reopenAllowed(1000, 1300, 300));
+    }
 }

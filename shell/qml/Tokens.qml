@@ -34,6 +34,9 @@ QtObject {
     // Motion.
     readonly property int animFast: 150
     readonly property int animMed: 250
+    // A panel closed by its focus grab this recently is not reopened by the
+    // click that closed it (see lib/menu.js reopenAllowed).
+    readonly property int reopenGuardMs: 300
     // Cubic-bezier control points (x1, y1, x2, y2) for Easing.BezierCurve.
     readonly property var easing: [0.32, 0.72, 0, 1]
 

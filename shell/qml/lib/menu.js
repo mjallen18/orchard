@@ -70,3 +70,11 @@ function trayModel(entries) {
         return item;
     });
 }
+
+// Whether a toggle may open a panel that closed at `closedAt`. A panel's
+// Hyprland focus grab closes it on the press of a click outside it, which
+// includes the bar button that toggles it; that button's click then comes
+// in just after and must leave the panel closed instead of reopening it.
+function reopenAllowed(closedAt, now, guardMs) {
+    return now - closedAt >= guardMs;
+}

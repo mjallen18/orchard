@@ -30,7 +30,22 @@ PanelWindow {
     readonly property var rows: MenuLib.flatten(model, expanded)
     readonly property real checkGutter: MenuLib.hasCheckable(model) ? Tokens.menuCheckGutter : 0
 
-    onOpenChanged: if (!open) expanded = ""
+    // When the menu last closed (for reopenAllowed).
+    property real closedAt: 0
+
+    onOpenChanged: if (!open) {
+        expanded = "";
+        closedAt = Date.now();
+    }
+
+    // Close when open; open (if there is anything to show) unless the click
+    // calling this is the one whose press just closed the menu.
+    function toggle() {
+        if (open)
+            open = false;
+        else if (model.length > 0 && MenuLib.reopenAllowed(closedAt, Date.now(), Tokens.reopenGuardMs))
+            open = true;
+    }
 
     // Stay mapped while the fade-out runs.
     visible: open || panel.opacity > 0

@@ -11,6 +11,7 @@ import ".."
 import "../bar"
 import "../lib/icons.js" as Icons
 import "../lib/ccmodel.js" as Model
+import "../lib/menu.js" as Menu
 
 // Control Centre: a layer-shell panel (`orchard-controlcentre`, blurred by the
 // Hyprland layer rule) hanging under the bar at the top right.
@@ -23,7 +24,18 @@ PanelWindow {
     // "wifi" | "bluetooth" | "" -- which picker is expanded.
     property string picker: ""
 
-    function toggle() { open = !open; }
+    // When the panel last closed, and the picker it showed then: the focus
+    // grab closes it on the press of a click on the bar, before the bar
+    // button's click arrives (see lib/menu.js reopenAllowed).
+    property real closedAt: 0
+    property string closedPicker: ""
+
+    function toggle() {
+        if (open)
+            open = false;
+        else if (Menu.reopenAllowed(closedAt, Date.now(), Tokens.reopenGuardMs))
+            open = true;
+    }
     // Open straight to a list (the bar's Wi-Fi/Bluetooth glyphs); a second
     // click on the same glyph closes the panel.
     function openPicker(name) {
@@ -31,6 +43,8 @@ PanelWindow {
             open = false;
             return;
         }
+        if (!open && closedPicker === name && !Menu.reopenAllowed(closedAt, Date.now(), Tokens.reopenGuardMs))
+            return;
         open = true;
         picker = name;
     }
@@ -134,7 +148,11 @@ PanelWindow {
         }
     }
 
-    onOpenChanged: if (!open) picker = ""
+    onOpenChanged: if (!open) {
+        closedAt = Date.now();
+        closedPicker = picker;
+        picker = "";
+    }
 
     // Sound: bind the default sink so its audio.volume/muted are live.
     readonly property var sink: Pipewire.defaultAudioSink

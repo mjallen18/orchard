@@ -12,14 +12,8 @@ MenuSurface {
     id: root
 
     property var trayItem: null
-    // When the menu last closed: a click on the item that closed it (the
-    // focus grab clears first) must not reopen it.
-    property real _closedAt: 0
     // The item's left edge in window coordinates.
     property real _itemX: 0
-
-    onOpenChanged: if (!open)
-        _closedAt = Date.now()
 
     // Opens `item`'s menu under the item's left edge `x`, or closes it.
     function toggleFor(item, x) {
@@ -27,7 +21,8 @@ MenuSurface {
             open = false;
             return;
         }
-        if (!open && trayItem === item && Date.now() - _closedAt < 300)
+        // The press on the item closed the menu: leave it closed.
+        if (!open && trayItem === item && !MenuLib.reopenAllowed(closedAt, Date.now(), Tokens.reopenGuardMs))
             return;
         trayItem = item;
         _itemX = x;

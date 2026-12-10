@@ -11,13 +11,6 @@ MenuSurface {
 
     model: AppMenuLib.appMenuModel(appClass, appTitle)
 
-    function toggle() {
-        if (model.length === 0)
-            open = false;
-        else
-            open = !open;
-    }
-
     function run(action) {
         open = false;
         var lua = AppMenuLib.actionLua(action, appClass);
