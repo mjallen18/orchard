@@ -162,6 +162,18 @@ in
               source = shellConfig;
               recursive = true;
             };
+            # The shell's System Settings window: Spotlight and the Dock find
+            # it through this entry (the Dock maps the org.quickshell window
+            # class to it, see lib/dock.js).
+            xdg.desktopEntries.orchard-settings = {
+              name = "System Settings";
+              genericName = "Settings";
+              comment = "Wi-Fi and Bluetooth settings";
+              exec = "qs ipc call settings open";
+              icon = "preferences-system";
+              categories = [ "Settings" ];
+              terminal = false;
+            };
 
             systemd.user.services.quickshell = {
               Unit = {

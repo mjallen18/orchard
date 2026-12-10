@@ -40,7 +40,14 @@ function matchEntry(appId, entries) {
     return null;
 }
 
+// The shell's own System Settings window has the class org.quickshell; it
+// is shown as the orchard-settings entry when that entry exists.
+var SETTINGS_CLASS = "org.quickshell";
+var SETTINGS_ENTRY = "orchard-settings";
+
 function appKey(appId, entries) {
+    if (lower(appId) === SETTINGS_CLASS && (entries || []).some(function (e) { return e.id === SETTINGS_ENTRY; }))
+        return SETTINGS_ENTRY;
     return matchEntry(appId, entries) || appId;
 }
 

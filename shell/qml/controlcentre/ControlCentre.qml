@@ -346,7 +346,7 @@ PanelWindow {
                             height: visible ? implicitHeight : 0
                             device: root.wifiDevice
                             onSettingsRequested: {
-                                Quickshell.execDetached(["nm-connection-editor"]);
+                                Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "wifi"]);
                                 root.open = false;
                             }
                         }
@@ -355,7 +355,7 @@ PanelWindow {
                             height: visible ? implicitHeight : 0
                             adapter: root.adapter
                             onSettingsRequested: {
-                                Quickshell.execDetached(["blueman-manager"]);
+                                Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "bluetooth"]);
                                 root.open = false;
                             }
                         }

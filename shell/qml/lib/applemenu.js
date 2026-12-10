@@ -15,9 +15,10 @@ function appleMenuModel(user) {
         {
             label: "System Settings", separator: false, action: null,
             children: [
-                cmd("Network…", ["nm-connection-editor"]),
-                cmd("Bluetooth…", ["blueman-manager"]),
-                cmd("Sound…", ["pavucontrol"])
+                cmd("Wi-Fi…", ["qs", "ipc", "call", "settings", "open", "wifi"]),
+                cmd("Bluetooth…", ["qs", "ipc", "call", "settings", "open", "bluetooth"]),
+                cmd("Sound…", ["pavucontrol"]),
+                cmd("Network…", ["nm-connection-editor"])
             ]
         },
         SEP,

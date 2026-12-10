@@ -5,6 +5,13 @@ import "../lib/dock.js" as D
 TestCase {
     name: "Dock"
 
+    function test_settingsWindowKey() {
+        var e = [{ id: "org.quickshell", startupClass: "" }, { id: "orchard-settings", startupClass: "" }];
+        compare(D.appKey("org.quickshell", e), "orchard-settings");
+        compare(D.appKey("org.quickshell", [{ id: "org.quickshell", startupClass: "" }]), "org.quickshell");
+        compare(D.appKey("firefox", e), "firefox");
+    }
+
     function test_matchEntry() {
         var e = [{id: "firefox"}, {id: "com.mitchellh.ghostty"}, {id: "codium", startupClass: "VSCodium"},
                  {id: "claude-desktop", startupClass: ""}, {id: "org.gnome.Nautilus"}];

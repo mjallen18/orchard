@@ -11,10 +11,10 @@ TestCase {
         var m = A.appleMenuModel("alice");
         compare(M.flatten(m, "").length, m.length);
         var rows = M.flatten(m, "System Settings");
-        compare(rows.length, m.length + 3);
+        compare(rows.length, m.length + 4);
         compare(rows[2].expanded, true);
         compare(rows[3].depth, 1);
-        compare(rows[3].item.label, "Network…");
+        compare(rows[3].item.label, "Wi-Fi…");
         compare(M.toggleExpanded("", "System Settings"), "System Settings");
         compare(M.toggleExpanded("System Settings", "System Settings"), "");
     }
@@ -25,8 +25,8 @@ TestCase {
                 ["About This Computer", "", "System Settings", "",
                  "Sleep", "Restart…", "Shut Down…", "", "Lock Screen", "Log Out alice…"]);
         var kids = m[2].children;
-        compare(kids.map(function (i) { return i.action.cmd[0]; }),
-                ["nm-connection-editor", "blueman-manager", "pavucontrol"]);
+        compare(kids.map(function (i) { return i.action.cmd.join(" "); }),
+                ["qs ipc call settings open wifi", "qs ipc call settings open bluetooth", "pavucontrol", "nm-connection-editor"]);
         compare(m[4].action.cmd, ["systemctl", "suspend"]);
         compare(m[5].action.cmd, ["systemctl", "reboot"]);
         compare(m[6].action.cmd, ["systemctl", "poweroff"]);

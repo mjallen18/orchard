@@ -333,4 +333,37 @@ QtObject {
     readonly property int mcHoverRadius: 10 // tune
     readonly property int mcTitleGap: 8 // tune
     readonly property color mcScrim: Qt.rgba(0, 0, 0, 0.30) // tune
+
+    // System Settings window (all "tune" until measured against macOS 27).
+    readonly property int setWidth: 715 // tune
+    readonly property int setHeight: 620 // tune
+    readonly property color setWindowFill: "#1e1e1e" // tune
+    readonly property int setSidebarWidth: 215 // tune
+    // The macOS 27 sidebar floats inside the window, inset and rounded.
+    readonly property int setSidebarInset: 8 // tune
+    readonly property int setSidebarRadius: 16 // tune
+    readonly property color setSidebarFill: Qt.rgba(1, 1, 1, 0.06) // tune
+    readonly property int setSidebarRowHeight: 30 // tune
+    readonly property int setSidebarTile: 22 // tune
+    readonly property int setTrafficSize: 12 // tune
+    readonly property int setTrafficGap: 8 // tune
+    readonly property int setToolbarHeight: 52 // tune
+    readonly property int setTitleSize: 15 // tune
+    readonly property int setPadding: 20 // tune
+    readonly property int setGroupRadius: 12 // tune
+    readonly property color setGroupFill: Qt.rgba(1, 1, 1, 0.05) // tune
+    readonly property color setSeparator: Qt.rgba(1, 1, 1, 0.08) // tune
+    readonly property int setRowHeight: 40 // tune
+    readonly property int setRowPadX: 12 // tune
+    readonly property int setRowTile: 26 // tune
+    readonly property int setSectionGap: 22 // tune
+    readonly property int setSectionTitleGap: 8 // tune
+    readonly property int setFontSize: 13 // tune
+    readonly property int setCaptionSize: 11 // tune
+    readonly property int setButtonHeight: 22 // tune
+    readonly property int setButtonPadX: 10 // tune
+    readonly property color setButtonFill: Qt.rgba(1, 1, 1, 0.12) // tune
+    readonly property color setTileBlue: "#0a84ff" // tune
+    readonly property color setConnectedDot: "#32d74b" // tune
+    readonly property int setSheetWidth: 420 // tune
 }

@@ -118,6 +118,12 @@ hl.window_rule({
     center = true,
     size   = "(monitor_w*0.6) (monitor_h*0.7)",
 })
+-- The shell's System Settings window keeps macOS's fixed width.
+hl.window_rule({
+    name  = "orchard-settings-size",
+    match = { class = "^org\\.quickshell$", title = "^System Settings$" },
+    size  = "715 620",
+})
 
 -- Shell surfaces: blur the backdrop and let fully transparent pixels through.
 -- The shell must use exactly these layer namespaces.

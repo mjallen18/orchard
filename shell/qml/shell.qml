@@ -9,6 +9,7 @@ import "dock"
 import "missioncontrol"
 import "notifications"
 import "osd"
+import "settings"
 import "services"
 import "spotlight"
 import "switcher"
@@ -141,6 +142,21 @@ ShellRoot {
     Switcher {
         id: switcher
         windows: windowsService
+    }
+
+    SettingsWindow {
+        id: settingsWindow
+    }
+
+    IpcHandler {
+        target: "settings"
+        // pane: "wifi" or "bluetooth"; anything else opens Wi-Fi.
+        function open(pane: string): void {
+            spotlight.open = false;
+            nc.open = false;
+            root.closeControlCentres();
+            settingsWindow.show(pane);
+        }
     }
 
     IpcHandler {

@@ -6,7 +6,7 @@ import ".."
 import "../lib/ccmodel.js" as Model
 
 // Paired devices of the default adapter; click connects / disconnects.
-// Pairing new devices stays in blueman (pass 1).
+// Pairing new devices happens in System Settings > Bluetooth.
 Column {
     id: root
 
