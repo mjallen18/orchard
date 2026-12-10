@@ -105,7 +105,8 @@ TestCase {
         verify(o[0].parked);
     }
     function test_commitLua() {
-        var focus = (a) => 'hl.dispatch(hl.dsp.focus({ window = "address:' + a + '" }))';
+        var focus = (a) => 'hl.dispatch(hl.dsp.focus({ window = "address:' + a + '" })) '
+            + 'hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = "address:' + a + '" }))';
         var restore = (a) => 'hl.dispatch(hl.dsp.window.move({ workspace = 1, follow = false, window = "address:' + a + '" })) ' + focus(a);
         // Visible: focus only, even with a minimised sibling.
         compare(S.commitLua({key: "a", address: "0x3", parked: false}, 1,

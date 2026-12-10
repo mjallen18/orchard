@@ -231,6 +231,15 @@ in
   # The Toshy splice inserts the block once, replaces a block written under
   # the pre-rename markers (an existing config must not end up with two),
   # and is idempotent.
+  # The Hyprland patch the NixOS module applies still applies to nixpkgs'
+  # Hyprland source (a dry run: Hyprland itself is not built).
+  hyprland-patch-applies =
+    pkgs.runCommand "hyprland-patch-applies" { nativeBuildInputs = [ pkgs.patch ]; }
+      ''
+        patch --dry-run -p1 -d ${pkgs.hyprland.src} < ${../patches/hyprland-client-minimize.patch}
+        touch $out
+      '';
+
   toshy-splice = pkgs.runCommand "toshy-splice" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     splice=${../shell/toshy/splice.py}
     printf '%s\n' '# chords v1' > snippet.py

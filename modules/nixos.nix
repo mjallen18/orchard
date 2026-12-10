@@ -91,6 +91,19 @@ in
       description = "Spotlight/Nautilus file index (localsearch), started at login.";
     };
 
+    hyprlandMinimizePatch = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Patch Hyprland so an app's own minimize request (e.g. a title-bar
+        minimize button) is reported as the `minimized` IPC event; stock
+        Hyprland drops it, and the shell parks the window on reporting.
+        Hyprland is then built locally instead of coming from the binary
+        cache. Applies to the default `programs.hyprland.package` only: a
+        package set elsewhere is used as given.
+      '';
+    };
+
     quickshellPackage = lib.mkOption {
       type = lib.types.package;
       default = pkgs.quickshell;
@@ -181,6 +194,13 @@ in
         programs.hyprland = {
           enable = true;
           withUWSM = true;
+          package = lib.mkIf cfg.hyprlandMinimizePatch (
+            lib.mkDefault (
+              pkgs.hyprland.overrideAttrs (old: {
+                patches = (old.patches or [ ]) ++ [ ../patches/hyprland-client-minimize.patch ];
+              })
+            )
+          );
         };
 
         # Password check for the Quickshell lock screen (lock.qml).

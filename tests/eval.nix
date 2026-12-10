@@ -16,6 +16,9 @@ let
     programs.orchard = {
       enable = true;
       user = "alice";
+      # The patch makes Hyprland a local build; the toplevels here should
+      # come from the binary cache. `eval-hyprland-patch` covers it.
+      hyprlandMinimizePatch = lib.mkDefault false;
     };
   };
   mkSystem =
@@ -121,8 +124,29 @@ let
       ++ [ hmOnlyUser ]
     )).config;
   hmMessages = config: failedAssertions config.home-manager.users.alice;
+
+  hyprlandPatches =
+    on:
+    map toString
+      (mkSystem [
+        self.nixosModules.default
+        enableShell
+        { programs.orchard.hyprlandMinimizePatch = on; }
+      ]).config.programs.hyprland.package.patches or [ ];
+  hasMinimizePatch = lib.any (lib.hasSuffix "hyprland-client-minimize.patch");
 in
 {
+  # hyprlandMinimizePatch adds the patch to the default Hyprland package, and
+  # leaves the package alone when off (evaluated only, nothing is built).
+  eval-hyprland-patch =
+    assert lib.assertMsg (hasMinimizePatch (
+      hyprlandPatches true
+    )) "Hyprland package lacks the minimize patch";
+    assert lib.assertMsg (
+      !hasMinimizePatch (hyprlandPatches false)
+    ) "minimize patch applied while disabled";
+    pkgs.runCommand "eval-hyprland-patch" { } "touch $out";
+
   # The NixOS module alone evaluates, and warns that the home-manager half
   # is missing.
   eval-nixos-only =

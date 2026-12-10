@@ -170,11 +170,31 @@ function validAddress(address) {
 }
 
 // Lua for `hyprctl eval`; "" for an address that isn't a plain hex id, so
-// nothing from window data is ever spliced into the Lua source.
+// nothing from window data is ever spliced into the Lua source. Every window
+// floats, and focus alone leaves the stacking order as it is, so the window
+// is also raised: otherwise it takes the keyboard while staying behind.
 function focusLua(address) {
     if (!validAddress(address))
         return "";
-    return 'hl.dispatch(hl.dsp.focus({ window = "address:' + address + '" }))';
+    var w = 'window = "address:' + address + '"';
+    return 'hl.dispatch(hl.dsp.focus({ ' + w + ' })) '
+        + 'hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", ' + w + ' }))';
+}
+
+// Lua that parks a window on special:minimized, as Cmd+M does.
+function minimizeLua(address) {
+    if (!validAddress(address))
+        return "";
+    return 'hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:'
+        + address + '" }))';
+}
+
+// Address a Hyprland `minimized` event (data "ADDRESS,1") asks to park, as
+// "0x..."; "" for an un-minimize request or anything malformed. Apps send
+// this from their own minimize button, which Hyprland otherwise ignores.
+function minimizeRequest(data) {
+    var m = /^(?:0x)?([0-9a-fA-F]+),1$/.exec(String(data || ""));
+    return m ? "0x" + m[1] : "";
 }
 
 // Moves a window (e.g. out of special:minimized) to a workspace, then focuses it.
