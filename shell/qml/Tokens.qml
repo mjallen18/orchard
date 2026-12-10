@@ -314,4 +314,23 @@ QtObject {
     readonly property int lockStatusMargin: 20
     readonly property int lockMediaHeight: 64
     readonly property int lockMediaArtSize: 44
+
+    // Mission Control (all "tune" until measured against macOS 27).
+    readonly property int mcSpacesTop: 16 // tune
+    readonly property int mcSpaceWidth: 160 // tune
+    readonly property int mcSpaceGap: 20 // tune
+    readonly property int mcSpaceRadius: 6 // tune
+    readonly property int mcSpaceLabelGap: 6 // tune
+    readonly property int mcSpaceLabelSize: 12 // tune
+    readonly property int mcPlusSize: 40 // tune
+    readonly property int mcAreaTopGap: 28 // tune
+    readonly property int mcSideMargin: 60 // tune
+    readonly property int mcBottomMargin: 100 // tune
+    readonly property int mcGap: 40 // tune
+    // Windows are never shown larger than this fraction of their real size.
+    readonly property real mcMaxScale: 0.85 // tune
+    readonly property int mcHoverRing: 3 // tune
+    readonly property int mcHoverRadius: 10 // tune
+    readonly property int mcTitleGap: 8 // tune
+    readonly property color mcScrim: Qt.rgba(0, 0, 0, 0.30) // tune
 }

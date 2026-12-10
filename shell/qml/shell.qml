@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "bar"
 import "controlcentre"
 import "dock"
+import "missioncontrol"
 import "notifications"
 import "osd"
 import "services"
@@ -19,6 +21,8 @@ ShellRoot {
     // opened without the pointer: screenshots, testing, key bindings.
     signal ipcControlCentre(bool open, string picker)
     signal ipcAppleMenu(bool open)
+    // Mission Control opens on the focused monitor only.
+    signal ipcMissionControl
 
     // screen name -> true while that screen's Control Centre is open.
     property var ccOpen: ({})
@@ -140,6 +144,16 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "missioncontrol"
+        function toggle(): void {
+            spotlight.open = false;
+            nc.open = false;
+            root.closeControlCentres();
+            root.ipcMissionControl();
+        }
+    }
+
+    IpcHandler {
         target: "switcher"
         function next(): void {
             spotlight.open = false;
@@ -245,6 +259,24 @@ ShellRoot {
             AppleMenu {
                 id: apple
                 screen: scope.modelData
+            }
+
+            MissionControl {
+                id: mission
+                screen: scope.modelData
+                windows: windowsService
+                wallpaperUrl: wallpaper.imageUrl
+            }
+
+            Connections {
+                target: root
+                function onIpcMissionControl() {
+                    // qmllint disable missing-property
+                    var m = Hyprland.focusedMonitor;
+                    // qmllint enable missing-property
+                    if (mission.open || (m && m.name === scope.modelData.name))
+                        mission.toggle();
+                }
             }
         }
     }

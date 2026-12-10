@@ -143,7 +143,7 @@ in
           verify "$lua"
           for lit in 'float = true' 'special:minimized' \
             'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
-            'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'ipc call spotlight' 'ipc call osd flash ' \
+            'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'orchard-missioncontrol' 'ipc call spotlight' 'ipc call osd flash ' 'ipc call missioncontrol toggle' 'XF86LaunchA' \
             'allow_session_lock_restore' 'loginctl lock-session' 'XCURSOR_THEME' '"SUPER + SHIFT + 3"'; do
             has "$lua" "$lit"
           done
@@ -180,7 +180,7 @@ in
           controlcentre/ControlCentre.qml controlcentre/Tile.qml controlcentre/WifiPicker.qml \
           controlcentre/BluetoothPicker.qml controlcentre/SoundPicker.qml lib/ccmodel.js \
           lib/services.js services/Brightness.qml services/Focus.qml services/Notifications.qml services/Windows.qml services/DockState.qml services/Launcher.qml services/Calculator.qml services/FileSearch.qml controlcentre/SliderCard.qml \
-          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml osd/Osd.qml lib/osd.js; do
+          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml osd/Osd.qml lib/osd.js missioncontrol/MissionControl.qml lib/missioncontrol.js; do
           [ -f "$qml/$f" ] || { echo "missing required file: $f"; exit 1; }
         done
 

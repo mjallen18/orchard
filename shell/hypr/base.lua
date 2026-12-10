@@ -130,6 +130,14 @@ for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "o
     })
 end
 
+-- Mission Control animates its own thumbnails from the windows' real places;
+-- a compositor fade on top would hide that.
+hl.layer_rule({
+    name    = "orchard-missioncontrol-noanim",
+    match   = { namespace = "^orchard-missioncontrol$" },
+    no_anim = true,
+})
+
 -- Drag / resize with Option + mouse (physical Ctrl reaches Hyprland as SUPER
 -- in GUI windows under Toshy, and Ctrl-click must stay a right click).
 hl.bind("ALT + mouse:272", hl.dsp.window.drag(),   { mouse = true })
@@ -154,3 +162,10 @@ hl.bind("XF86MonBrightnessUp",   osd("brightnessctl -e4 -n2 set 5%+", "display")
 hl.bind("XF86MonBrightnessDown", osd("brightnessctl -e4 -n2 set 5%-", "display"),                  { locked = true, repeating = true })
 hl.bind("XF86KbdBrightnessUp",   osd("brightnessctl -d kbd_backlight set 10%+", "keyboard"),       { locked = true, repeating = true })
 hl.bind("XF86KbdBrightnessDown", osd("brightnessctl -d kbd_backlight set 10%-", "keyboard"),       { locked = true, repeating = true })
+
+-- Mission Control: the F3 key on Apple keyboards (XF86LaunchA), and Ctrl+Up.
+-- Under Toshy physical Ctrl reaches Hyprland as SUPER in GUI windows, so
+-- both chords are bound.
+hl.bind("XF86LaunchA", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
+hl.bind("CTRL + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
+hl.bind("SUPER + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
