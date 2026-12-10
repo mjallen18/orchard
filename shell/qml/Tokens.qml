@@ -45,6 +45,9 @@ QtObject {
     // menu bar (Apple Mac User Guide, Control Center page).
     readonly property int itemSpacing: 18
     readonly property int barPaddingX: 10
+    // The app name's highlight capsule sits right against the Apple logo's,
+    // as menu titles do on macOS 27 (logo centre to name ~24-30 px).
+    readonly property int barLogoGap: 0
 
     // Bar / menu metrics (all "tune").
     readonly property int iconSize: 16
@@ -213,7 +216,7 @@ QtObject {
 
     // Notifications
     readonly property int notifWidth: 344
-    readonly property int notifRadius: 18
+    readonly property int notifRadius: 22 // macOS 27 banner (Apple Newsroom)
     readonly property int notifPadding: 12
     readonly property int notifIconSize: 32
     readonly property int notifThumbSize: 40

@@ -47,8 +47,8 @@ PanelWindow {
 
     // Left items start at barPaddingX and must end before the notch.
     readonly property var fit: Layout.fitBeforeNotch(
-        Tokens.barPaddingX, [logo.width, nameText.implicitWidth], Tokens.itemSpacing, bar.notchL)
-    readonly property real nameX: Tokens.barPaddingX + logo.width + Tokens.itemSpacing
+        Tokens.barPaddingX, [logo.width, nameText.implicitWidth], Tokens.barLogoGap, bar.notchL)
+    readonly property real nameX: Tokens.barPaddingX + logo.width + Tokens.barLogoGap
 
     // No background: macOS 26's default bar is clear over the wallpaper.
     Item {
