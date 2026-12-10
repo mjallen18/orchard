@@ -51,7 +51,35 @@ function strengthBucket(s) {
 }
 
 function rowKey(r) {
-    return [r.name, r.known, r.connected, r.secured, strengthBucket(r.strength)].join("|");
+    return [r.name, r.known, r.connected, r.secured, strengthBucket(r.strength), r.status || ""].join("|");
+}
+
+// What a picker row shows for a connection in progress or just failed:
+// `state` is "connecting" | "disconnecting" | "connected" | "disconnected";
+// `pending` is a connect the user started that has not resolved yet.
+// -> { status: "" | "connecting" | "disconnecting" | "failed", subtitle }
+function rowStatus(state, pending, failed) {
+    if (state === "connecting" || (pending && state !== "connected"))
+        return { status: "connecting", subtitle: "Connecting…" };
+    if (state === "disconnecting")
+        return { status: "disconnecting", subtitle: "Disconnecting…" };
+    if (failed && state !== "connected")
+        return { status: "failed", subtitle: "Couldn't connect" };
+    return { status: "", subtitle: "" };
+}
+
+// Outcome of a pending Bluetooth connect `elapsedMs` after the click:
+// "done" once connected, "failed" once the device is back to disconnected
+// (after a short settle, since the state only flips to connecting once the
+// call is under way) or after `timeoutMs`, else "wait".
+function resolvePending(connected, state, elapsedMs, settleMs, timeoutMs) {
+    if (connected)
+        return "done";
+    if (elapsedMs >= timeoutMs)
+        return "failed";
+    if (state === "disconnected" && elapsedMs >= settleMs)
+        return "failed";
+    return "wait";
 }
 
 // Whether a picker must replace its row model. Replacing destroys every

@@ -23,6 +23,10 @@ PanelWindow {
     property var focus: null
     // "wifi" | "bluetooth" | "" -- which picker is expanded.
     property string picker: ""
+    // The picker drawn in the expanded module: follows `picker`, but keeps the
+    // last one while the module animates closed so its content stays put.
+    property string shownPicker: ""
+    onPickerChanged: if (picker !== "") shownPicker = picker
 
     // When the panel last closed, and the picker it showed then: the focus
     // grab closes it on the press of a click on the bar, before the bar
@@ -180,8 +184,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "orchard-controlcentre"
     WlrLayershell.layer: WlrLayer.Overlay
-    // On demand so the inline Wi-Fi password field can take typing.
-    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // The keyboard while open, as on macOS: Escape closes it at once (on
+    // demand focus only arrived after a click inside), and the inline Wi-Fi
+    // password field takes typing.
+    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
         right: true
@@ -299,10 +305,25 @@ PanelWindow {
 
                 // The expanded picker: a full-width module under the tiles.
                 GlassModule {
-                    visible: root.picker !== ""
+                    id: pickerModule
+                    visible: height > 0
                     width: parent.width
-                    height: visible ? pickerColumn.implicitHeight + 20 : 0
+                    height: root.picker !== "" ? pickerColumn.implicitHeight + 20 : 0
+                    opacity: root.picker !== "" ? 1 : 0
                     radius: Tokens.ccModuleRadius
+                    clip: true
+                    onHeightChanged: if (height === 0) root.shownPicker = ""
+
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: Tokens.animMed
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Tokens.easing.concat([1, 1])
+                        }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation { duration: Tokens.animFast }
+                    }
 
                     Column {
                         id: pickerColumn
@@ -311,7 +332,7 @@ PanelWindow {
                         width: parent.width - Tokens.ccPadding
 
                         WifiPicker {
-                            visible: root.picker === "wifi"
+                            visible: root.shownPicker === "wifi"
                             height: visible ? implicitHeight : 0
                             device: root.wifiDevice
                             onSettingsRequested: {
@@ -320,7 +341,7 @@ PanelWindow {
                             }
                         }
                         BluetoothPicker {
-                            visible: root.picker === "bluetooth"
+                            visible: root.shownPicker === "bluetooth"
                             height: visible ? implicitHeight : 0
                             adapter: root.adapter
                             onSettingsRequested: {

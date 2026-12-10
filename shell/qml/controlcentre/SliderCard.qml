@@ -88,6 +88,16 @@ GlassModule {
                 height: parent.height
                 radius: height / 2
                 color: Tokens.ccSliderFill
+
+                // Glide to changes from elsewhere (brightness/volume keys);
+                // follow the pointer exactly while dragging.
+                Behavior on width {
+                    enabled: !root.dragging
+                    NumberAnimation {
+                        duration: Tokens.animFast
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
 
             MouseArea {

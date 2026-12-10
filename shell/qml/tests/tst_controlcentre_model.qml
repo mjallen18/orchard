@@ -114,4 +114,27 @@ TestCase {
         compare(s.other.length, 0);
         compare(M.splitNetworks([]).known.length, 0);
     }
+
+    function test_rowStatus() {
+        compare(M.rowStatus("connecting", false, false).status, "connecting");
+        compare(M.rowStatus("disconnected", true, false).subtitle, "Connecting…");
+        compare(M.rowStatus("connected", true, false).status, "");
+        compare(M.rowStatus("disconnecting", false, false).subtitle, "Disconnecting…");
+        compare(M.rowStatus("disconnected", false, true).status, "failed");
+        compare(M.rowStatus("connected", false, true).status, "");
+        compare(M.rowStatus("disconnected", false, false).subtitle, "");
+    }
+
+    function test_resolvePending() {
+        compare(M.resolvePending(true, "connected", 100, 1500, 40000), "done");
+        compare(M.resolvePending(false, "disconnected", 100, 1500, 40000), "wait");
+        compare(M.resolvePending(false, "connecting", 20000, 1500, 40000), "wait");
+        compare(M.resolvePending(false, "disconnected", 2000, 1500, 40000), "failed");
+        compare(M.resolvePending(false, "connecting", 40000, 1500, 40000), "failed");
+    }
+
+    function test_rowKeyTracksStatus() {
+        var a = [{name: "A", connected: false, status: ""}];
+        compare(M.rowsNeedRebuild(a, [{name: "A", connected: false, status: "connecting"}], ""), true);
+    }
 }

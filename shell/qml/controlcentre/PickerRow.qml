@@ -12,6 +12,10 @@ Item {
     property string iconName: ""
     property string trailingIcon: ""
     property bool checked: false
+    // A connection is in progress: the circle pulses and clicks are ignored.
+    property bool busy: false
+    // The subtitle reports a failure.
+    property bool failed: false
     signal clicked
 
     width: parent ? parent.width : 0
@@ -32,6 +36,14 @@ Item {
         height: 26
         radius: 13
         color: root.checked ? Tokens.accent : Tokens.ccIconOffFill
+
+        SequentialAnimation on opacity {
+            running: root.busy
+            loops: Animation.Infinite
+            alwaysRunToEnd: true
+            NumberAnimation { to: 0.4; duration: 600; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+        }
 
         Glyph {
             anchors.centerIn: parent
@@ -59,7 +71,7 @@ Item {
             visible: root.subtitle !== ""
             text: root.subtitle
             elide: Text.ElideRight
-            color: Tokens.textSecondary
+            color: root.failed ? Tokens.errorColor : Tokens.textSecondary
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.panelFontSize - 2
         }
@@ -80,6 +92,6 @@ Item {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: root.clicked()
+        onClicked: if (!root.busy) root.clicked()
     }
 }

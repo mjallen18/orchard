@@ -64,7 +64,9 @@ Item {
     }
 
     Timer {
-        interval: 2000 // brief: 2 s while the Control Centre is open
+        // Picks up brightness keys pressed while the Control Centre is open
+        // (backlight sysfs files don't notify).
+        interval: 500
         repeat: true
         running: root.active
         onTriggered: root.refresh()

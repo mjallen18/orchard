@@ -14,6 +14,10 @@ ShellRoot {
     id: root
     // Every Control Centre closes on this (the Notification Centre opening).
     signal closeControlCentres
+    // From IPC (e.g. `qs ipc call controlcentre open wifi`), so panels can be
+    // opened without the pointer: screenshots, testing, key bindings.
+    signal ipcControlCentre(bool open, string picker)
+    signal ipcAppleMenu(bool open)
 
     // screen name -> true while that screen's Control Centre is open.
     property var ccOpen: ({})
@@ -89,6 +93,28 @@ ShellRoot {
                 nc.open = false;
                 spotlight.toggle();
             }
+        }
+    }
+
+    IpcHandler {
+        target: "controlcentre"
+        // picker: "" for the tiles, or "wifi" / "bluetooth".
+        function open(picker: string): void {
+            nc.open = false;
+            root.ipcControlCentre(true, picker);
+        }
+        function close(): void {
+            root.ipcControlCentre(false, "");
+        }
+    }
+
+    IpcHandler {
+        target: "applemenu"
+        function open(): void {
+            root.ipcAppleMenu(true);
+        }
+        function close(): void {
+            root.ipcAppleMenu(false);
         }
     }
 
@@ -183,6 +209,20 @@ ShellRoot {
                 target: root
                 function onCloseControlCentres() {
                     cc.open = false;
+                }
+                function onIpcControlCentre(open, picker) {
+                    if (!open) {
+                        cc.open = false;
+                    } else if (picker !== "") {
+                        cc.open = true;
+                        cc.picker = picker;
+                    } else {
+                        cc.picker = "";
+                        cc.open = true;
+                    }
+                }
+                function onIpcAppleMenu(open) {
+                    apple.open = open;
                 }
             }
 
