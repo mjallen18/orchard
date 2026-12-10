@@ -8,7 +8,9 @@ import "../lib/menu.js" as MenuLib
 
 // Shared drop-down menu: a layer-shell window (not a PopupWindow) so the
 // `orchard-menu` layer rule from hypr/base.lua applies and blurs it. Items are
-// { label, separator, action, children? }; a submenu expands inline.
+// { label, separator, action, children?, disabled?, checked? }; a submenu
+// expands inline, a disabled item is dimmed and inert, and `checked` (true or
+// false) marks a checkable item, drawn with a checkmark when true.
 PanelWindow {
     id: root
 
@@ -16,6 +18,8 @@ PanelWindow {
     property real anchorX: 0
     property bool open: false
     property string expanded: ""
+    // Width of the item column; menus with long labels set it from their text.
+    property real contentWidth: Tokens.menuMinWidth
     // Dock menus open upward from the bottom edge; bar menus drop from the top.
     property bool fromBottom: false
     property real bottomMargin: 0
@@ -24,6 +28,7 @@ PanelWindow {
     signal activated(var action)
 
     readonly property var rows: MenuLib.flatten(model, expanded)
+    readonly property real checkGutter: MenuLib.hasCheckable(model) ? Tokens.menuCheckGutter : 0
 
     onOpenChanged: if (!open) expanded = ""
 
@@ -47,7 +52,7 @@ PanelWindow {
         bottom: root.bottomMargin
     }
     // qmllint enable missing-property
-    implicitWidth: Tokens.menuMinWidth + Tokens.menuPaddingX * 2
+    implicitWidth: root.contentWidth + Tokens.menuPaddingX * 2
     implicitHeight: column.implicitHeight + Tokens.menuPaddingY * 2 + Tokens.menuSlide
 
     HyprlandFocusGrab {
@@ -96,6 +101,7 @@ PanelWindow {
                     id: row
                     required property var modelData
                     readonly property var item: modelData.item
+                    readonly property bool inert: item.disabled === true
 
                     width: column.width
                     height: item.separator ? Tokens.menuPaddingY * 2 + 1 : Tokens.menuItemHeight
@@ -113,15 +119,25 @@ PanelWindow {
                         visible: !row.item.separator
                         anchors.fill: parent
                         radius: Tokens.menuItemRadius
-                        color: mouse.containsMouse ? Tokens.accent : "transparent"
+                        color: mouse.containsMouse && !row.inert ? Tokens.accent : "transparent"
+
+                        Text {
+                            visible: row.item.checked === true
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: Tokens.menuItemPaddingX + row.modelData.depth * Tokens.submenuIndent
+                            text: "✓"
+                            color: row.inert ? Tokens.textSecondary : Tokens.textPrimary
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: Tokens.panelFontSize
+                        }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            x: Tokens.menuItemPaddingX + row.modelData.depth * Tokens.submenuIndent
+                            x: Tokens.menuItemPaddingX + root.checkGutter + row.modelData.depth * Tokens.submenuIndent
                             width: row.width - x - Tokens.menuItemPaddingX * (row.modelData.hasChildren ? 3 : 1)
                             elide: Text.ElideRight
                             text: row.item.label
-                            color: Tokens.textPrimary
+                            color: row.inert ? Tokens.textSecondary : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.panelFontSize
                         }
@@ -140,6 +156,7 @@ PanelWindow {
                         MouseArea {
                             id: mouse
                             anchors.fill: parent
+                            enabled: !row.inert
                             hoverEnabled: true
                             onClicked: {
                                 if (row.modelData.hasChildren) {

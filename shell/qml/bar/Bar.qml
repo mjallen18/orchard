@@ -127,7 +127,14 @@ PanelWindow {
             onPickerRequested: name => bar.pickerRequested(name)
             onControlCentreRequested: bar.controlCentreRequested()
             onNotificationCentreRequested: bar.notificationCentreRequested()
+            openTrayItem: trayMenu.open ? trayMenu.trayItem : null
+            onTrayMenuRequested: (item, x) => trayMenu.toggleFor(item, x)
         }
+    }
+
+    TrayMenu {
+        id: trayMenu
+        screen: bar.screen
     }
 
     AppMenu {

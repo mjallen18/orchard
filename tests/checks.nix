@@ -176,7 +176,7 @@ in
 
         # Pure-logic libraries (Tokens consumers import these).
         qml=${../shell/qml}
-        for f in bar/AppleMenu.qml bar/AboutPanel.qml bar/MenuSurface.qml bar/ConfirmSheet.qml \
+        for f in bar/AppleMenu.qml bar/AboutPanel.qml bar/MenuSurface.qml bar/TrayMenu.qml bar/ConfirmSheet.qml \
           controlcentre/ControlCentre.qml controlcentre/Tile.qml controlcentre/WifiPicker.qml \
           controlcentre/BluetoothPicker.qml lib/ccmodel.js \
           lib/services.js services/Brightness.qml services/Focus.qml services/Notifications.qml services/Windows.qml services/DockState.qml services/Launcher.qml services/Calculator.qml services/FileSearch.qml controlcentre/SliderCard.qml \

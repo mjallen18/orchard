@@ -50,6 +50,10 @@ QtObject {
     readonly property color barTextDarkColor: Qt.rgba(0, 0, 0, 0.85)
     readonly property color barHoverDark: Qt.rgba(0, 0, 0, 0.12)
     readonly property int menuMinWidth: 220
+    // Tray menus grow with their longest label up to this width.
+    readonly property int menuMaxWidth: 420
+    // Left column for checkmarks when any item of the menu can be checked.
+    readonly property int menuCheckGutter: 16
     readonly property int menuItemHeight: 24
     readonly property int menuItemRadius: 8
     readonly property int menuPaddingY: 6

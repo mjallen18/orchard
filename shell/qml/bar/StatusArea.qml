@@ -7,6 +7,7 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import ".."
 import "../lib/icons.js" as Icons
+import "../lib/menu.js" as M
 
 // Right side of the bar, laid out right to left from the edge so it always
 // ends at the screen edge; it lives entirely right of the notch.
@@ -21,6 +22,11 @@ Item {
     property bool notificationCentreOpen: false
     // Clicking the Wi-Fi or Bluetooth glyph opens that list ("wifi" / "bluetooth").
     signal pickerRequested(string name)
+    // A tray item's menu, opened by Bar's TrayMenu; x is the item's left edge
+    // in window coordinates.
+    signal trayMenuRequested(var item, real x)
+    // The tray item whose menu is open (highlighted), or null.
+    property var openTrayItem: null
     property bool controlCentreOpen: false
     property bool focusOn: false
     property color fg: Tokens.textPrimary
@@ -155,6 +161,19 @@ Item {
                          && root.replacedTrayIds.indexOf(trayItem.modelData.id) === -1
                 width: visible ? Tokens.iconSize : 0
                 height: Tokens.iconSize
+                readonly property bool menuOpen: root.openTrayItem === trayItem.modelData
+
+                // Same capsule as the Control Centre glyph, while hovered or
+                // while the item's menu is open.
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width + Tokens.barItemPaddingX * 2 + 6
+                    height: Tokens.barItemHeight
+                    radius: height / 2
+                    color: trayItem.menuOpen || trayMouse.containsMouse ? root.hover : "transparent"
+                    border.width: trayItem.menuOpen ? 1 : 0
+                    border.color: Tokens.ccRim
+                }
 
                 Glyph {
                     anchors.fill: parent
@@ -165,27 +184,22 @@ Item {
                     color: root.fg
                 }
 
-                QsMenuAnchor {
-                    id: trayMenu
-                    menu: trayItem.modelData.menu
-                    anchor.item: trayItem
-                    anchor.edges: Edges.Bottom
-                    anchor.gravity: Edges.Bottom
-                }
-
                 MouseArea {
+                    id: trayMouse
                     anchors.fill: parent
+                    anchors.margins: -6
+                    hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton
-                            || (mouse.button === Qt.LeftButton && trayItem.modelData.onlyMenu)) {
-                            if (trayItem.modelData.hasMenu)
-                                trayMenu.open();
-                        } else if (mouse.button === Qt.MiddleButton) {
+                        var button = mouse.button === Qt.MiddleButton ? "middle"
+                            : mouse.button === Qt.RightButton ? "right" : "left";
+                        var action = M.trayClick(button, trayItem.modelData.hasMenu);
+                        if (action === "menu")
+                            root.trayMenuRequested(trayItem.modelData, trayItem.mapToItem(null, 0, 0).x);
+                        else if (action === "secondary")
                             trayItem.modelData.secondaryActivate();
-                        } else {
+                        else
                             trayItem.modelData.activate();
-                        }
                     }
                 }
             }
