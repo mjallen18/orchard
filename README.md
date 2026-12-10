@@ -7,7 +7,30 @@ notifications, lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
 home-manager module (Hyprland config, the shell, theming).
 
-<!-- TODO: screenshot -->
+![The Orchard desktop: menu bar, Dock and wallpaper](docs/screenshots/desktop.jpg)
+
+![Mission Control: the desktop's windows spread out, with the Spaces bar above](docs/screenshots/mission-control.jpg)
+
+<p>
+  <img src="docs/screenshots/control-centre.png" width="290" alt="Control Centre">
+  <img src="docs/screenshots/sound-output.png" width="290" alt="Control Centre with the sound output list open">
+</p>
+
+<p>
+  <img src="docs/screenshots/apple-menu.png" width="240" alt="The Apple menu">
+  <img src="docs/screenshots/about.png" width="296" alt="About This Computer">
+</p>
+
+<p>
+  <img src="docs/screenshots/notification.png" width="363" alt="A notification banner">
+  <img src="docs/screenshots/volume.png" width="293" alt="The volume overlay">
+</p>
+
+<img src="docs/screenshots/spotlight.png" width="472" alt="Spotlight">
+
+The wallpaper in these screenshots is an abstract gradient generated for
+them. By default Orchard shows Bing's picture of the day; set
+`programs.orchard.wallpaper` to use your own.
 
 ## Requirements
 
