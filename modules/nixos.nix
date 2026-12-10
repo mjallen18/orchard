@@ -1,0 +1,301 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.programs.orchard;
+  shellLib = import ../lib { inherit lib; };
+  inherit (shellLib) render icons mkShellConfig;
+  shellConfig = mkShellConfig {
+    inherit pkgs;
+    settings = {
+      loginUser = cfg.user;
+      inherit (cfg) displayName notch wallpaper;
+    };
+    icons = icons.resolveIcons {
+      inherit pkgs;
+      package = cfg.statusIcons.package;
+      name = cfg.statusIcons.name;
+      overrides = cfg.statusIcons.overrides;
+      logo = cfg.logo;
+    };
+  };
+in
+{
+  options.programs.orchard = {
+    enable = lib.mkEnableOption "the macOS-like Hyprland + Quickshell session (greetd, UWSM, Quickshell shell)";
+
+    user = lib.mkOption {
+      type = lib.types.str;
+      description = "Login user the greeter and lock screen are for.";
+    };
+
+    displayName = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Name shown on the greeter and lock screen.";
+    };
+
+    monitors = lib.mkOption {
+      type = lib.types.listOf lib.types.attrs;
+      default = render.defaultMonitors;
+      description = "Monitor rules for the session's and the greeter's Hyprland configs.";
+    };
+
+    notch = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.submodule {
+          options = {
+            output = lib.mkOption {
+              type = lib.types.str;
+              description = "Output with the notch.";
+            };
+            left = lib.mkOption {
+              type = lib.types.int;
+              description = "x-coordinate where the notch starts, in logical px from the output's left edge.";
+            };
+            right = lib.mkOption {
+              type = lib.types.int;
+              description = "x-coordinate where the notch ends, in logical px from the output's left edge.";
+            };
+          };
+        }
+      );
+      default = null;
+      description = "Notch geometry for the menu bar, or null for none.";
+    };
+
+    wallpaper = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = ''
+        A local image for the login screen, and the default for the
+        home-manager `wallpaper`. When set, nothing is fetched from Bing.
+        Use a Nix path literal (`./wall.jpg`, copied to the store) or a
+        world-readable file: the login screen runs as greetd's `greeter`
+        user, which cannot read files in your home directory.
+      '';
+    };
+
+    greeter.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Run the Quickshell login screen under greetd.";
+    };
+
+    localsearch.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Spotlight/Nautilus file index (localsearch), started at login.";
+    };
+
+    quickshellPackage = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.quickshell;
+      defaultText = lib.literalExpression "pkgs.quickshell";
+      description = "Quickshell package (>= 0.3).";
+    };
+
+    statusIcons = {
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.adwaita-icon-theme;
+        defaultText = lib.literalExpression "pkgs.adwaita-icon-theme";
+        description = "Icon theme package the status icons are resolved from.";
+      };
+      name = lib.mkOption {
+        type = lib.types.str;
+        default = "Adwaita";
+        description = ''
+          Icon theme name inside the package (a directory under share/icons).
+          Lookup does not follow the theme's `Inherits=`: icons that only a
+          parent theme has need `overrides`.
+        '';
+      };
+      overrides = lib.mkOption {
+        type = lib.types.attrsOf lib.types.path;
+        default = { };
+        description = "Per-slot icon files replacing the theme's.";
+      };
+    };
+
+    logo = lib.mkOption {
+      type = lib.types.path;
+      default = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
+      defaultText = lib.literalExpression ''"''${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg"'';
+      description = "SVG shown in place of the Apple logo in the menu bar.";
+    };
+
+    shellConfig = lib.mkOption {
+      type = lib.types.package;
+      readOnly = true;
+      internal = true;
+      description = "The generated QML tree (shared with the home-manager module).";
+    };
+
+    internal.greeterLua = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      internal = true;
+      description = "The generated greeter Hyprland config.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        programs.orchard = {
+          inherit shellConfig;
+          internal.greeterLua = render.renderGreeter {
+            inherit (cfg) monitors;
+            qml = shellConfig;
+            quickshell = cfg.quickshellPackage;
+            hyprland = config.programs.hyprland.package;
+          };
+        };
+
+        assertions = [
+          {
+            assertion = lib.versionAtLeast config.programs.hyprland.package.version "0.57";
+            message = "orchard needs Hyprland >= 0.57 (Lua config); follow nixpkgs-unstable";
+          }
+          {
+            assertion = lib.versionAtLeast cfg.quickshellPackage.version "0.3";
+            message = "orchard needs Quickshell >= 0.3; follow nixpkgs-unstable";
+          }
+          {
+            assertion = config.users.users ? ${cfg.user};
+            message = "programs.orchard.user '${cfg.user}' is not in users.users";
+          }
+        ];
+
+        warnings =
+          lib.optional
+            (
+              !(config ? home-manager && (config.home-manager.users.${cfg.user}.programs.orchard.enable or false))
+            )
+            "programs.orchard: no home-manager user '${cfg.user}' enables programs.orchard; the session will start with Hyprland's stock config";
+
+        programs.hyprland = {
+          enable = true;
+          withUWSM = true;
+        };
+
+        # Password check for the Quickshell lock screen (lock.qml).
+        security.pam.services.orchard-lock = { };
+
+        systemd.user.services.hyprpolkitagent = {
+          description = "Hyprland polkit authentication agent";
+          wantedBy = [ "graphical-session.target" ];
+          partOf = [ "graphical-session.target" ];
+          after = [ "graphical-session.target" ];
+          serviceConfig = {
+            ExecStart = "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent";
+            Restart = "on-failure";
+          };
+        };
+
+        xdg.portal = {
+          enable = true;
+          extraPortals = [
+            # xdg-desktop-portal-hyprland comes from programs.hyprland.
+            pkgs.xdg-desktop-portal-gtk
+          ];
+        };
+
+        services.upower.enable = true;
+
+        hardware.bluetooth.enable = true;
+
+        environment.systemPackages = [
+          cfg.quickshellPackage
+        ]
+        ++ (with pkgs; [
+          brightnessctl
+          grim
+          slurp
+          wl-clipboard
+          # Spotlight maths (qalc)
+          libqalculate
+          # Plasma's Konsole/Spectacle aren't in this session.
+          ghostty
+          libnotify
+          # Finder stand-in / app icons for the Dock.
+          nautilus
+          # gio for Empty Trash
+          glib
+          whitesur-icon-theme
+          # The greeter (no home) finds the macOS cursor here.
+          apple-cursor
+          (writeShellApplication {
+            name = "orchard-screenshot";
+            runtimeInputs = [
+              grim
+              slurp
+              wl-clipboard
+              libnotify
+            ];
+            # macOS naming and location; also copies to the clipboard.
+            text = ''
+              dir="''${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+              mkdir -p "$dir"
+              f="$dir/Screenshot $(date '+%Y-%m-%d at %-I.%M.%S %p').png"
+              if [ "''${1:-area}" = full ]; then
+                grim "$f"
+              else
+                region=$(slurp) || exit 0
+                grim -g "$region" "$f"
+              fi
+              wl-copy <"$f"
+              notify-send -i "$f" "Screenshot" "$(basename "$f")"
+            '';
+          })
+          networkmanagerapplet # nm-connection-editor
+          blueman
+          pavucontrol
+        ]);
+      }
+
+      (lib.mkIf cfg.greeter.enable {
+        # Quickshell login screen (greeter.qml) inside a bare Hyprland run
+        # by greetd as the `greeter` user; replaces tuigreet. Plain
+        # Hyprland, not start-hyprland: that watchdog restarts a crashed
+        # compositor in --safe-mode, which ignores -c and loads the stock
+        # config (SUPER+Q terminal) as `greeter`. Here a crash just exits
+        # and greetd restarts the greeter. greeter.lua exits Hyprland when
+        # the greeter quits, so greetd then starts the real session.
+        # greetd's `greeter` user has no home (/var/empty); greeter.lua
+        # points Quickshell's dirs at the runtime dir. Power buttons need
+        # no polkit rule: logind's stock policy allows
+        # suspend/reboot/poweroff for the active local session.
+        services.greetd = {
+          enable = true;
+          settings.default_session = {
+            command = "${lib.getExe' config.programs.hyprland.package "Hyprland"} -c ${pkgs.writeText "greeter.lua" cfg.internal.greeterLua}";
+            user = "greeter";
+          };
+        };
+      })
+
+      (lib.mkIf cfg.localsearch.enable {
+        # Spotlight/Nautilus file index.
+        services.gnome.localsearch.enable = true;
+        # The miner is D-Bus-activated, so without this the first Spotlight
+        # query finds nothing until something else wakes it. Starting it at
+        # login lets the index build before it is needed. The unit comes from
+        # the package, hence a drop-in.
+        systemd.user.services."localsearch-3" = {
+          overrideStrategy = "asDropin";
+          wantedBy = [ "graphical-session.target" ];
+          # Upstream requires XDG_SESSION_CLASS=user in the user manager's
+          # environment, which this session never imports, so the unit was
+          # skipped both at login and on D-Bus activation. An empty
+          # assignment clears the condition.
+          unitConfig.ConditionEnvironment = "";
+        };
+      })
+    ]
+  );
+}

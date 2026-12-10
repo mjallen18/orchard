@@ -1,0 +1,350 @@
+{
+  config,
+  lib,
+  options,
+  osConfig,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.programs.orchard;
+  sysCfg = osConfig.programs.orchard;
+  shellLib = import ../lib { inherit lib; };
+  inherit (sysCfg) shellConfig;
+  osEnabled = osConfig.programs.orchard.enable or false;
+  # Both the shell and the lock screen (a separate process started by
+  # hypridle) read the wallpaper from this variable.
+  wallpaperEnv = lib.optional (cfg.wallpaper != null) "ORCHARD_WALLPAPER=\"${cfg.wallpaper}\"";
+in
+{
+  options.programs.orchard = {
+    enable = lib.mkEnableOption "the macOS-like Hyprland + Quickshell session for this user";
+
+    keybindings = lib.mkOption {
+      type = lib.types.enum [
+        "super"
+        "toshy"
+      ];
+      default = "super";
+      description = ''
+        `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to
+        Super+Alt+Ctrl+<key>, and its keymap is spliced into Toshy's config.
+      '';
+    };
+
+    terminal = lib.mkOption {
+      type = lib.types.str;
+      default = "ghostty";
+      description = "Terminal command the Hyprland binds launch.";
+    };
+
+    hyprland.extraConfig = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "Lua appended to the generated hyprland.lua.";
+    };
+
+    wallpaper = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      # `or null`: without the NixOS module the friendly assertion below
+      # must still be reachable.
+      default = osConfig.programs.orchard.wallpaper or null;
+      defaultText = lib.literalExpression "osConfig.programs.orchard.wallpaper";
+      description = ''
+        Wallpaper file. When null, the Bing picture of the day is fetched.
+        Use a Nix path literal (copied to the store) or a world-readable
+        file; the login screen runs as greetd's `greeter` user and cannot
+        read your home directory.
+      '';
+    };
+
+    appearance = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts.";
+      };
+      fonts = {
+        sans = lib.mkOption {
+          type = lib.types.str;
+          default = "Inter";
+          description = "UI font family name.";
+        };
+        sansPackage = lib.mkOption {
+          type = lib.types.package;
+          default = pkgs.inter;
+          defaultText = lib.literalExpression "pkgs.inter";
+          description = "Package providing the UI font.";
+        };
+        monospace = lib.mkOption {
+          type = lib.types.str;
+          default = "JetBrainsMono NFM";
+          description = "Monospace font family name.";
+        };
+        monospacePackage = lib.mkOption {
+          type = lib.types.package;
+          default = pkgs.nerd-fonts.jetbrains-mono;
+          defaultText = lib.literalExpression "pkgs.nerd-fonts.jetbrains-mono";
+          description = "Package providing the monospace font.";
+        };
+      };
+    };
+
+    firefox.profiles = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ ".config/mozilla/firefox/abc123.default" ];
+      description = "Firefox profile directories (relative to home) that get the WhiteSur theme.";
+    };
+
+    localsearch.directories = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "&DOCUMENTS"
+        "&DOWNLOAD"
+        "&DESKTOP"
+        "&PICTURES"
+        "&MUSIC"
+        "&VIDEOS"
+      ];
+      description = "Directories LocalSearch indexes recursively, for Spotlight file results.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        assertions = [
+          {
+            assertion = osEnabled;
+            message = "programs.orchard (home-manager) needs the NixOS module: set programs.orchard.enable and .user in your NixOS config";
+          }
+        ];
+      }
+
+      # Everything below reads osConfig.programs.orchard, which does not
+      # exist without the NixOS module; the assertion above reports that.
+      (lib.mkIf osEnabled (
+        lib.mkMerge [
+          {
+            # State (dock pins, focus, notification history) used to live in
+            # ~/.local/state/macos-shell. Move it once. `run` honours dry-run;
+            # never `exit` here: it would abort the whole activation.
+            home.activation.orchardStateMigrate = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+              old="$HOME/.local/state/macos-shell"
+              new="$HOME/.local/state/orchard"
+              if [ -d "$old" ] && [ ! -e "$new" ]; then
+                run mv "$old" "$new"
+              fi
+            '';
+
+            xdg.configFile."hypr/hyprland.lua".text = shellLib.render.renderHyprland {
+              inherit (sysCfg) monitors;
+              inherit (cfg) keybindings terminal;
+              extraConfig = cfg.hyprland.extraConfig;
+            };
+            xdg.configFile."quickshell" = {
+              source = shellConfig;
+              recursive = true;
+            };
+
+            systemd.user.services.quickshell = {
+              Unit = {
+                Description = "Quickshell (macOS-like shell)";
+                PartOf = [ "graphical-session.target" ];
+                After = [ "graphical-session.target" ];
+                # Quickshell doesn't notice the config symlinks being swapped
+                # by a switch, so restart it whenever the QML changes.
+                X-Restart-Triggers = [ "${shellConfig}" ];
+              };
+              Service = {
+                ExecStart = "${sysCfg.quickshellPackage}/bin/quickshell -p ${config.xdg.configHome}/quickshell";
+                Restart = "on-failure";
+                # Dock-launched apps share this cgroup; don't kill them with the shell.
+                KillMode = "process";
+                Environment = lib.optional cfg.appearance.enable "QS_ICON_THEME=WhiteSur-dark" ++ wallpaperEnv;
+              };
+              Install.WantedBy = [ "graphical-session.target" ];
+            };
+
+            # Lock before suspend, like macOS; deliberately no idle timeouts.
+            # No after_sleep_cmd: Hyprland already wakes displays on input
+            # (misc.key_press_enables_dpms), and `hyprctl dispatch dpms` syntax
+            # is unverified for the Lua-era 0.57.
+            services.hypridle = {
+              enable = true;
+              settings.general = {
+                # Deliberately no --no-duplicate: if lock.qml ever failed to load,
+                # Quickshell would keep running with no window and no lock, and
+                # --no-duplicate would then turn every later lock request into an
+                # "already running" exit 0 (lid closes unlocked). So a lock
+                # request while locked starts a second instance, and Hyprland
+                # (misc.allow_session_lock_restore) lets it replace the held
+                # lock without telling the old client. lock.qml therefore kills
+                # every other lock.qml once it is secure, and quits itself if
+                # it is not secure within 15 s (request ignored).
+                lock_cmd = "quickshell -p ${config.xdg.configHome}/quickshell/lock.qml";
+                # 3 = hold sleep until the compositor reports the session
+                # locked (hypridle 0.1.8, src/core/Hypridle.cpp: "case 3: wait
+                # until locked", via hyprland-lock-notify-v1). The default 2
+                # only waits when the commands mention hyprlock.
+                inhibit_sleep = 3;
+                before_sleep_cmd = "loginctl lock-session";
+              };
+            };
+
+            fonts.fontconfig.enable = true;
+
+            # Ghostty draws its own title bar here (Hyprland draws none).
+            programs.ghostty = {
+              enable = true;
+              settings.window-decoration = lib.mkDefault "client";
+            };
+          }
+
+          # The lock screen is its own quickshell process, started by hypridle,
+          # so the wallpaper variable must reach hypridle too.
+          (lib.mkIf (cfg.wallpaper != null) {
+            systemd.user.services.hypridle.Service.Environment = wallpaperEnv;
+          })
+
+          (lib.mkIf cfg.appearance.enable (
+            {
+              # Ghostty's built-in macOS Terminal colours.
+              programs.ghostty.settings = {
+                theme = lib.mkDefault "Apple System Colors";
+                font-family = lib.mkDefault cfg.appearance.fonts.monospace;
+              };
+
+              home.packages = [
+                cfg.appearance.fonts.sansPackage
+                cfg.appearance.fonts.monospacePackage
+              ];
+
+              # macOS look for apps. WhiteSur dark for GTK 3/4 and Qt (Kvantum),
+              # WhiteSur icons, the Apple cursor, buttons on the left.
+              home.pointerCursor = {
+                # Other modules may disable it (e.g. on a desktop-less host).
+                enable = lib.mkForce true;
+                name = "macOS";
+                package = pkgs.apple-cursor;
+                size = 24;
+                gtk.enable = true;
+                x11.enable = true;
+              };
+              gtk = {
+                enable = true;
+                theme = {
+                  name = "WhiteSur-Dark";
+                  package = pkgs.whitesur-gtk-theme;
+                };
+                # libadwaita ignores gtk-theme and only reads gtk-4.0/gtk.css.
+                gtk4.theme = config.gtk.theme;
+                iconTheme = {
+                  name = "WhiteSur-dark";
+                  package = pkgs.whitesur-icon-theme;
+                };
+                font = {
+                  name = cfg.appearance.fonts.sans;
+                  size = 11;
+                };
+                gtk3.extraConfig.gtk-decoration-layout = "close,minimize,maximize:";
+                gtk4.extraConfig.gtk-decoration-layout = "close,minimize,maximize:";
+              };
+              dconf.settings = {
+                "org/gnome/desktop/wm/preferences".button-layout = "close,minimize,maximize:";
+                "org/gnome/desktop/interface" = {
+                  color-scheme = "prefer-dark";
+                  gtk-theme = "WhiteSur-Dark";
+                };
+              };
+              # Kvantum is only a style plugin; qtct is the platform theme that
+              # carries the icon theme and font to Qt apps.
+              qt =
+                let
+                  ct = {
+                    Appearance = {
+                      style = "kvantum";
+                      icon_theme = "WhiteSur-dark";
+                      custom_palette = false;
+                    };
+                    Fonts = {
+                      general = ''"${cfg.appearance.fonts.sans},11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"'';
+                      fixed = ''"${cfg.appearance.fonts.monospace},11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"'';
+                    };
+                  };
+                in
+                {
+                  enable = true;
+                  platformTheme.name = "qtct";
+                  style.name = "kvantum";
+                  qt5ctSettings = ct;
+                  qt6ctSettings = ct;
+                };
+              xdg.configFile."Kvantum/kvantum.kvconfig".text = "[General]\ntheme=WhiteSurDark\n";
+              xdg.configFile."Kvantum/WhiteSur".source = "${pkgs.whitesur-kde}/share/Kvantum/WhiteSur";
+
+              # WhiteSur Firefox theme. Only the two prefs the theme needs:
+              # user.js prefs persist in prefs.js after the session is switched
+              # off, and these two are inert elsewhere.
+              home.file = lib.mkMerge (
+                map (p: {
+                  "${p}/chrome".source = import ../shell/firefox.nix { inherit pkgs; };
+                  "${p}/user.js".text = ''
+                    user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+                    user_pref("svg.context-properties.content.enabled", true);
+                  '';
+                }) cfg.firefox.profiles
+              );
+            }
+            # Ghostty gets Stylix's colours and 0.85 opacity if Stylix is on;
+            # turn that off so Ghostty keeps its macOS Terminal look.
+            // lib.optionalAttrs (options ? stylix) {
+              stylix.targets.ghostty.enable = false;
+            }
+          ))
+
+          # LocalSearch scope for Spotlight file results. metadata.db marks
+          # a Calibre library, so its book files are skipped.
+          (lib.mkIf sysCfg.localsearch.enable {
+            dconf.settings."org/freedesktop/tracker/miner/files" = {
+              index-recursive-directories = cfg.localsearch.directories;
+              index-single-directories = [ ];
+              ignored-directories = [
+                ".cache"
+                ".git"
+                "node_modules"
+                "result"
+                "po"
+                "CVS"
+                "core-dumps"
+                "lost+found"
+              ];
+              ignored-directories-with-content = [
+                ".nomedia"
+                ".trackerignore"
+                "metadata.db"
+              ];
+              throttle = 20;
+              low-disk-space-limit = 5;
+            };
+          })
+
+          # Toshy's config is a mutable user file written by its own
+          # installer, so splice our keymap into its `user_apps` slice
+          # (preserved across Toshy upgrades) between our own markers.
+          # Idempotent; skipped silently if Toshy's config isn't there yet.
+          # The keymap is gated on DESKTOP_ENV == 'hyprland', so it stays
+          # inert under other desktops. `run` honours home-manager dry-run. Must never `exit` (activation snippet).
+          (lib.mkIf (cfg.keybindings == "toshy") {
+            home.activation.toshyHyprlandChords = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+              run ${pkgs.python3}/bin/python3 ${../shell/toshy/splice.py} \
+                "${config.xdg.configHome}/toshy/toshy_config.py" \
+                ${../shell/toshy/hyprland-slice.py} || true
+            '';
+          })
+        ]
+      ))
+    ]
+  );
+}

@@ -1,0 +1,326 @@
+{ pkgs }:
+let
+  inherit (pkgs) lib;
+  shellLib = import ../lib { inherit lib; };
+  inherit (shellLib.render) defaultMonitors renderHyprland renderGreeter;
+
+  macbookMonitors = [
+    {
+      output = "eDP-1";
+      mode = "preferred";
+      position = "0x0";
+      scale = 2;
+    }
+  ]
+  ++ defaultMonitors;
+
+  adwaita = shellLib.icons.resolveIcons {
+    inherit pkgs;
+    package = pkgs.adwaita-icon-theme;
+    name = "Adwaita";
+    logo = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
+  };
+
+  # A generated tree as the module would build it for a notched laptop.
+  shellConfig = shellLib.mkShellConfig {
+    inherit pkgs;
+    settings = {
+      loginUser = "alice";
+      displayName = "Alice";
+      notch = {
+        output = "eDP-1";
+        left = 761;
+        right = 967;
+      };
+      wallpaper = "/nix/store/example-wallpaper.jpg";
+    };
+    icons = adwaita;
+  };
+
+  hyprDefault = pkgs.writeText "hyprland-default.lua" (renderHyprland {
+    monitors = defaultMonitors;
+    keybindings = "super";
+    terminal = "ghostty";
+    extraConfig = "";
+  });
+  hyprMacbook = pkgs.writeText "hyprland-macbook.lua" (renderHyprland {
+    monitors = macbookMonitors;
+    keybindings = "toshy";
+    terminal = "foot --app-id \"x\"";
+    extraConfig = "-- extra";
+  });
+  greeterArgs = {
+    qml = shellConfig;
+    inherit (pkgs) quickshell hyprland;
+  };
+  greeterDefault = pkgs.writeText "greeter-default.lua" (
+    renderGreeter (greeterArgs // { monitors = defaultMonitors; })
+  );
+  greeterMacbook = pkgs.writeText "greeter-macbook.lua" (
+    renderGreeter (greeterArgs // { monitors = macbookMonitors; })
+  );
+in
+{
+  # toLua is what every generated Lua value goes through.
+  render-unit =
+    let
+      inherit (shellLib.lua) toLua;
+      cases = [
+        {
+          got = toLua "o'brien \"x\" \\";
+          want = ''"o'brien \"x\" \\"'';
+        }
+        {
+          got = toLua {
+            output = "eDP-1";
+            scale = 2;
+          };
+          want = ''{ output = "eDP-1", scale = 2 }'';
+        }
+        {
+          got = toLua null;
+          want = "nil";
+        }
+        {
+          got = toLua "a\nb";
+          want = ''"a\nb"'';
+        }
+        {
+          got = toLua [
+            1
+            1.5
+            true
+            [ ]
+          ];
+          want = "{ 1, 1.5, true, {} }";
+        }
+        {
+          got = toLua {
+            "a-b" = false;
+            "end" = 1;
+            x_1 = { };
+          };
+          want = ''{ ["a-b"] = false, ["end"] = 1, x_1 = {} }'';
+        }
+      ];
+    in
+    pkgs.runCommand "render-unit" { } ''
+      ${lib.concatImapStringsSep "\n" (i: c: ''
+        diff -u ${pkgs.writeText "want-${toString i}" c.want} ${pkgs.writeText "got-${toString i}" c.got} \
+          || { echo "toLua case ${toString i} differs"; exit 1; }
+      '') cases}
+      touch $out
+    '';
+
+  # Compositor config for the macOS-like Hyprland session. verify-config
+  # catches unknown keys/leaves (parse + semantic); the greps pin the
+  # contract the shell depends on (layer namespaces, special
+  # workspaces); the QML tests and qmllint cover the shell sources.
+  shell =
+    pkgs.runCommand "orchard"
+      {
+        nativeBuildInputs = [
+          pkgs.hyprland
+          pkgs.qt6.qtdeclarative
+        ];
+        QT_QPA_PLATFORM = "offscreen";
+        # The bare nixpkgs qtdeclarative has no wrapper to set this.
+        QML_IMPORT_PATH = "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml";
+      }
+      ''
+        export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR
+        verify() {
+          out_txt=$(Hyprland --verify-config -c "$1" 2>&1) || true
+          echo "$out_txt"
+          echo "$out_txt" | grep -qx 'config ok' || { echo "$1: verify-config did not report config ok"; exit 1; }
+        }
+        has() { grep -qF -- "$2" "$1" || { echo "$1: missing literal: $2"; exit 1; }; }
+        hasnt() { ! grep -qF -- "$2" "$1" || { echo "$1: unexpected literal: $2"; exit 1; }; }
+
+        # Session renders: the default (no monitor overrides, physical Super
+        # is Cmd) and a MacBook-like one (notch panel, Toshy chords).
+        for lua in ${hyprDefault} ${hyprMacbook}; do
+          verify "$lua"
+          for lit in 'float = true' 'special:minimized' \
+            'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
+            'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'ipc call spotlight' \
+            'allow_session_lock_restore' 'loginctl lock-session' 'XCURSOR_THEME' '"SUPER + SHIFT + 3"'; do
+            has "$lua" "$lit"
+          done
+          # Apps' own maximize (title-bar button, double-click) must work.
+          hasnt "$lua" 'suppress_event = "maximize"'
+        done
+        hasnt ${hyprDefault} '"eDP-1"'
+        hasnt ${hyprDefault} 'SUPER + ALT + CTRL'
+        has ${hyprDefault} 'local cmd  = "SUPER"'
+        has ${hyprDefault} '"SUPER + SHIFT + TAB"'
+        has ${hyprDefault} '"SUPER + RETURN"'
+        has ${hyprMacbook} '"eDP-1"'
+        has ${hyprMacbook} 'scale = 2'
+        has ${hyprMacbook} 'SUPER + ALT + CTRL'
+        has ${hyprMacbook} 'terminal = "foot --app-id \"x\""'
+        has ${hyprMacbook} '-- extra'
+
+        # The login compositor config, with real store paths filled in.
+        for lua in ${greeterDefault} ${greeterMacbook}; do
+          ! grep -q '@[a-z]*@' "$lua" || { echo "$lua has unfilled placeholders"; exit 1; }
+          verify "$lua"
+          for lit in 'hyprland.start' 'hl.dsp.exit()' 'greeter.qml' 'XCURSOR_THEME'; do
+            has "$lua" "$lit"
+          done
+          ! grep -q 'hl.bind' "$lua" || { echo "$lua: greeter must have no binds"; exit 1; }
+        done
+        hasnt ${greeterDefault} '"eDP-1"'
+        has ${greeterMacbook} '"eDP-1"'
+        has ${greeterMacbook} 'scale = 2'
+
+        # Pure-logic libraries (Tokens consumers import these).
+        qml=${../shell/qml}
+        for f in bar/AppleMenu.qml bar/AboutPanel.qml bar/MenuSurface.qml bar/ConfirmSheet.qml \
+          controlcentre/ControlCentre.qml controlcentre/Tile.qml controlcentre/WifiPicker.qml \
+          controlcentre/BluetoothPicker.qml lib/ccmodel.js \
+          lib/services.js services/Brightness.qml services/Focus.qml services/Notifications.qml services/Windows.qml services/DockState.qml services/Launcher.qml services/Calculator.qml services/FileSearch.qml controlcentre/SliderCard.qml \
+          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml; do
+          [ -f "$qml/$f" ] || { echo "missing required file: $f"; exit 1; }
+        done
+
+        # A dir with a qmldir only exposes the types it lists: an
+        # unlisted file is "not a type" at runtime, and qmllint
+        # doesn't notice. Every component beside a qmldir must be in it.
+        for d in $(find "$qml" -name qmldir -exec dirname {} \;); do
+          for f in "$d"/*.qml; do
+            b=$(basename "$f")
+            # Entry files, not components.
+            [ "$b" = shell.qml ] || [ "$b" = lock.qml ] || [ "$b" = greeter.qml ] && continue
+            grep -qE "[[:space:]]$b\$" "$d/qmldir" || { echo "not in $d/qmldir: $b"; exit 1; }
+          done
+        done
+        # The lock command is pinned: see the comment above it in modules/home.nix.
+        grep -q '^ *lock_cmd = "quickshell -p ' ${../modules/home.nix} || { echo "lock_cmd is not the pinned plain quickshell -p form"; exit 1; }
+        if grep '^ *lock_cmd = ' ${../modules/home.nix} | grep -q -- '--no-duplicate'; then echo "lock_cmd must not use --no-duplicate"; exit 1; fi
+        # Run the tests and lint on the source tree and on a generated one
+        # (rendered Settings.qml, resolved icons, no tests/).
+        for tree in $qml ${shellConfig}; do
+          qmltestrunner -input $qml/tests -import $tree
+
+          # qmllint: only syntax / import / unqualified / missing-property are
+          # fatal; other warnings (Quickshell typeinfo gaps) are noise.
+          # A crash or an empty run must not pass: qmllint exits
+          # non-zero on any warning, so a non-zero exit with no
+          # diagnostic output at all is a tool failure.
+          files=$(find $tree/ -name '*.qml' -not -path '*/tests/*')
+          [ -n "$files" ] || { echo "qmllint: no qml files found in $tree"; exit 1; }
+          rc=0
+          lint=$(qmllint -I ${pkgs.qt6.qtdeclarative}/lib/qt-6/qml -I ${pkgs.quickshell}/lib/qt-6/qml -I $tree \
+            $files 2>&1) || rc=$?
+          echo "$lint"
+          if [ "$rc" -ne 0 ] && ! echo "$lint" | grep -qE '^(Warning|Error|Info):'; then
+            echo "qmllint failed (exit $rc) without diagnostics"; exit 1
+          fi
+          if echo "$lint" | grep -E '\[(syntax|import|unqualified|missing-property)\]'; then
+            echo "qmllint: fatal warnings above"; exit 1
+          fi
+        done
+        [ ! -e ${shellConfig}/tests ] || { echo "generated tree still has tests/"; exit 1; }
+        grep -qF 'loginUser: "alice"' ${shellConfig}/Settings.qml || { echo "generated Settings.qml lacks loginUser"; exit 1; }
+        grep -qF 'wallpaper: "/nix/store/example-wallpaper.jpg"' ${shellConfig}/Settings.qml || { echo "generated Settings.qml lacks wallpaper"; exit 1; }
+        [ -s ${shellConfig}/icons/wifi-2.svg ] || { echo "generated tree lacks resolved icons"; exit 1; }
+        touch $out
+      '';
+
+  # The Toshy splice inserts the block once, replaces a block written under
+  # the pre-rename markers (an existing config must not end up with two),
+  # and is idempotent.
+  toshy-splice = pkgs.runCommand "toshy-splice" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    splice=${../shell/toshy/splice.py}
+    printf '%s\n' '# chords v1' > snippet.py
+    BEGIN='# >>> nix-managed: orchard hyprland chords >>>'
+    LBEGIN='# >>> nix-managed: macos-shell hyprland chords >>>'
+    count() { grep -cF -- "$2" "$1" || true; }
+
+    # Fresh config: inserted once, before the slice end marker.
+    printf '%s\n' 'before' '###  SLICE_MARK_END: user_apps' 'after' > fresh.py
+    python3 $splice fresh.py snippet.py
+    [ "$(count fresh.py "$BEGIN")" = 1 ] || { echo "fresh: block not inserted once"; exit 1; }
+    [ "$(count fresh.py '# chords v1')" = 1 ] || { echo "fresh: snippet missing"; exit 1; }
+
+    # Legacy block: replaced, legacy markers gone, content updated.
+    printf '%s\n' 'before' "$LBEGIN" '# chords v0' \
+      '# <<< nix-managed: macos-shell hyprland chords <<<' \
+      '###  SLICE_MARK_END: user_apps' 'after' > legacy.py
+    python3 $splice legacy.py snippet.py
+    [ "$(count legacy.py macos-shell)" = 0 ] || { echo "legacy: markers remain"; exit 1; }
+    [ "$(count legacy.py "$BEGIN")" = 1 ] || { echo "legacy: new block missing or duplicated"; exit 1; }
+    [ "$(count legacy.py '# chords v0')" = 0 ] || { echo "legacy: old content remains"; exit 1; }
+    [ "$(count legacy.py '# chords v1')" = 1 ] || { echo "legacy: snippet missing"; exit 1; }
+
+    # Rerun: byte-identical.
+    for f in fresh legacy; do
+      cp $f.py $f.before
+      python3 $splice $f.py snippet.py
+      cmp $f.py $f.before || { echo "$f: rerun changed the file"; exit 1; }
+    done
+    touch $out
+  '';
+
+  # Status icons are resolved from an icon theme at build time. Parity
+  # hashes pin that Adwaita 51 gives the same files the shell used to vendor.
+  icons-adwaita =
+    let
+      icons = import ../lib/icons.nix { inherit (pkgs) lib; };
+      resolved = icons.resolveIcons {
+        inherit pkgs;
+        package = pkgs.adwaita-icon-theme;
+        name = "Adwaita";
+        logo = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
+      };
+    in
+    pkgs.runCommand "icons-adwaita" { } ''
+      for s in ${lib.concatStringsSep " " (lib.attrNames icons.slots)} apple-logo control-centre lock screenshot; do
+        [ -s ${resolved}/$s.svg ] || { echo "missing icon: $s"; exit 1; }
+      done
+      check() { echo "$2  ${resolved}/$1.svg" | sha256sum -c -; }
+      check wifi-2 9ca1ac08fc37a610ede54a34a51c9300cc4fbf45220ce1a0acd2745d5a70d794
+      check bluetooth-on aaa724d6ba9a0eec2eaa90a0e9643d392f976348ca76afc4a60eb1dfb85ea7b5
+      check apple-logo 27fb7de01cf47d408bf769b5258f60ce7bb40cb7f2eae2103ba00918adc21006
+      touch $out
+    '';
+
+  icons-missing-fails =
+    let
+      icons = import ../lib/icons.nix { inherit (pkgs) lib; };
+      fake =
+        pkgs.runCommand "fake-icon-theme" { }
+          "mkdir -p $out/share/icons/Fake && touch $out/share/icons/Fake/index.theme";
+      broken = icons.resolveIcons {
+        inherit pkgs;
+        package = fake;
+        name = "Fake";
+        logo = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
+      };
+      failed = pkgs.testers.testBuildFailure broken;
+    in
+    pkgs.runCommand "icons-missing-fails" { } ''
+      grep -F 'has no battery-level-100-plugged-in-symbolic.svg' ${failed}/testBuildFailure.log
+      touch $out
+    '';
+
+  # A theme name that is not in the package names the ones that are.
+  icons-wrong-name-fails =
+    let
+      icons = import ../lib/icons.nix { inherit (pkgs) lib; };
+      failed = pkgs.testers.testBuildFailure (
+        icons.resolveIcons {
+          inherit pkgs;
+          package = pkgs.adwaita-icon-theme;
+          name = "adwaita";
+          logo = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
+        }
+      );
+    in
+    pkgs.runCommand "icons-wrong-name-fails" { } ''
+      grep -F "icon theme 'adwaita' is not in" ${failed}/testBuildFailure.log
+      grep -E 'set statusIcons.name to one of: .*Adwaita' ${failed}/testBuildFailure.log
+      touch $out
+    '';
+}

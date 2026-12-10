@@ -1,0 +1,23 @@
+-- Toshy makes physical Cmd = Right Ctrl, but physical Ctrl is Super in GUI
+-- windows and plain Ctrl in terminals (toshy_config.py l.2439-2452 vs
+-- l.2549-2570), so what Hyprland receives for Cmd+X differs per window and
+-- collides with real Ctrl chords (Ctrl+H, Ctrl+M, Ctrl+Tab...). Instead, the
+-- keymap in toshy/hyprland-slice.py (spliced into Toshy's user_apps slice by
+-- modules/home.nix) rewrites each shortcut below, in every
+-- context, to a chord nothing else produces:
+--   Cmd+<key>        -> SUPER+ALT+CTRL+<key>
+--   Ctrl+Cmd+<key>   -> SUPER+ALT+CTRL+SHIFT+<key>
+-- Without Toshy running these shortcuts simply don't exist (by design).
+
+-- Screenshots (Cmd+Shift+3 whole screen, Cmd+Shift+4/5 region) to
+-- ~/Pictures/Screenshots, also copied to the clipboard.
+hl.bind(cmd .. " + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
+hl.bind(cmd .. " + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
+
+-- Escape hatches that work without Toshy (physical Cmd is SUPER then):
+-- Cmd+Space launcher, Cmd+Return terminal, Cmd+Shift+3/4 screenshots.
+-- With Toshy running these are physical Ctrl chords in GUI windows only.
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs ipc call spotlight toggle"))
+hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(settings.terminal))
+hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
+hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))

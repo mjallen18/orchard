@@ -1,0 +1,14 @@
+Status icons are not vendored. At build time lib/icons.nix resolves each slot
+(wifi-*, battery-*, speaker-*, bluetooth-*, focus, sun, keyboard-brightness)
+from the configured freedesktop icon theme (default: GNOME Adwaita, from
+nixpkgs adwaita-icon-theme) and installs them as <slot>.svg next to the files
+kept here; Glyph.qml loads "../icons/<slot>.svg". A slot the theme lacks fails
+the build; point it at a file with statusIcons.overrides.<slot>.
+
+The menu-bar logo slot (apple-logo.svg) is filled from the `logo` option; the
+slot name is what the QML uses, whatever image you supply.
+
+Kept in this directory (drawn for this shell, CC0 / public domain):
+- control-centre.svg: two toggle pills.
+- lock.svg: simple padlock shape.
+- screenshot.svg: viewfinder corners around a camera.

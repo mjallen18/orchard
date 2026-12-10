@@ -1,0 +1,176 @@
+{ pkgs, self }:
+let
+  inherit (pkgs) lib;
+  nixosModule = {
+    # apple-cursor (the greeter's macOS cursor) is unfree.
+    nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "apple_cursor";
+    users.users.alice.isNormalUser = true;
+    fileSystems."/" = {
+      device = "/dev/vda1";
+      fsType = "ext4";
+    };
+    boot.loader.grub.device = "nodev";
+    system.stateVersion = "25.05";
+  };
+  enableShell = {
+    programs.orchard = {
+      enable = true;
+      user = "alice";
+    };
+  };
+  mkSystem =
+    modules:
+    self.inputs.nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [ nixosModule ] ++ modules;
+    };
+
+  warnText = "no home-manager user 'alice' enables programs.orchard";
+  assertText = "programs.orchard (home-manager) needs the NixOS module: set programs.orchard.enable and .user in your NixOS config";
+  failedAssertions = config: map (a: a.message) (lib.filter (a: !a.assertion) config.assertions);
+
+  hmUser = {
+    home.stateVersion = "25.05";
+    home.username = "alice";
+    home.homeDirectory = "/home/alice";
+  };
+  hmModules = [
+    self.inputs.home-manager.nixosModules.home-manager
+    {
+      home-manager.sharedModules = [ self.homeManagerModules.default ];
+      # So the system's allowUnfreePredicate applies to the user's packages.
+      home-manager.useGlobalPkgs = true;
+    }
+  ];
+
+  nixosOnly =
+    (mkSystem [
+      self.nixosModules.default
+      enableShell
+    ]).config;
+
+  full =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+      ]
+      ++ hmModules
+      ++ [
+        {
+          home-manager.users.alice = {
+            imports = [ hmUser ];
+            programs.orchard.enable = true;
+          };
+        }
+      ]
+    )).config;
+
+  # A NixOS wallpaper becomes the user's default, so the shell, lock screen
+  # and greeter all use the same local file.
+  wallpaperFull =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+        { programs.orchard.wallpaper = "/etc/wallpaper.jpg"; }
+      ]
+      ++ hmModules
+      ++ [ hmOnlyUser ]
+    )).config;
+  wallpaperHm = wallpaperFull.home-manager.users.alice;
+
+  # appearance.enable = false leaves Ghostty's theme and font to the user.
+  plainGhostty =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+      ]
+      ++ hmModules
+      ++ [
+        {
+          home-manager.users.alice = {
+            imports = [ hmUser ];
+            programs.orchard = {
+              enable = true;
+              appearance.enable = false;
+            };
+          };
+        }
+      ]
+    )).config.home-manager.users.alice.programs.ghostty.settings;
+
+  # The home-manager module is on but the NixOS module is not imported at
+  # all (a), or is imported but disabled (b).
+  hmOnlyUser = {
+    home-manager.users.alice = {
+      imports = [ hmUser ];
+      programs.orchard.enable = true;
+    };
+  };
+  hmNoNixosA = (mkSystem (hmModules ++ [ hmOnlyUser ])).config;
+  hmNoNixosB =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+        { programs.orchard.enable = lib.mkForce false; }
+      ]
+      ++ hmModules
+      ++ [ hmOnlyUser ]
+    )).config;
+  hmMessages = config: failedAssertions config.home-manager.users.alice;
+in
+{
+  # The NixOS module alone evaluates, and warns that the home-manager half
+  # is missing.
+  eval-nixos-only =
+    assert lib.assertMsg (lib.any (lib.hasInfix warnText) nixosOnly.warnings)
+      "expected the missing-home-manager warning, got: ${builtins.toJSON nixosOnly.warnings}";
+    assert lib.assertMsg (
+      nixosOnly.services.greetd.enable && nixosOnly.programs.hyprland.enable
+    ) "greetd/hyprland not enabled";
+    pkgs.runCommand "eval-nixos-only" { } ''
+      echo ${nixosOnly.system.build.toplevel.drvPath} > $out
+    '';
+
+  # Both modules on: evaluates, no warning, and the user's Hyprland config
+  # is generated.
+  eval-full =
+    assert lib.assertMsg (
+      !lib.any (lib.hasInfix warnText) full.warnings
+    ) "unexpected missing-home-manager warning: ${builtins.toJSON full.warnings}";
+    assert lib.assertMsg (
+      hmMessages full == [ ]
+    ) "unexpected failed assertions: ${builtins.toJSON (hmMessages full)}";
+    assert lib.assertMsg (lib.hasInfix ''"SUPER + SHIFT + 3"''
+      full.home-manager.users.alice.xdg.configFile."hypr/hyprland.lua".text
+    ) "generated hyprland.lua lacks the screenshot bind";
+    assert lib.assertMsg (
+      full.home-manager.users.alice.programs.orchard.wallpaper == null
+    ) "wallpaper should default to null";
+    assert lib.assertMsg (wallpaperHm.programs.orchard.wallpaper == "/etc/wallpaper.jpg")
+      "NixOS wallpaper did not reach the home-manager default: ${toString wallpaperHm.programs.orchard.wallpaper}";
+    assert lib.assertMsg
+      (lib.elem ''ORCHARD_WALLPAPER="/etc/wallpaper.jpg"'' wallpaperHm.systemd.user.services.quickshell.Service.Environment)
+      "quickshell.service lacks the wallpaper: ${builtins.toJSON wallpaperHm.systemd.user.services.quickshell.Service.Environment}";
+    assert lib.assertMsg (
+      full.home-manager.users.alice.programs.ghostty.settings.theme == [ "Apple System Colors" ]
+    ) "Ghostty theme missing with appearance on";
+    assert lib.assertMsg (
+      plainGhostty == { window-decoration = [ "client" ]; }
+    ) "appearance.enable = false still sets Ghostty settings: ${builtins.toJSON plainGhostty}";
+    pkgs.runCommand "eval-full" { } ''
+      echo ${full.system.build.toplevel.drvPath} > $out
+    '';
+
+  # The home-manager module without a working NixOS module reports the
+  # friendly assertion rather than an obscure missing-attribute error.
+  eval-hm-without-nixos =
+    assert lib.assertMsg (lib.elem assertText (hmMessages hmNoNixosA))
+      "(a) NixOS module not imported: missing friendly assertion, got: ${builtins.toJSON (hmMessages hmNoNixosA)}";
+    assert lib.assertMsg (lib.elem assertText (hmMessages hmNoNixosB))
+      "(b) NixOS module disabled: missing friendly assertion, got: ${builtins.toJSON (hmMessages hmNoNixosB)}";
+    pkgs.runCommand "eval-hm-without-nixos" { } "touch $out";
+}

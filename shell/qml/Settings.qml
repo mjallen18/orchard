@@ -1,0 +1,17 @@
+pragma Singleton
+import QtQuick
+
+// Per-machine values. The flake module generates a replacement for this file
+// from programs.orchard options; these are the defaults.
+QtObject {
+    // Account the greeter authenticates.
+    readonly property string loginUser: ""
+    // Name shown in "Log Out <name>…"; falls back to loginUser when empty.
+    readonly property string displayName: ""
+    // Output with a camera notch ("" = none) and its extent in logical px.
+    readonly property string notchOutput: ""
+    readonly property int notchLeft: 0
+    readonly property int notchRight: 0
+    // Local image for the login screen ("" = fetch Bing's picture of the day).
+    readonly property string wallpaper: ""
+}

@@ -1,0 +1,176 @@
+# Orchard
+
+A macOS-inspired desktop shell for NixOS; today's compositor backend is
+Hyprland. It is a
+Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
+notifications, lock screen and login screen, plus an optional macOS look for
+GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
+home-manager module (Hyprland config, the shell, theming).
+
+<!-- TODO: screenshot -->
+
+## Requirements
+
+- nixpkgs-unstable (Hyprland >= 0.57 for the Lua config, Quickshell >= 0.3).
+  The NixOS module asserts both versions.
+- home-manager, with its NixOS module (`home-manager.nixosModules.home-manager`).
+- The default cursor, apple-cursor, is unfree. Allow it, even with
+  `appearance.enable = false`: the NixOS module installs it for the login
+  screen.
+
+  ```nix
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "apple_cursor" ];
+  ```
+
+## Install
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    orchard = {
+      url = "github:mjallen18/orchard";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+  };
+}
+```
+
+A minimal setup with both modules:
+
+```nix
+nixosConfigurations.laptop = nixpkgs.lib.nixosSystem {
+  system = "x86_64-linux";
+  modules = [
+    home-manager.nixosModules.home-manager
+    orchard.nixosModules.default
+    (
+      { lib, ... }:
+      {
+        programs.orchard = {
+          enable = true;
+          user = "alice";
+          displayName = "Alice";
+        };
+        nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "apple_cursor" ];
+        users.users.alice.isNormalUser = true;
+
+        home-manager.useGlobalPkgs = true; # so the unfree predicate applies to the user's packages
+        home-manager.sharedModules = [ orchard.homeManagerModules.default ];
+        home-manager.users.alice = {
+          programs.orchard.enable = true;
+          home.stateVersion = "25.05";
+          # ...your usual home-manager config
+        };
+      }
+    )
+  ];
+};
+```
+
+The home-manager module needs the NixOS module (it reads the generated shell
+configuration from it); without it you get an assertion explaining that. The
+NixOS module warns if its user has not enabled the home-manager half.
+
+Settings are machine-wide: the login and lock screens and "Log Out …" show
+`programs.orchard.user` (multiple users are out of scope).
+
+## Options
+
+NixOS (`programs.orchard.*`):
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `enable` | `false` | Enable the session (greetd, UWSM, Quickshell, system packages). |
+| `user` | required | Login user the greeter and lock screen are for. |
+| `displayName` | `""` | Name shown on the greeter and lock screen. |
+| `monitors` | one rule: preferred mode, auto position, scale 1 | Monitor rules for the session's and the greeter's Hyprland configs (list of attrsets). |
+| `notch` | `null` | Notch geometry for the menu bar, or null: `output`, and `left` / `right`, the x-coordinates (logical px from the output's left edge) where the notch starts and ends. |
+| `wallpaper` | `null` | Local image for the login screen and the default for the home-manager `wallpaper`; when set, nothing is fetched from Bing. Use a Nix path literal (copied to the store) or a world-readable file: the login screen runs as greetd's `greeter` user. |
+| `greeter.enable` | `true` | Run the Quickshell login screen under greetd. |
+| `localsearch.enable` | `true` | Spotlight/Nautilus file index (localsearch), started at login. |
+| `quickshellPackage` | `pkgs.quickshell` | Quickshell package (>= 0.3). |
+| `statusIcons.package` | `pkgs.adwaita-icon-theme` | Icon theme the status icons are resolved from. |
+| `statusIcons.name` | `"Adwaita"` | Icon theme name inside the package. `Inherits=` is not followed; use `overrides` for slots only a parent theme has. |
+| `statusIcons.overrides` | `{ }` | Per-slot icon files replacing the theme's. |
+| `logo` | NixOS snowflake SVG | SVG shown in place of the Apple logo in the menu bar. |
+
+home-manager (`programs.orchard.*`):
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `enable` | `false` | Enable the session for this user. |
+| `keybindings` | `"super"` | `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to Super+Alt+Ctrl+key. |
+| `terminal` | `"ghostty"` | Terminal command the Hyprland binds launch. |
+| `hyprland.extraConfig` | `""` | Lua appended to the generated `hyprland.lua`. |
+| `wallpaper` | the NixOS `wallpaper` | Wallpaper file. When null, the Bing picture of the day is fetched. Use a Nix path literal (copied to the store) or a world-readable file; the login screen runs as greetd's `greeter` user. |
+| `appearance.enable` | `true` | macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts. |
+| `appearance.fonts.sans` | `"Inter"` | UI font family name. |
+| `appearance.fonts.sansPackage` | `pkgs.inter` | Package providing the UI font. |
+| `appearance.fonts.monospace` | `"JetBrainsMono NFM"` | Monospace font family name. |
+| `appearance.fonts.monospacePackage` | `pkgs.nerd-fonts.jetbrains-mono` | Package providing the monospace font. |
+| `firefox.profiles` | `[ ]` | Firefox profile directories (relative to home) that get the WhiteSur theme. |
+| `localsearch.directories` | documents, downloads, desktop, pictures, music, videos | Directories LocalSearch indexes recursively for Spotlight file results. |
+
+## Keybindings
+
+Physical shortcuts per `keybindings` mode. In `super` mode the Super key is
+Cmd. In `toshy` mode, Cmd and Option are the keys Toshy maps to them, and the
+Toshy keymap rewrites each shortcut into a chord only the generated
+`hyprland.lua` binds (see `shell/toshy/hyprland-slice.py`).
+
+| Action | `super` | `toshy` |
+| --- | --- | --- |
+| Minimise window | Super+M | Cmd+M |
+| Hide the app's windows | Super+H | Cmd+H |
+| Bring minimised/hidden windows back | Super+Ctrl+H | Cmd+Option+H |
+| Fullscreen (bar hidden) | Super+Ctrl+F | Ctrl+Cmd+F |
+| Zoom (maximised, bar visible) | Super+Ctrl+Z | Ctrl+Cmd+Z |
+| Lock screen | Super+Ctrl+Q | Ctrl+Cmd+Q |
+| Snap window to left / right half | Super+Ctrl+Left / Right | Ctrl+Cmd+Left / Right |
+| App switcher, next | Super+Tab | Cmd+Tab |
+| App switcher, previous | Super+Shift+Tab, Super+Ctrl+Tab | Cmd+Shift+Tab |
+| Spotlight | Super+Space | Cmd+Space |
+| Screenshot, full screen | Super+Shift+3 | Cmd+Shift+3 |
+| Screenshot, region | Super+Shift+4 | Cmd+Shift+4, Cmd+Shift+5 |
+| Terminal | Super+Return | Ctrl+Return in GUI windows (see below) |
+
+In `toshy` mode, Super+Space, Super+Return, Super+Shift+3 and Super+Shift+4
+are also bound so Spotlight, a terminal and screenshots work when Toshy is not
+running. While Toshy runs, those chords come from physical Ctrl in GUI
+windows (Toshy turns Ctrl into Super there), so the terminal is Ctrl+Return.
+
+Screenshots go to `~/Pictures/Screenshots` and the clipboard.
+
+## Toshy
+
+[Toshy](https://github.com/RedBearAK/toshy) is not packaged here; install it
+separately. With `keybindings = "toshy"`, home-manager activation splices the
+Hyprland keymap into `~/.config/toshy/toshy_config.py` between its own
+markers (idempotent, safe across Toshy upgrades). If that file does not exist
+yet it is skipped silently; switch again after installing Toshy.
+
+## Privacy
+
+With no wallpaper set (the default) the desktop, lock screen and login screen
+show Bing's picture of the day, downloaded from Microsoft's servers. Set the
+NixOS `programs.orchard.wallpaper` to a local file to avoid any network
+request; it is also the home-manager `wallpaper` default. Setting only the
+home-manager `wallpaper` leaves the login screen fetching from Bing.
+
+## Icons
+
+Status and app icons come from the icon theme you configure (Adwaita by
+default, WhiteSur for apps) and are resolved at build time; none are vendored,
+and each theme keeps its own licence. Three icons shipped here are CC0:
+`control-centre.svg`, `lock.svg` and `screenshot.svg`.
+
+## Disclaimer
+
+Not affiliated with, endorsed by or sponsored by Apple Inc. macOS is a
+trademark of Apple Inc.

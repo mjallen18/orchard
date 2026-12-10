@@ -1,0 +1,36 @@
+.pragma library
+
+var DASH = "—";
+
+function orDash(s) {
+    var t = s === undefined || s === null ? "" : String(s).trim();
+    return t === "" ? DASH : t;
+}
+
+// Device-tree strings are NUL-terminated; FileView hands the NUL through.
+function cleanModel(raw) {
+    if (raw === undefined || raw === null)
+        return DASH;
+    return orDash(String(raw).replace(/\u0000/g, ""));
+}
+
+// `VERSION="25.11 (Xantusia)"` -> "25.11 (Xantusia)".
+function osVersion(osRelease) {
+    if (!osRelease)
+        return DASH;
+    var m = /^VERSION=(.*)$/m.exec(osRelease);
+    if (!m)
+        return DASH;
+    return orDash(m[1].replace(/^["']|["']$/g, ""));
+}
+
+// `MemTotal:       16384000 kB` -> "16 GB" (GiB, rounded like macOS).
+function memTotal(meminfo) {
+    if (!meminfo)
+        return DASH;
+    var m = /^MemTotal:\s*(\d+)\s*kB/m.exec(meminfo);
+    if (!m)
+        return DASH;
+    var gb = Math.round(parseInt(m[1], 10) / 1048576);
+    return (gb < 1 ? 1 : gb) + " GB";
+}

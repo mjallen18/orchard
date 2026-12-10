@@ -1,0 +1,348 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Networking
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import "../services"
+import ".."
+import "../bar"
+import "../lib/icons.js" as Icons
+import "../lib/ccmodel.js" as Model
+
+// Control Centre: a layer-shell panel (`orchard-controlcentre`, blurred by the
+// Hyprland layer rule) hanging under the bar at the top right.
+PanelWindow {
+    id: root
+
+    property bool open: false
+    // The shared Focus service (owned at ShellRoot).
+    property var focus: null
+    // "wifi" | "bluetooth" | "" -- which picker is expanded.
+    property string picker: ""
+
+    function toggle() { open = !open; }
+    // Open straight to a list (the bar's Wi-Fi/Bluetooth glyphs); a second
+    // click on the same glyph closes the panel.
+    function openPicker(name) {
+        if (open && picker === name) {
+            open = false;
+            return;
+        }
+        open = true;
+        picker = name;
+    }
+
+    // Wi-Fi state, derived from the first Wi-Fi device.
+    property var wifiDevice: null
+    property string wifiConnectedName: ""
+    property real wifiStrength: 0
+
+    function refreshWifi() {
+        var dev = null;
+        // The linter cannot resolve ObjectModel.values on this model type.
+        // qmllint disable missing-property
+        var devs = Networking.devices.values;
+        for (var i = 0; i < devs.length; i++) {
+            if (devs[i].type === DeviceType.Wifi) {
+                dev = devs[i];
+                break;
+            }
+        }
+        var name = "";
+        var strength = 0;
+        if (dev) {
+            var nets = dev.networks.values;
+            // qmllint enable missing-property
+            for (var j = 0; j < nets.length; j++) {
+                if (nets[j].connected) {
+                    name = nets[j].name;
+                    strength = Math.max(strength, nets[j].signalStrength);
+                }
+            }
+        }
+        wifiDevice = dev;
+        wifiConnectedName = name;
+        wifiStrength = strength;
+    }
+
+    // Bluetooth state, derived from the default adapter.
+    readonly property var adapter: Bluetooth.defaultAdapter
+    property var btConnected: []
+
+    function refreshBluetooth() {
+        var names = [];
+        if (root.adapter) {
+            // qmllint disable missing-property
+            var devs = root.adapter.devices.values;
+            // qmllint enable missing-property
+            for (var i = 0; i < devs.length; i++) {
+                if (devs[i].connected)
+                    names.push(devs[i].name);
+            }
+        }
+        btConnected = names;
+    }
+
+    onAdapterChanged: refreshBluetooth()
+    Component.onCompleted: {
+        refreshWifi();
+        refreshBluetooth();
+    }
+
+    readonly property var wifiState: Model.wifiTile(root.wifiDevice ? {
+        enabled: Networking.wifiEnabled,
+        hardwareEnabled: Networking.wifiHardwareEnabled,
+        connectedName: root.wifiConnectedName !== "" ? root.wifiConnectedName : null
+    } : null)
+    readonly property var btState: Model.bluetoothTile({
+        present: root.adapter !== null,
+        enabled: root.adapter ? root.adapter.enabled : false,
+        connected: root.btConnected
+    })
+
+    Connections {
+        target: Networking.devices
+        function onValuesChanged() { root.refreshWifi(); }
+    }
+    Instantiator {
+        model: root.wifiDevice ? root.wifiDevice.networks : null
+        delegate: QtObject {
+            id: wifiWatcher
+            required property var modelData
+            readonly property bool c: modelData.connected
+            readonly property real s: modelData.signalStrength
+            onCChanged: root.refreshWifi()
+            onSChanged: root.refreshWifi()
+        }
+    }
+    Connections {
+        target: root.adapter ? root.adapter.devices : null
+        function onValuesChanged() { root.refreshBluetooth(); }
+    }
+    Instantiator {
+        model: root.adapter ? root.adapter.devices : null
+        delegate: QtObject {
+            id: btWatcher
+            required property var modelData
+            readonly property bool c: modelData.connected
+            readonly property string n: modelData.name
+            onCChanged: root.refreshBluetooth()
+            onNChanged: root.refreshBluetooth()
+        }
+    }
+
+    onOpenChanged: if (!open) picker = ""
+
+    // Sound: bind the default sink so its audio.volume/muted are live.
+    readonly property var sink: Pipewire.defaultAudioSink
+    PwObjectTracker {
+        objects: root.sink ? [root.sink] : []
+    }
+
+    // Brightness devices: the display uses the first backlight-class device
+    // (no name); the keyboard backlight is `kbd_backlight`.
+    Brightness {
+        id: display
+        // No name: the first backlight-class device, so any laptop panel.
+        minPercent: 1
+        active: root.open
+    }
+    Brightness {
+        id: keyboard
+        device: "kbd_backlight"
+        active: root.open
+    }
+
+    // Stay mapped while the fade-out runs.
+    visible: open || panel.opacity > 0
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.namespace: "orchard-controlcentre"
+    WlrLayershell.layer: WlrLayer.Overlay
+    // On demand so the inline Wi-Fi password field can take typing.
+    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    anchors {
+        top: true
+        right: true
+    }
+    // The linter has no member info for Quickshell's opaque Margins type.
+    // qmllint disable missing-property
+    margins {
+        top: Tokens.barHeight + Tokens.ccTopGap
+        right: Tokens.ccRightMargin
+    }
+    // qmllint enable missing-property
+    implicitWidth: Tokens.ccWidth
+    implicitHeight: content.implicitHeight + Tokens.ccSlide
+
+    HyprlandFocusGrab {
+        windows: [root]
+        active: root.open
+        onCleared: root.open = false
+    }
+
+    Item {
+        id: panel
+        width: parent.width
+        height: parent.height - Tokens.ccSlide
+        y: root.open ? 0 : -Tokens.ccSlide
+        opacity: root.open ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.animFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Tokens.easing.concat([1, 1])
+            }
+        }
+        Behavior on y {
+            NumberAnimation {
+                duration: Tokens.animFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Tokens.easing.concat([1, 1])
+            }
+        }
+
+        FocusScope {
+            anchors.fill: parent
+            focus: root.open
+            Keys.onEscapePressed: root.open = false
+
+            // No outer panel: each module floats on its own glass (macOS 26).
+            Column {
+                id: content
+                width: parent.width
+                spacing: Tokens.ccGap
+
+                Row {
+                    spacing: Tokens.ccGap
+
+                    Column {
+                        spacing: Tokens.ccGap
+
+                        Tile {
+                            title: "Wi-Fi"
+                            subtitle: root.wifiState.subtitle
+                            iconName: Icons.wifiIcon(root.wifiState.on, root.wifiConnectedName !== "", root.wifiStrength)
+                            on: root.wifiState.on
+                            tileEnabled: root.wifiState.enabled
+                            expanded: root.picker === "wifi"
+                            onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
+                            onExpandRequested: root.picker = root.picker === "wifi" ? "" : "wifi"
+                        }
+                        Tile {
+                            title: "Bluetooth"
+                            subtitle: root.btState.subtitle
+                            iconName: Icons.bluetoothIcon(root.adapter !== null, root.btState.on, root.btConnected.length > 0)
+                            on: root.btState.on
+                            tileEnabled: root.btState.enabled
+                            expanded: root.picker === "bluetooth"
+                            onToggled: root.adapter.enabled = !root.adapter.enabled
+                            onExpandRequested: root.picker = root.picker === "bluetooth" ? "" : "bluetooth"
+                        }
+                    }
+
+                    NowPlaying {}
+                }
+
+                Row {
+                    spacing: Tokens.ccGap
+
+                    Tile {
+                        title: "Focus"
+                        subtitle: root.focus && root.focus.on ? "Do Not Disturb" : ""
+                        iconName: "focus"
+                        on: root.focus ? root.focus.on : false
+                        expandable: false
+                        onToggled: if (root.focus) root.focus.toggle()
+                    }
+                    CircleButton {
+                        iconName: "screenshot"
+                        onClicked: {
+                            root.open = false;
+                            // Let the panel fade before the selection starts.
+                            Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec orchard-screenshot area"]);
+                        }
+                    }
+                    CircleButton {
+                        iconName: "lock"
+                        onClicked: {
+                            root.open = false;
+                            Quickshell.execDetached(["loginctl", "lock-session"]);
+                        }
+                    }
+                }
+
+                // The expanded picker: a full-width module under the tiles.
+                GlassModule {
+                    visible: root.picker !== ""
+                    width: parent.width
+                    height: visible ? pickerColumn.implicitHeight + 20 : 0
+                    radius: Tokens.ccModuleRadius
+
+                    Column {
+                        id: pickerColumn
+                        x: Tokens.ccPadding / 2
+                        y: 10
+                        width: parent.width - Tokens.ccPadding
+
+                        WifiPicker {
+                            visible: root.picker === "wifi"
+                            height: visible ? implicitHeight : 0
+                            device: root.wifiDevice
+                            onSettingsRequested: {
+                                Quickshell.execDetached(["nm-connection-editor"]);
+                                root.open = false;
+                            }
+                        }
+                        BluetoothPicker {
+                            visible: root.picker === "bluetooth"
+                            height: visible ? implicitHeight : 0
+                            adapter: root.adapter
+                            onSettingsRequested: {
+                                Quickshell.execDetached(["blueman-manager"]);
+                                root.open = false;
+                            }
+                        }
+                    }
+                }
+
+                SliderCard {
+                    visible: display.available
+                    title: "Display"
+                    iconName: "sun"
+                    value: display.value
+                    onMoved: v => display.set(v)
+                    onReleased: display.flush()
+                }
+                SliderCard {
+                    visible: keyboard.available
+                    title: "Keyboard Brightness"
+                    iconName: "keyboard-brightness"
+                    value: keyboard.value
+                    onMoved: v => keyboard.set(v)
+                    onReleased: keyboard.flush()
+                }
+                // Hidden when there is no default sink.
+                SliderCard {
+                    visible: root.sink !== null && root.sink.audio !== null
+                    title: "Sound"
+                    iconName: root.sink && root.sink.audio && root.sink.audio.muted ? "speaker-muted" : "speaker-1"
+                    iconNameMax: "speaker-3"
+                    iconClickable: true
+                    value: root.sink && root.sink.audio ? root.sink.audio.volume : 0
+                    onMoved: v => {
+                        if (root.sink && root.sink.audio) {
+                            root.sink.audio.muted = false;
+                            root.sink.audio.volume = v;
+                        }
+                    }
+                    onIconClicked: root.sink.audio.muted = !root.sink.audio.muted
+                }
+            }
+        }
+    }
+}

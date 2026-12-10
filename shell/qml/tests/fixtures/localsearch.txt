@@ -1,0 +1,6 @@
+Results:
+  [1mfile:///home/alice/Documents/My%20Notes/plan%20b.txt[0m
+    ...meeting notes about the plan...
+  file:///home/alice/Documents/report.pdf
+  file:///home/alice/Documents/My%20Notes/plan%20b.txt
+  file:///home/alice/Music/plan.mp3

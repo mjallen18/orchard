@@ -1,0 +1,145 @@
+-------------------------------
+---- ENVIRONMENT VARIABLES ----
+-------------------------------
+
+-- Apple cursor (apple-cursor, appearance in modules/home.nix).
+hl.env("XCURSOR_THEME", "macOS")
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+
+-----------------------
+---- LOOK AND FEEL ----
+-----------------------
+
+hl.config({
+    general = {
+        gaps_in          = 0,
+        gaps_out         = 0,
+        border_size      = 0,
+        resize_on_border = true,
+        allow_tearing    = false,
+        layout           = "dwindle",
+    },
+
+    decoration = {
+        rounding         = 12,
+        rounding_power   = 3,
+        active_opacity   = 1.0,
+        inactive_opacity = 1.0,
+        -- Inactive windows dim slightly, like macOS.
+        dim_inactive     = true,
+        dim_strength     = 0.06,
+
+        -- Soft, large, offset-down shadow; inactive windows get a lighter one.
+        shadow = {
+            enabled        = true,
+            range          = 40,
+            render_power   = 3,
+            offset         = "0 14",
+            color          = "rgba(00000066)",
+            color_inactive = "rgba(00000033)",
+        },
+
+        -- Starting values, not yet tuned against macOS.
+        blur = {
+            enabled  = true,
+            size     = 20,
+            passes   = 3,
+            vibrancy = 0.2,
+            noise    = 0.01,
+        },
+    },
+
+    animations = {
+        enabled = true,
+    },
+
+    misc = {
+        force_default_wallpaper = 0,
+        disable_hyprland_logo   = true,
+        disable_splash_rendering = true,
+        -- A crashed lock program leaves the session locked; a restarted one
+        -- can take the lock over instead of the screen staying black.
+        allow_session_lock_restore = true,
+    },
+
+    input = {
+        kb_layout    = "us",
+        follow_mouse = 1,
+        sensitivity  = 0,
+        touchpad = {
+            natural_scroll = true,
+            -- Two-finger click = right-click, as on macOS. Off, Hyprland picks
+            -- libinput's corner button areas, so a two-finger click is a left click.
+            clickfinger_behavior = true,
+        },
+    },
+
+    gestures = {
+        workspace_swipe_distance = 300,
+    },
+})
+
+-- macOS "ease" curve.
+hl.curve("macos", { type = "bezier", points = { {0.32, 0.72}, {0, 1} } })
+
+-- Windows open with a 0.25 s scale-from-0.9 + fade (speed is in 100 ms units).
+hl.animation({ leaf = "windows",       enabled = true, speed = 2.5, bezier = "macos" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 2.5, bezier = "macos", style = "popin 90%" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 2.5, bezier = "macos", style = "popin 90%" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 2.5, bezier = "macos" })
+-- Workspaces slide horizontally in 0.35 s.
+hl.animation({ leaf = "workspaces",    enabled = true, speed = 3.5, bezier = "macos", style = "slide" })
+-- Shell surfaces fade rather than pop.
+hl.animation({ leaf = "layers",        enabled = true, speed = 2.5, bezier = "macos", style = "fade" })
+
+--------------------------------
+---- WINDOWS AND WORKSPACES ----
+--------------------------------
+
+-- Every window floats. Centring and the 60% x 70% default size apply only to
+-- ordinary top-level windows: modal dialogs (file pickers, auth prompts) keep
+-- the size they ask for. Rules apply in order, so this one wins for floating.
+hl.window_rule({
+    name  = "orchard-float-everything",
+    match = { class = ".*" },
+    float = true,
+})
+hl.window_rule({
+    name   = "orchard-center-and-size-toplevels",
+    match  = { class = ".*", modal = false },
+    center = true,
+    size   = "(monitor_w*0.6) (monitor_h*0.7)",
+})
+
+-- Shell surfaces: blur the backdrop and let fully transparent pixels through.
+-- The shell must use exactly these layer namespaces.
+for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "orchard-dock", "orchard-spotlight", "orchard-switcher", "orchard-banners", "orchard-notifcentre" }) do
+    hl.layer_rule({
+        name         = ns .. "-blur",
+        match        = { namespace = "^" .. ns .. "$" },
+        blur         = true,
+        ignore_alpha = 0.0,
+    })
+end
+
+-- Drag / resize with Option + mouse (physical Ctrl reaches Hyprland as SUPER
+-- in GUI windows under Toshy, and Ctrl-click must stay a right click).
+hl.bind("ALT + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind("ALT + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Three-finger horizontal swipe switches workspace.
+hl.gesture({
+    fingers   = 3,
+    direction = "horizontal",
+    action    = "workspace",
+})
+
+-- Media keys.
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -d kbd_backlight set 10%+"),        { locked = true, repeating = true })
+hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -d kbd_backlight set 10%-"),        { locked = true, repeating = true })

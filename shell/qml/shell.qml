@@ -1,0 +1,195 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "bar"
+import "controlcentre"
+import "dock"
+import "notifications"
+import "services"
+import "spotlight"
+import "switcher"
+
+ShellRoot {
+    id: root
+    // Every Control Centre closes on this (the Notification Centre opening).
+    signal closeControlCentres
+
+    // screen name -> true while that screen's Control Centre is open.
+    property var ccOpen: ({})
+    readonly property bool anyCcOpen: Object.keys(root.ccOpen).length > 0
+
+    function setCcOpen(name, open) {
+        var m = Object.assign({}, root.ccOpen);
+        if (open)
+            m[name] = true;
+        else
+            delete m[name];
+        root.ccOpen = m;
+    }
+
+    Windows {
+        id: windowsService
+    }
+
+    Launcher {
+        id: launcherService
+        windows: windowsService
+    }
+
+    DockState {
+        id: dockStateService
+    }
+
+    Focus {
+        id: focusService
+    }
+
+    Notifications {
+        id: notificationsService
+        launcher: launcherService
+        windows: windowsService
+        focusSource: focusService
+        controlCentreOpen: root.anyCcOpen
+    }
+
+    Banners {
+        notifications: notificationsService
+    }
+
+    Spotlight {
+        id: spotlight
+        windows: windowsService
+        launcher: launcherService
+        onOpenChanged: if (open)
+            nc.open = false
+    }
+
+    NotificationCentre {
+        id: nc
+        notifications: notificationsService
+        onOpenChanged: if (open) {
+            spotlight.open = false;
+            root.closeControlCentres();
+        }
+    }
+
+    IpcHandler {
+        target: "notifications"
+        function toggle(): void {
+            nc.toggle();
+        }
+    }
+
+    IpcHandler {
+        target: "spotlight"
+        function toggle(): void {
+            // Ignored while the switcher holds the keyboard.
+            if (!switcher.active) {
+                nc.open = false;
+                spotlight.toggle();
+            }
+        }
+    }
+
+    Switcher {
+        id: switcher
+        windows: windowsService
+    }
+
+    IpcHandler {
+        target: "switcher"
+        function next(): void {
+            spotlight.open = false;
+            nc.open = false;
+            switcher.next();
+        }
+        function prev(): void {
+            spotlight.open = false;
+            nc.open = false;
+            switcher.prev();
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Scope {
+            id: scope
+            required property var modelData
+
+            // The Control Centre's focus grab is lost while the Notification
+            // Centre tears down its exclusive focus, so open it after the slide-out.
+            Timer {
+                id: ccAfterNc
+                property string picker: ""
+                interval: Tokens.notifSlideMs + Tokens.ncHandoffMs
+                onTriggered: {
+                    if (ccAfterNc.picker !== "")
+                        cc.openPicker(ccAfterNc.picker);
+                    else
+                        cc.open = true;
+                }
+            }
+
+            Wallpaper {
+                id: wallpaper
+                screen: scope.modelData
+            }
+
+            Bar {
+                screen: scope.modelData
+                controlCentreOpen: cc.open
+                focusOn: focusService.on
+                textDark: wallpaper.barTextDark
+                notificationCentreOpen: nc.open
+                onPickerRequested: name => {
+                    if (nc.open) {
+                        nc.open = false;
+                        ccAfterNc.picker = name;
+                        ccAfterNc.restart();
+                    } else
+                        cc.openPicker(name);
+                }
+                onControlCentreRequested: {
+                    if (nc.open) {
+                        nc.open = false;
+                        ccAfterNc.picker = "";
+                        ccAfterNc.restart();
+                    } else
+                        cc.toggle();
+                }
+                onNotificationCentreRequested: nc.toggle()
+                onAppleMenuRequested: apple.toggle()
+            }
+
+            Dock {
+                screen: scope.modelData
+                windows: windowsService
+                launcher: launcherService
+                dockState: dockStateService
+                inkDark: wallpaper.dockInkDark
+            }
+
+            ControlCentre {
+                id: cc
+                screen: scope.modelData
+                focus: focusService
+                onOpenChanged: root.setCcOpen(scope.modelData.name, cc.open)
+                Component.onDestruction: root.setCcOpen(scope.modelData.name, false)
+            }
+
+            Connections {
+                target: root
+                function onCloseControlCentres() {
+                    cc.open = false;
+                }
+            }
+
+            AppleMenu {
+                id: apple
+                screen: scope.modelData
+            }
+        }
+    }
+}

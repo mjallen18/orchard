@@ -1,0 +1,267 @@
+pragma Singleton
+import QtQuick
+
+// Every look value of the shell lives here and nowhere else.
+// All numbers are logical px at the internal panel's scale 2 (1728x1117).
+// Values marked "tune" are from memory of macOS 26, not yet compared against
+// reference screenshots.
+QtObject {
+    // Geometry of the top bar / notch strip.
+    readonly property int barHeight: 37
+
+    // Wallpaper
+    readonly property color wallpaperFallback: "#1c1c1e" // tune
+    readonly property int wallpaperRefreshMs: 3 * 60 * 60 * 1000
+
+    // Typography.
+    readonly property string fontFamily: "Inter"
+    readonly property int barFontSize: 13 // tune
+    readonly property int barFontWeightApp: Font.Bold
+    readonly property int panelFontSize: 13 // tune
+
+    // Radii.
+    readonly property int menuRadius: 14
+    readonly property int panelRadius: 22
+    readonly property int tileRadius: 14 // tune
+
+    // Colours.
+    readonly property color glassTint: Qt.rgba(30 / 255, 30 / 255, 30 / 255, 0.35) // tune
+    readonly property color glassTintLight: Qt.rgba(246 / 255, 246 / 255, 246 / 255, 0.55) // tune
+    readonly property color textPrimary: Qt.rgba(1, 1, 1, 0.92) // tune
+    readonly property color textSecondary: Qt.rgba(1, 1, 1, 0.55) // tune
+    readonly property color accent: "#0a84ff" // tune
+
+    // Motion.
+    readonly property int animFast: 150
+    readonly property int animMed: 250
+    // Cubic-bezier control points (x1, y1, x2, y2) for Easing.BezierCurve.
+    readonly property var easing: [0.32, 0.72, 0, 1]
+
+    // Spacing.
+    readonly property int itemSpacing: 14 // tune
+    readonly property int barPaddingX: 10
+
+    // Bar / menu metrics (all "tune").
+    readonly property int iconSize: 16
+    readonly property int barItemRadius: 12 // capsule at the 24 px item height
+    readonly property int barItemPaddingX: 8
+    readonly property int barItemHeight: 24
+    // Over a bright wallpaper macOS turns the clear bar's contents dark.
+    readonly property color barTextDarkColor: Qt.rgba(0, 0, 0, 0.85)
+    readonly property color barHoverDark: Qt.rgba(0, 0, 0, 0.12)
+    readonly property int menuMinWidth: 220
+    readonly property int menuItemHeight: 24
+    readonly property int menuItemRadius: 8
+    readonly property int menuPaddingY: 6
+    readonly property int menuPaddingX: 5
+    readonly property int menuItemPaddingX: 10
+    readonly property int menuSlide: 4
+    readonly property int menuTopGap: 2
+    readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.22)
+    readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.15) // tune
+    readonly property color menuTint: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.55) // tune
+
+    // Apple menu submenu, confirm sheet and About panel (all "tune").
+    readonly property int submenuIndent: 14 // tune
+    readonly property int sheetWidth: 320 // tune
+    readonly property int sheetPadding: 20 // tune
+    readonly property int sheetSpacing: 14 // tune
+    readonly property int sheetTitleSize: 13 // tune
+    readonly property int buttonHeight: 24 // tune
+    readonly property int buttonRadius: 6 // tune
+    readonly property int buttonMinWidth: 84 // tune
+    readonly property color buttonFill: Qt.rgba(1, 1, 1, 0.18) // tune
+    readonly property int aboutWidth: 300 // tune
+    readonly property int aboutLabelWidth: 110 // tune
+    readonly property int aboutTitleSize: 17 // tune
+    readonly property int aboutRowSpacing: 6 // tune
+
+    // Control Centre, after the macOS 26 press shot: no outer panel; glass
+    // modules on a grid of 64 px cells with 12 px gaps (4 cells = 292 wide).
+    readonly property int ccCell: 64
+    readonly property int ccGap: 12
+    readonly property int ccWidth: ccCell * 4 + ccGap * 3
+    readonly property int ccPadding: 16 // inside a module
+    readonly property int ccSpacing: ccGap
+    readonly property int ccRightMargin: 10
+    readonly property int ccTopGap: 6
+    readonly property int ccSlide: 6
+    readonly property int ccTileHeight: ccCell
+    readonly property int ccDiscSize: 38 // toggle disc inside a capsule
+    readonly property int ccTileIconSize: 38
+    readonly property int ccTileSubtitleSize: 13
+    readonly property int ccRowHeight: 30
+    readonly property int ccFieldHeight: 26
+    readonly property int ccModuleRadius: 30 // non-capsule modules (sliders, Now Playing)
+    // Liquid-glass module: faint white fill over the blur, a bright rim, and a
+    // top sheen.
+    readonly property color ccCardFill: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color ccRim: Qt.rgba(1, 1, 1, 0.30)
+    readonly property color ccSheen: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color ccIconOffFill: Qt.rgba(1, 1, 1, 0.18)
+    readonly property color ccDiscOn: "white"
+    readonly property color ccFieldFill: Qt.rgba(0, 0, 0, 0.25)
+    readonly property color errorColor: "#ff6961"
+
+    // Sliders: a thin track between two glyphs, title above.
+    readonly property int ccSliderTitleGap: 10
+    readonly property int ccSliderTrackHeight: 8
+    readonly property int ccSliderHitHeight: 24
+    readonly property color ccSliderTrack: Qt.rgba(1, 1, 1, 0.22)
+    readonly property color ccSliderFill: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color ccSliderGlyph: Qt.rgba(1, 1, 1, 0.85)
+    readonly property int ccSliderGlyphSize: 14
+    readonly property int ccArtSize: 44
+    readonly property int ccArtRadius: 10
+    readonly property int ccTransportSize: 18
+
+    // Dock.
+    readonly property int dockIconSize: 48
+    readonly property int dockPadding: 6
+    readonly property int dockSpacing: 4
+    readonly property int dockBottomGap: 6
+    // Gap between the slab top and its right-click menu.
+    readonly property int dockMenuGap: 8
+    readonly property int dockRadius: 22
+    readonly property int dockSeparatorWidth: 1
+    readonly property int dockDotSize: 4
+    readonly property real dockMagnifyScale: 1.6
+    readonly property int dockMagnifyRange: 3
+    readonly property int dockBounceHeight: 18
+    readonly property int dockBounceMs: 400
+    readonly property int dockLaunchTimeoutMs: 10000
+    readonly property int dockLaunchPollMs: 2500
+    readonly property int dockThumbWidth: 64
+    readonly property int dockThumbRadius: 6
+    readonly property int dockThumbBadgeSize: 20
+    readonly property color dockThumbBorder: Qt.rgba(1, 1, 1, 0.25)
+    readonly property int dockTooltipGap: 10
+    readonly property int dockTooltipDelayMs: 500
+    readonly property int dockTooltipHeight: 28
+    readonly property int dockTooltipPadX: 10
+    readonly property int dockDotGap: 2
+    readonly property color dockDotColor: Qt.rgba(1, 1, 1, 0.85)
+    // Over a bright wallpaper strip (Wallpaper.dockInkDark), as macOS does.
+    readonly property color dockDotColorDark: Qt.rgba(0, 0, 0, 0.55)
+    readonly property color dockSeparatorColorDark: Qt.rgba(0, 0, 0, 0.22)
+    // Rows under the Dock that the wallpaper probe averages (slab + gap).
+    readonly property int dockProbeHeight: dockPadding * 2 + dockIconSize + dockDotGap + dockDotSize + dockBottomGap
+    readonly property color dockSeparatorColor: Qt.rgba(1, 1, 1, 0.35)
+    readonly property int dockSeparatorHeight: 36
+    readonly property int dockAutohideMs: 250
+    readonly property int dockTriggerHeight: 2
+    // Pointer travel before a press becomes a drag.
+    readonly property int dockDragThreshold: 6
+    readonly property int dockPoofMs: 250
+
+    // Spotlight
+    readonly property int spotlightWidth: 680
+    // Field top sits at this fraction of the screen height.
+    readonly property real spotlightTopFraction: 0.22
+    readonly property int spotlightFieldHeight: 52
+    readonly property int spotlightFieldFont: 22
+    readonly property int spotlightRowHeight: 36
+    readonly property int spotlightIconSize: 24
+    readonly property int spotlightTopHitIconSize: 40
+    readonly property int spotlightSectionFont: 11
+    readonly property int spotlightMaxApps: 5
+    readonly property int spotlightMaxFiles: 6
+    readonly property int spotlightRadius: 26
+    readonly property int spotlightDebounceMs: 60
+    readonly property int spotlightFileDebounceMs: 150
+    readonly property int spotlightFileTimeoutMs: 1500
+    readonly property int spotlightCalcTimeoutMs: 2000
+    // macOS accent blue.
+    readonly property color spotlightSelectionColor: Qt.rgba(0.0, 0.48, 1.0, 0.85)
+    readonly property color spotlightSelectedText: "white"
+    readonly property int spotlightPadding: 10
+    readonly property int spotlightRowRadius: 10
+    readonly property int spotlightRowPadding: 10
+    readonly property int spotlightTopHitRowHeight: 56
+    readonly property int spotlightLabelFont: 14
+    readonly property int spotlightDetailFont: 12
+    readonly property int spotlightSectionHeight: 22
+
+    // Switcher
+    readonly property int switcherIconSize: 96
+    readonly property int switcherPadding: 18
+    readonly property int switcherSpacing: 12
+    readonly property int switcherRadius: 28
+    readonly property int switcherSelectRadius: 18
+    readonly property color switcherSelectColor: Qt.rgba(1, 1, 1, 0.18)
+    readonly property int switcherShowDelayMs: 140
+    // Backstop only: a missed release must never leave an exclusive-focus
+    // surface eating keys. Restarted on every Tab; expiry commits.
+    readonly property int switcherSafetyMs: 10000
+    readonly property int switcherEdgeMargin: 48
+    readonly property int switcherLabelFont: 13
+    readonly property int switcherMinIconSize: 32
+    readonly property int switcherLabelGap: 8
+    readonly property color switcherLabelColor: "white"
+
+    // Notifications
+    readonly property int notifWidth: 344
+    readonly property int notifRadius: 18
+    readonly property int notifPadding: 12
+    readonly property int notifIconSize: 32
+    readonly property int notifThumbSize: 40
+    readonly property int notifTitleFont: 13
+    readonly property int notifBodyFont: 13
+    readonly property int notifMetaFont: 11
+    readonly property int notifGap: 8
+    readonly property int notifTopGap: 6
+    readonly property int notifRightMargin: 10
+    readonly property int notifMaxBanners: 3
+    readonly property int notifTimeoutMs: 5000
+    readonly property int notifSlideMs: 300
+    // Gap after the Notification Centre slides out before the next surface grabs focus.
+    readonly property int ncHandoffMs: 50
+    readonly property int notifStackPeek: 6
+    readonly property int notifButtonHeight: 26
+    readonly property int notifCloseSize: 18
+    readonly property int notifStackInset: 8
+    readonly property int notifStackLayers: 2
+    readonly property int notifExpandedLines: 6
+    readonly property int ncWidth: 360
+    readonly property int ncPadding: 10
+    readonly property int ncGroupGap: 10
+    readonly property int ncHeaderFont: 15
+    readonly property int notifHistoryMax: 100
+    readonly property int notifHistoryMaxAgeMs: 604800000
+    readonly property int notifSaveDelayMs: 500
+
+    // Lock and login
+    readonly property int lockDateFont: 22
+    readonly property int lockTimeFont: 112
+    readonly property color lockClockTint: Qt.rgba(1, 1, 1, 0.85)
+    readonly property int lockTopMargin: 70
+    readonly property int lockAvatarSize: 64
+    readonly property int lockNameFont: 15
+    readonly property int lockFieldWidth: 220
+    readonly property int lockFieldHeight: 32
+    readonly property int lockBottomMargin: 90
+    readonly property int lockShakePx: 12
+    readonly property int lockShakeMs: 400
+    readonly property int lockFadeMs: 250
+    readonly property int lockRowWidth: 360
+    readonly property int lockPowerButtonSize: 44
+    readonly property int lockMessageFont: 13
+    readonly property int lockMessageWidth: 280
+    readonly property int lockMessageGap: 8
+    readonly property int lockAvatarGap: 10
+    readonly property real lockMonogramRatio: 0.45
+    // Legibility over bright wallpapers: scrim behind the bottom controls and
+    // a darker fill for the avatar disc and password field.
+    readonly property color lockScrimColor: Qt.rgba(0, 0, 0, 0.35)
+    readonly property int lockScrimHeight: 320
+    readonly property color lockControlTint: Qt.rgba(0, 0, 0, 0.28)
+    readonly property int lockRowHeight: 52
+    readonly property int lockRowRadius: 18
+    readonly property int lockRowIconSize: 28
+    readonly property int lockRowPadding: 12
+    readonly property int lockStackGap: 10
+    readonly property int lockStackTopGap: 28
+    readonly property int lockStatusMargin: 20
+    readonly property int lockMediaHeight: 64
+    readonly property int lockMediaArtSize: 44
+}

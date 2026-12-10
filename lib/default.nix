@@ -1,0 +1,7 @@
+{ lib }:
+{
+  lua = import ./lua.nix { inherit lib; };
+  render = import ./render.nix { inherit lib; };
+  icons = import ./icons.nix { inherit lib; };
+  mkShellConfig = import ./mkShellConfig.nix { inherit lib; };
+}
