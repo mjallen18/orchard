@@ -113,13 +113,15 @@ PanelWindow {
         Behavior on opacity {
             NumberAnimation {
                 duration: Tokens.animMed
-                easing.type: Easing.OutCubic
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Tokens.easing.concat([1, 1])
             }
         }
         Behavior on y {
             NumberAnimation {
                 duration: Tokens.animMed
-                easing.type: Easing.OutCubic
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Tokens.easing.concat([1, 1])
             }
         }
     }

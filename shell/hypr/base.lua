@@ -84,18 +84,21 @@ hl.config({
     },
 })
 
--- macOS "ease" curve.
-hl.curve("macos", { type = "bezier", points = { {0.32, 0.72}, {0, 1} } })
+-- Core Animation's default timing function (kCAMediaTimingFunctionDefault).
+-- Keep in step with Tokens.easing in the shell. The previous (0.32, 0.72,
+-- 0, 1) moved most of the distance in the first few frames and read as a
+-- low frame rate.
+hl.curve("macos", { type = "bezier", points = { {0.25, 0.1}, {0.25, 1} } })
 
--- Windows open with a 0.25 s scale-from-0.9 + fade (speed is in 100 ms units).
-hl.animation({ leaf = "windows",       enabled = true, speed = 2.5, bezier = "macos" })
-hl.animation({ leaf = "windowsIn",     enabled = true, speed = 2.5, bezier = "macos", style = "popin 90%" })
-hl.animation({ leaf = "windowsOut",    enabled = true, speed = 2.5, bezier = "macos", style = "popin 90%" })
-hl.animation({ leaf = "fade",          enabled = true, speed = 2.5, bezier = "macos" })
+-- Windows open with a 0.3 s scale-from-0.9 + fade (speed is in 100 ms units).
+hl.animation({ leaf = "windows",       enabled = true, speed = 3, bezier = "macos" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 3, bezier = "macos", style = "popin 90%" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 3, bezier = "macos", style = "popin 90%" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 3, bezier = "macos" })
 -- Workspaces slide horizontally in 0.35 s.
 hl.animation({ leaf = "workspaces",    enabled = true, speed = 3.5, bezier = "macos", style = "slide" })
 -- Shell surfaces fade rather than pop.
-hl.animation({ leaf = "layers",        enabled = true, speed = 2.5, bezier = "macos", style = "fade" })
+hl.animation({ leaf = "layers",        enabled = true, speed = 3, bezier = "macos", style = "fade" })
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----

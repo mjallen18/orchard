@@ -124,7 +124,8 @@ GlassModule {
                     enabled: !root.dragging
                     NumberAnimation {
                         duration: Tokens.animFast
-                        easing.type: Easing.OutCubic
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Tokens.easing.concat([1, 1])
                     }
                 }
             }

@@ -31,14 +31,18 @@ QtObject {
     readonly property color textSecondary: Qt.rgba(1, 1, 1, 0.55) // tune
     readonly property color accent: "#0a84ff" // tune
 
-    // Motion.
-    readonly property int animFast: 150
-    readonly property int animMed: 250
+    // Motion. Long enough that no single frame at 120 Hz jumps far: the old
+    // 150 / 250 ms with a front-loaded curve moved half the distance in the
+    // first 3-5 frames, which reads as a low frame rate.
+    readonly property int animFast: 200
+    readonly property int animMed: 300
     // A panel closed by its focus grab this recently is not reopened by the
     // click that closed it (see lib/menu.js reopenAllowed).
     readonly property int reopenGuardMs: 300
-    // Cubic-bezier control points (x1, y1, x2, y2) for Easing.BezierCurve.
-    readonly property var easing: [0.32, 0.72, 0, 1]
+    // Cubic-bezier control points (x1, y1, x2, y2) for Easing.BezierCurve:
+    // Core Animation's default timing function (kCAMediaTimingFunctionDefault).
+    // Keep in step with the "macos" curve in hypr/base.lua.
+    readonly property var easing: [0.25, 0.1, 0.25, 1]
 
     // Spacing.
     // Bar item spacing and highlight capsule measured against the macOS 27
