@@ -31,7 +31,7 @@ rec {
   };
 
   # Collect <slot>.svg for every slot from an installed icon theme, plus the
-  # logo and the three CC0 icons shipped with the shell. `overrides` maps a
+  # logo and the CC0 icons shipped with the shell. `overrides` maps a
   # slot to an svg path that replaces the theme lookup.
   resolveIcons =
     {
@@ -66,5 +66,7 @@ rec {
       cp ${../shell/qml/icons/control-centre.svg} $out/control-centre.svg
       cp ${../shell/qml/icons/lock.svg} $out/lock.svg
       cp ${../shell/qml/icons/screenshot.svg} $out/screenshot.svg
+      cp ${../shell/qml/icons/gear.svg} $out/gear.svg
+      cp ${../shell/qml/icons/dock.svg} $out/dock.svg
     '';
 }

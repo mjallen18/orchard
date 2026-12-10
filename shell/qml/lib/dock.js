@@ -158,7 +158,19 @@ function parseState(text) {
                 pins.push(p);
         });
     }
-    return { pins: pins, magnify: data.magnify === true, autohide: data.autohide === true };
+    return { pins: pins, magnify: data.magnify === true, autohide: data.autohide === true,
+             iconSize: clampIconSize(data.iconSize) };
+}
+
+// Dock icon size (System Settings > Desktop & Dock > Size), in logical px.
+var ICON_SIZE_DEFAULT = 48;
+var ICON_SIZE_MIN = 32;
+var ICON_SIZE_MAX = 80;
+
+function clampIconSize(v) {
+    if (typeof v !== "number" || !isFinite(v))
+        return ICON_SIZE_DEFAULT;
+    return Math.round(Math.max(ICON_SIZE_MIN, Math.min(ICON_SIZE_MAX, v)));
 }
 
 function serializeState(state) {

@@ -85,6 +85,15 @@ TestCase {
         verify(D.DEFAULT_PINS.indexOf("zz") === -1);
         compare(D.DEFAULT_PINS.length, 7);
     }
+    function test_iconSizeState() {
+        compare(D.parseState("").iconSize, D.ICON_SIZE_DEFAULT);
+        compare(D.parseState('{"iconSize": 64}').iconSize, 64);
+        compare(D.parseState('{"iconSize": 500}').iconSize, D.ICON_SIZE_MAX);
+        compare(D.parseState('{"iconSize": 2}').iconSize, D.ICON_SIZE_MIN);
+        compare(D.parseState('{"iconSize": "big"}').iconSize, D.ICON_SIZE_DEFAULT);
+        compare(D.clampIconSize(55.6), 56);
+    }
+
     function test_parseStateBadInput() {
         compare(D.parseState("").pins, D.DEFAULT_PINS);
         compare(D.parseState("{nope").magnify, false);

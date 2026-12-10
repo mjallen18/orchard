@@ -3,7 +3,8 @@
 A macOS-inspired desktop shell for NixOS; today's compositor backend is
 Hyprland. It is a
 Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
-Mission Control, a System Settings window (Wi-Fi and Bluetooth),
+Mission Control, a System Settings window (Wi-Fi, Bluetooth, Battery, General,
+Desktop & Dock, Displays, Sound),
 notifications, lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
 home-manager module (Hyprland config, the shell, theming).

@@ -51,6 +51,10 @@ ShellRoot {
         id: dockStateService
     }
 
+    DesktopState {
+        id: desktopStateService
+    }
+
     Focus {
         id: focusService
     }
@@ -146,11 +150,14 @@ ShellRoot {
 
     SettingsWindow {
         id: settingsWindow
+        dockState: dockStateService
+        desktopState: desktopStateService
     }
 
     IpcHandler {
         target: "settings"
-        // pane: "wifi" or "bluetooth"; anything else opens Wi-Fi.
+        // pane: wifi, bluetooth, battery, general, desktop (or dock),
+        // displays or sound; anything else keeps the last pane.
         function open(pane: string): void {
             spotlight.open = false;
             nc.open = false;
@@ -207,6 +214,7 @@ ShellRoot {
             Wallpaper {
                 id: wallpaper
                 screen: scope.modelData
+                desktopState: desktopStateService
             }
 
             Bar {

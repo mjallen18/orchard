@@ -16,21 +16,24 @@ Item {
     property url icon: ""
     // Capture only while true (the Dock is visible).
     property bool live: false
+    // System Settings > Desktop & Dock > Size.
+    property int iconSize: Tokens.dockIconSize
 
     signal clicked
 
-    width: Tokens.dockThumbWidth
-    height: Tokens.dockIconSize + Tokens.dockDotGap + Tokens.dockDotSize
+    readonly property int thumbWidth: Math.round(Tokens.dockThumbWidth * root.iconSize / Tokens.dockIconSize)
+    width: root.thumbWidth
+    height: root.iconSize + Tokens.dockDotGap + Tokens.dockDotSize
 
     readonly property var fitted: D.thumbSize(view.sourceSize.width, view.sourceSize.height,
-        Tokens.dockThumbWidth, Tokens.dockIconSize)
+        root.thumbWidth, root.iconSize)
 
     Item {
         id: frame
         width: root.fitted.width
         height: root.fitted.height
         x: (root.width - width) / 2
-        y: Tokens.dockIconSize - height
+        y: root.iconSize - height
 
         ScreencopyView {
             id: view
@@ -43,7 +46,7 @@ Item {
         Image {
             visible: !view.hasContent
             anchors.centerIn: parent
-            width: Tokens.dockIconSize
+            width: root.iconSize
             height: width
             sourceSize.width: width
             sourceSize.height: height

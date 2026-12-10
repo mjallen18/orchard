@@ -7,11 +7,14 @@ TestCase {
 
     function test_pane() {
         compare(St.pane("bluetooth"), "bluetooth");
-        compare(St.pane("WiFi"), "wifi");
-        compare(St.pane(""), "wifi");
-        compare(St.pane("sound"), "wifi");
+        compare(St.pane("Wi-Fi"), "wifi");
+        compare(St.pane("sound"), "sound");
+        compare(St.pane("dock"), "desktop");
+        compare(St.pane(""), "general");
+        compare(St.pane("nope", "battery"), "battery");
         compare(St.paneTitle("bluetooth"), "Bluetooth");
-        compare(St.paneTitle("x"), "Wi-Fi");
+        compare(St.paneTitle("desktop"), "Desktop & Dock");
+        compare(St.paneIds().length, 7);
     }
 
     function test_parseDeviceShow() {
@@ -71,5 +74,68 @@ TestCase {
         compare(St.deviceSlot("audio-headphones"), "output-headphones");
         compare(St.deviceSlot("input-mouse"), "");
         compare(St.deviceSlot(""), "bluetooth-on");
+    }
+
+    function test_storage() {
+        var d = St.parseDf("1B-blocks        Avail\n334948851712 215805263872\n");
+        compare(d, { size: 334948851712, avail: 215805263872 });
+        compare(St.parseDf(""), null);
+        compare(St.formatBytes(334948851712), "335 GB");
+        compare(St.formatBytes(215805263872), "216 GB");
+        compare(St.formatBytes(8166260736), "8.2 GB");
+        compare(St.formatBytes(512), "512 bytes");
+        compare(St.storageLabel(d), "216 GB available of 335 GB");
+        compare(St.storageLabel(null), "—");
+    }
+
+    function test_nixosVersion() {
+        var v = St.parseNixosVersion('{"nixosVersion":"27.05.20261203.106a27c","nixpkgsRevision":"106a27cc58e9502a6faeea413a0206a6d517c66b"}');
+        compare(v, { version: "27.05", build: "2026-12-03", nixpkgs: "106a27cc58e9", configuration: "—" });
+        compare(St.parseNixosVersion("nope").version, "—");
+    }
+
+    function test_battery() {
+        compare(St.duration(3 * 3600 + 5 * 60), "3:05");
+        compare(St.duration(0), "");
+        compare(St.batteryStatus("full", false, 0, 0), "Fully Charged");
+        compare(St.batteryStatus("charging", false, 0, 1800), "Charging, 0:30 until full");
+        compare(St.batteryStatus("discharging", true, 7200, 0), "2:00 remaining");
+        compare(St.batteryStatus("discharging", true, 0, 0), "On Battery");
+        compare(St.batteryStatus("pending", false, 0, 0), "Not Charging");
+        compare(St.batteryHealth(84), "Normal");
+        compare(St.batteryHealth(70), "Service Recommended");
+        compare(St.batteryHealth(0), "—");
+    }
+
+    function test_displayRows() {
+        var r = St.displayRows('[{"name":"eDP-1","description":"Apple Computer Inc Apple Panel d0c4dcec","width":3456,"height":2234,"refreshRate":120.0,"scale":2},{"name":"DP-2","description":"Dell Inc. DELL U2720Q 1234abcd","width":3840,"height":2160,"refreshRate":59.997,"scale":1.5}]');
+        compare(r.length, 2);
+        compare(r[0].label, "Built-in Display");
+        compare(r[0].resolution, "3456 \u00d7 2234");
+        compare(r[0].looksLike, "1728 \u00d7 1117");
+        compare(r[0].refresh, "120 Hz");
+        compare(r[1].label, "Dell Inc. DELL U2720Q");
+        compare(r[1].looksLike, "2560 \u00d7 1440");
+        compare(St.displayRows("x"), []);
+    }
+
+    function test_sound() {
+        compare(St.sliderVolume(0.5, false), 0.5);
+        compare(St.sliderVolume(0.5, true), 0);
+        compare(St.sliderVolume(1.4, false), 1);
+        var rows = St.deviceRows([
+            { id: 2, name: "bluez_output.AA", description: "AirPods Pro" },
+            { id: 1, name: "alsa_output.platform-sound.HiFi", description: "Speakers" }
+        ], 1, "output");
+        compare(rows.map(function (r) { return r.label; }), ["AirPods Pro", "Speakers"]);
+        compare(rows[0].type, "Bluetooth");
+        compare(rows[1].selected, true);
+        compare(rows[1].type, "Built-in");
+    }
+
+    function test_chip() {
+        compare(St.chipFromDetail("16-inch, M2 Pro, 2023"), "Apple M2 Pro");
+        compare(St.chipFromDetail("13-inch, M1, 2020"), "Apple M1");
+        compare(St.chipFromDetail("Thinkpad"), "—");
     }
 }

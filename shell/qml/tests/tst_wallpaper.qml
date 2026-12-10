@@ -28,6 +28,31 @@ TestCase {
         compare(W.source(null, "/s"), "/s/wallpaper.jpg");
     }
 
+    function test_desktopState() {
+        compare(W.parseDesktopState("").wallpaper, "");
+        compare(W.parseDesktopState('{"wallpaper": "bing"}').wallpaper, "bing");
+        compare(W.parseDesktopState('{"wallpaper": "/p/a.jpg"}').wallpaper, "/p/a.jpg");
+        compare(W.parseDesktopState('{"wallpaper": "rel.jpg"}').wallpaper, "");
+        compare(W.parseDesktopState(W.serializeDesktopState({ wallpaper: "/x.png" })).wallpaper, "/x.png");
+    }
+
+    function test_effectiveWallpaper() {
+        compare(W.effective("", ""), { bing: true, path: "" });
+        compare(W.effective("", "/nix/w.jpg"), { bing: false, path: "/nix/w.jpg" });
+        compare(W.effective("bing", "/nix/w.jpg"), { bing: true, path: "" });
+        compare(W.effective("/p/a.jpg", "/nix/w.jpg"), { bing: false, path: "/p/a.jpg" });
+        compare(W.lockSource("bing", "/nix/w.jpg", "/s"), "/s/wallpaper.jpg");
+        compare(W.lockSource("", "/nix/w.jpg", "/s"), "/nix/w.jpg");
+        compare(W.lockSource("/p/a.jpg", "", "/s"), "/p/a.jpg");
+    }
+
+    function test_isImage() {
+        verify(W.isImage("a.JPG"));
+        verify(W.isImage("b.webp"));
+        verify(!W.isImage(".hidden.jpg"));
+        verify(!W.isImage("notes.txt"));
+    }
+
     function test_meanLuminance() {
         compare(W.meanLuminance([255, 255, 255, 255]), 1);
         compare(W.meanLuminance([0, 0, 0, 255, 255, 255, 255, 255]), 0.5);

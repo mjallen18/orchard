@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../lib/dock.js" as D
 
-// Persisted Dock preferences (pins, magnification, auto-hide). The file is
+// Persisted Dock preferences (pins, magnification, auto-hide, icon size). The file is
 // only written by the setters, never to seed defaults.
 Item {
     id: root
@@ -11,6 +11,7 @@ Item {
     property var pins: D.DEFAULT_PINS.slice()
     property bool magnify: false
     property bool autohide: false
+    property int iconSize: D.ICON_SIZE_DEFAULT
 
     readonly property string dir: Quickshell.env("HOME") + "/.local/state/orchard"
     property string _pending: ""
@@ -34,8 +35,15 @@ Item {
         root._save();
     }
 
+    // `save: false` previews (a slider drag); the release saves.
+    function setIconSize(v, save) {
+        root.iconSize = D.clampIconSize(v);
+        if (save !== false)
+            root._save();
+    }
+
     function _save() {
-        var text = D.serializeState({ pins: root.pins, magnify: root.magnify, autohide: root.autohide });
+        var text = D.serializeState({ pins: root.pins, magnify: root.magnify, autohide: root.autohide, iconSize: root.iconSize });
         // Already what is on disk: nothing to write (an identical setText
         // never emits saved, which would leave _dirty stuck).
         if (!root._dirty && text === file.text())
@@ -71,6 +79,7 @@ Item {
             root.pins = s.pins;
             root.magnify = s.magnify;
             root.autohide = s.autohide;
+            root.iconSize = s.iconSize;
         }
         // loadFailed: keep the defaults above.
     }

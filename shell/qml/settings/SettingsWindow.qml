@@ -5,16 +5,20 @@ import ".."
 import "../lib/settings.js" as St
 
 // System Settings: an ordinary app window (Hyprland sees class org.quickshell,
-// title "System Settings"), with macOS 27's floating sidebar and the Wi-Fi
-// and Bluetooth panes. The window draws its own traffic lights and drags by
-// its empty top area.
+// title "System Settings"), with macOS 27's floating sidebar and its panes.
+// Only the shown pane exists (a Loader), so a pane's scans, processes and
+// pollers run only while it is on screen. The window draws its own traffic
+// lights and drags by its empty top area.
 FloatingWindow {
     id: root
 
-    property string pane: "wifi"
+    property string pane: "general"
+    // Services the Desktop & Dock pane edits (shell.qml passes them in).
+    property var dockState: null
+    property var desktopState: null
 
     function show(name) {
-        root.pane = St.pane(name);
+        root.pane = St.pane(name, root.pane);
         if (root.visible) {
             // Already open: bring it forward.
             Quickshell.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.focus({ window = "title:^System Settings$" }))']);
@@ -30,10 +34,6 @@ FloatingWindow {
     minimumSize: Qt.size(Tokens.setWidth, 420)
     maximumSize: Qt.size(Tokens.setWidth, 2000)
 
-    readonly property var items: [
-        { id: "wifi", label: "Wi-Fi", glyph: "wifi-3" },
-        { id: "bluetooth", label: "Bluetooth", glyph: "bluetooth-on" }
-    ]
 
     component Traffic: Rectangle {
         id: light
@@ -107,10 +107,18 @@ FloatingWindow {
                 x: 10
                 y: Tokens.setToolbarHeight
                 width: parent.width - 20
-                spacing: 2
+                spacing: 14
 
                 Repeater {
-                    model: root.items
+                    model: St.SIDEBAR
+                    delegate: Column {
+                        id: group
+                        required property var modelData
+                        width: parent.width
+                        spacing: 2
+
+                Repeater {
+                    model: group.modelData
                     delegate: Rectangle {
                         id: item
                         required property var modelData
@@ -125,7 +133,7 @@ FloatingWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             size: Tokens.setSidebarTile
                             glyph: item.modelData.glyph
-                            tint: item.selected ? Qt.rgba(1, 1, 1, 0.22) : Tokens.setTileBlue
+                            tint: item.modelData.tint
                         }
                         Text {
                             x: 6 + Tokens.setSidebarTile + 8
@@ -141,6 +149,8 @@ FloatingWindow {
                             hoverEnabled: true
                             onClicked: root.pane = item.modelData.id
                         }
+                    }
+                }
                     }
                 }
             }
@@ -164,22 +174,76 @@ FloatingWindow {
             y: Tokens.setToolbarHeight
             width: parent.width - x - Tokens.setPadding
             height: parent.height - y
-            contentHeight: (root.pane === "wifi" ? wifi.implicitHeight : bt.implicitHeight) + Tokens.setPadding
+            contentHeight: paneLoader.implicitHeight + Tokens.setPadding
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
-            WifiPane {
-                id: wifi
+            Loader {
+                id: paneLoader
                 width: scroller.width
-                visible: root.pane === "wifi"
-                active: root.visible && visible
+                active: root.visible
+                // A fresh pane starts at the top.
+                onLoaded: scroller.contentY = 0
+                sourceComponent: ({
+                        wifi: wifiPane,
+                        bluetooth: bluetoothPane,
+                        battery: batteryPane,
+                        general: generalPane,
+                        desktop: desktopPane,
+                        displays: displaysPane,
+                        sound: soundPane
+                    })[root.pane] || generalPane
+            }
+        }
+
+        Component {
+            id: wifiPane
+            WifiPane {
+                active: true
                 sheetHost: sheets
             }
+        }
+        Component {
+            id: bluetoothPane
             BluetoothPane {
-                id: bt
-                width: scroller.width
-                visible: root.pane === "bluetooth"
-                active: root.visible && visible
+                active: true
+                sheetHost: sheets
+            }
+        }
+        Component {
+            id: batteryPane
+            BatteryPane {
+                active: true
+                sheetHost: sheets
+            }
+        }
+        Component {
+            id: generalPane
+            GeneralPane {
+                active: true
+                sheetHost: sheets
+            }
+        }
+        Component {
+            id: desktopPane
+            DesktopPane {
+                active: true
+                sheetHost: sheets
+                dockState: root.dockState
+                desktopState: root.desktopState
+            }
+        }
+        Component {
+            id: displaysPane
+            DisplaysPane {
+                active: true
+                sheetHost: sheets
+            }
+        }
+        Component {
+            id: soundPane
+            SoundPane {
+                active: true
                 sheetHost: sheets
             }
         }

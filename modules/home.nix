@@ -168,8 +168,8 @@ in
             xdg.desktopEntries.orchard-settings = {
               name = "System Settings";
               genericName = "Settings";
-              comment = "Wi-Fi and Bluetooth settings";
-              exec = "qs ipc call settings open";
+              comment = "Wi-Fi, Bluetooth, Sound, Displays, Battery, Desktop & Dock";
+              exec = "qs ipc call settings open last";
               icon = "preferences-system";
               categories = [ "Settings" ];
               terminal = false;
