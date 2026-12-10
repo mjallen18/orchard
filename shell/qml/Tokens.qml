@@ -41,14 +41,16 @@ QtObject {
     readonly property var easing: [0.32, 0.72, 0, 1]
 
     // Spacing.
-    readonly property int itemSpacing: 14 // tune
+    // Bar item spacing and highlight capsule measured against the macOS 27
+    // menu bar (Apple Mac User Guide, Control Center page).
+    readonly property int itemSpacing: 18
     readonly property int barPaddingX: 10
 
     // Bar / menu metrics (all "tune").
     readonly property int iconSize: 16
-    readonly property int barItemRadius: 12 // capsule at the 24 px item height
-    readonly property int barItemPaddingX: 8
-    readonly property int barItemHeight: 24
+    readonly property int barItemRadius: 11 // capsule at the 22 px item height
+    readonly property int barItemPaddingX: 11
+    readonly property int barItemHeight: 22
     // Over a bright wallpaper macOS turns the clear bar's contents dark.
     readonly property color barTextDarkColor: Qt.rgba(0, 0, 0, 0.85)
     readonly property color barHoverDark: Qt.rgba(0, 0, 0, 0.12)

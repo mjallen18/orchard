@@ -11,8 +11,9 @@ Item {
     property bool charging: false
     property color color: Tokens.textPrimary
 
-    implicitWidth: 27
-    implicitHeight: 12
+    // macOS 27 proportions (about 24 x 11 at the bar's scale).
+    implicitWidth: 24
+    implicitHeight: 11
 
     Rectangle {
         id: body
