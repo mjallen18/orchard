@@ -3,14 +3,17 @@ import Quickshell
 import Quickshell.Io
 import "../lib/wallpaper.js" as W
 
-// Desktop preferences set in System Settings (the wallpaper choice), kept in
-// ~/.local/state/orchard/desktop.json. They override the Nix configuration
-// until reset; the file is only written by the setter.
+// Desktop preferences set in System Settings (the wallpaper choice, automatic
+// brightness and its learned offset), kept in
+// ~/.local/state/orchard/desktop.json. They override the Nix configuration;
+// the file is only written by the setters.
 Item {
     id: root
 
     // "" = follow the Nix configuration, "bing", or an image path.
     property string wallpaper: ""
+    property bool autoBrightness: false
+    property real brightnessOffset: 0
 
     readonly property string dir: Quickshell.env("HOME") + "/.local/state/orchard"
     property string _pending: ""
@@ -20,8 +23,35 @@ Item {
 
     function setWallpaper(w) {
         root.wallpaper = W.parseDesktopState(JSON.stringify({ wallpaper: w })).wallpaper;
-        var text = W.serializeDesktopState({ wallpaper: root.wallpaper });
-        if (!root._dirty && text === file.text())
+        root._save();
+    }
+
+    function setAutoBrightness(b) {
+        root.autoBrightness = b;
+        root._save();
+    }
+
+    function setBrightnessOffset(v) {
+        root.brightnessOffset = W.parseDesktopState(JSON.stringify({ brightnessOffset: v })).brightnessOffset;
+        root._save();
+    }
+
+    // FileView.text() throws while the file doesn't exist (first run).
+    function _current() {
+        try {
+            return file.text();
+        } catch (e) {
+            return "";
+        }
+    }
+
+    function _save() {
+        var text = W.serializeDesktopState({
+            wallpaper: root.wallpaper,
+            autoBrightness: root.autoBrightness,
+            brightnessOffset: root.brightnessOffset
+        });
+        if (!root._dirty && text === root._current())
             return;
         root._dirty = true;
         root._pending = text;
@@ -48,7 +78,10 @@ Item {
         onLoaded: {
             if (root._dirty)
                 return;
-            root.wallpaper = W.parseDesktopState(file.text()).wallpaper;
+            var s = W.parseDesktopState(root._current());
+            root.wallpaper = s.wallpaper;
+            root.autoBrightness = s.autoBrightness;
+            root.brightnessOffset = s.brightnessOffset;
         }
     }
 }

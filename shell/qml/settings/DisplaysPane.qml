@@ -2,13 +2,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Io
 import "../bar"
+import "../controlcentre"
 import "../services"
 import ".."
 import "../lib/settings.js" as St
 
 // System Settings > Displays: each connected display (resolution, the size
 // it looks like at its scale, refresh rate), display brightness and the
-// keyboard backlight. Resolution and scale come from the Hyprland
+// keyboard backlight, and automatic brightness when there is an ambient
+// light sensor (services/AutoBrightness). Resolution and scale come from the Hyprland
 // configuration (programs.orchard monitors), so they are shown, not set.
 Column {
     id: root
@@ -16,6 +18,16 @@ Column {
     property bool active: false
     property var sheetHost: null
     property var displays: []
+    property var autoBrightness: null
+    readonly property bool hasSensor: root.autoBrightness !== null && root.autoBrightness.available
+
+    // Run the light sensor while the pane shows, so the switch can appear.
+    Binding {
+        target: root.autoBrightness
+        property: "watching"
+        value: root.active
+        when: root.autoBrightness !== null
+    }
 
     spacing: Tokens.setSectionGap
 
@@ -137,6 +149,17 @@ Column {
                 implicitSize: 16
                 color: Tokens.textSecondary
                 anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        SettingsRow {
+            visible: root.hasSensor && display.available
+            height: visible ? Tokens.setRowHeight + 8 : 0
+            title: "Automatically adjust brightness"
+            subtitle: root.hasSensor && root.autoBrightness.lux >= 0
+                ? "Ambient light: " + Math.round(root.autoBrightness.lux) + " lux" : "Reading the light sensor\u2026"
+            MacSwitch {
+                checked: root.autoBrightness !== null && root.autoBrightness.engaged
+                onToggled: root.autoBrightness.desktopState.setAutoBrightness(!root.autoBrightness.engaged)
             }
         }
     }

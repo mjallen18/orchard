@@ -16,6 +16,7 @@ FloatingWindow {
     // Services the Desktop & Dock pane edits (shell.qml passes them in).
     property var dockState: null
     property var desktopState: null
+    property var autoBrightness: null
 
     function show(name) {
         root.pane = St.pane(name, root.pane);
@@ -238,6 +239,7 @@ FloatingWindow {
             DisplaysPane {
                 active: true
                 sheetHost: sheets
+                autoBrightness: root.autoBrightness
             }
         }
         Component {

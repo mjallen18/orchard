@@ -55,6 +55,20 @@ ShellRoot {
         id: desktopStateService
     }
 
+    AutoBrightness {
+        id: autoBrightnessService
+        desktopState: desktopStateService
+    }
+
+    IpcHandler {
+        target: "brightness"
+        // hypridle reports its idle dim (true) and the restore (false), so
+        // automatic brightness neither fights nor learns from the dim.
+        function setIdle(idle: bool): void {
+            autoBrightnessService.idle = idle;
+        }
+    }
+
     Focus {
         id: focusService
     }
@@ -152,6 +166,7 @@ ShellRoot {
         id: settingsWindow
         dockState: dockStateService
         desktopState: desktopStateService
+        autoBrightness: autoBrightnessService
     }
 
     IpcHandler {

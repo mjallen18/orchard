@@ -34,6 +34,12 @@ TestCase {
         compare(W.parseDesktopState('{"wallpaper": "/p/a.jpg"}').wallpaper, "/p/a.jpg");
         compare(W.parseDesktopState('{"wallpaper": "rel.jpg"}').wallpaper, "");
         compare(W.parseDesktopState(W.serializeDesktopState({ wallpaper: "/x.png" })).wallpaper, "/x.png");
+        compare(W.parseDesktopState("").autoBrightness, false);
+        var s = W.parseDesktopState(W.serializeDesktopState({ wallpaper: "", autoBrightness: true, brightnessOffset: -0.14012 }));
+        compare(s.autoBrightness, true);
+        compare(s.brightnessOffset, -0.14);
+        compare(W.parseDesktopState('{"brightnessOffset": 9}').brightnessOffset, 0.6);
+        compare(W.parseDesktopState('{"brightnessOffset": "x"}').brightnessOffset, 0);
     }
 
     function test_effectiveWallpaper() {

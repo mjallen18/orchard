@@ -227,11 +227,15 @@ in
                   # Save the level and dim to 10%, but never brighten a display
                   # that is already below it.
                   dim = "brightnessctl -s >/dev/null; [ \"$(brightnessctl -m | cut -d, -f4 | tr -d %)\" -gt 10 ] && brightnessctl -q set 10%";
+                  # Tell the shell first, so automatic brightness pauses
+                  # rather than learning the dim as a preference. A missing
+                  # shell must not stop the dim, hence the `;`.
+                  idleIpc = state: "${sysCfg.quickshellPackage}/bin/qs ipc call brightness setIdle ${state} >/dev/null 2>&1";
                   at = timeout: attrs: lib.optional (timeout != null) ({ inherit timeout; } // attrs);
                 in
                 at cfg.idle.dimAfter {
-                  on-timeout = dim;
-                  on-resume = "brightnessctl -q -r";
+                  on-timeout = "${idleIpc "true"}; ${dim}";
+                  on-resume = "brightnessctl -q -r; ${idleIpc "false"}";
                 }
                 ++ at cfg.idle.lockAfter { on-timeout = "loginctl lock-session"; }
                 ++ at cfg.idle.displayOffAfter {

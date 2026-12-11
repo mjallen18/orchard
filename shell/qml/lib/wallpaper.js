@@ -42,11 +42,19 @@ function parseDesktopState(text) {
     var w = data && typeof data.wallpaper === "string" ? data.wallpaper : "";
     if (w !== BING && w.charAt(0) !== "/")
         w = "";
-    return { wallpaper: w };
+    // Automatic brightness (System Settings > Displays) and the offset it
+    // learned from manual adjustments (lib/autobrightness.js).
+    var off = data && typeof data.brightnessOffset === "number" && isFinite(data.brightnessOffset)
+        ? Math.max(-0.6, Math.min(0.6, data.brightnessOffset)) : 0;
+    return { wallpaper: w, autoBrightness: !!data && data.autoBrightness === true, brightnessOffset: off };
 }
 
 function serializeDesktopState(state) {
-    return JSON.stringify({ wallpaper: state.wallpaper || "" }, null, 2);
+    return JSON.stringify({
+        wallpaper: state.wallpaper || "",
+        autoBrightness: state.autoBrightness === true,
+        brightnessOffset: Math.round((state.brightnessOffset || 0) * 1000) / 1000
+    }, null, 2);
 }
 
 // What the desktop shows: {bing: true} or {bing: false, path}.
