@@ -30,6 +30,9 @@ rec {
     wifi-off = "network-wireless-disabled-symbolic";
     # Menu-bar VPN indicator and the Control Centre VPN module.
     vpn = "network-vpn-symbolic";
+    # System Settings > Network: sidebar and Ethernet rows.
+    network = "network-workgroup-symbolic";
+    ethernet = "network-wired-symbolic";
   };
 
   # Collect <slot>.svg for every slot from an installed icon theme, plus the

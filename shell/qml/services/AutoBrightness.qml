@@ -18,7 +18,10 @@ Item {
     // Settings > Displays is showing: run the sensor so the pane can offer
     // the switch and show the light level even while automatic is off.
     property bool watching: false
-    readonly property bool wantSensor: root.engaged || root.watching
+    // The keyboard backlight in low light (services/KeyboardBacklight)
+    // reads `lux` too.
+    readonly property bool keyboardEngaged: root.desktopState !== null && root.desktopState.autoKeyboard
+    readonly property bool wantSensor: root.engaged || root.watching || root.keyboardEngaged
 
     // A sensor answered; -1 lux until the first reading.
     readonly property bool available: root._sensor

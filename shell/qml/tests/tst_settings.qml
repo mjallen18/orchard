@@ -14,8 +14,10 @@ TestCase {
         compare(St.pane("nope", "battery"), "battery");
         compare(St.paneTitle("bluetooth"), "Bluetooth");
         compare(St.paneTitle("desktop"), "Desktop & Dock");
-        compare(St.paneIds().length, 8);
+        compare(St.paneIds().length, 9);
         compare(St.pane("VPN"), "vpn");
+        compare(St.pane("network"), "network");
+        compare(St.paneTitle("network"), "Network");
     }
 
     function test_parseDeviceShow() {

@@ -9,8 +9,9 @@ import "../lib/settings.js" as St
 
 // System Settings > Displays: each connected display (resolution, the size
 // it looks like at its scale, refresh rate), display brightness and the
-// keyboard backlight, and automatic brightness when there is an ambient
-// light sensor (services/AutoBrightness). Resolution and scale come from the Hyprland
+// keyboard backlight, and automatic brightness and the keyboard backlight in
+// low light when there is an ambient light sensor (services/AutoBrightness,
+// services/KeyboardBacklight). Resolution and scale come from the Hyprland
 // configuration (programs.orchard monitors), so they are shown, not set.
 Column {
     id: root
@@ -149,6 +150,17 @@ Column {
                 implicitSize: 16
                 color: Tokens.textSecondary
                 anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        // macOS's Keyboard setting; here beside the keyboard slider.
+        SettingsRow {
+            visible: root.hasSensor && keyboard.available
+            height: visible ? Tokens.setRowHeight + 8 : 0
+            title: "Adjust keyboard brightness in low light"
+            subtitle: "Lights the keys in the dark and turns them off in bright light"
+            MacSwitch {
+                checked: root.autoBrightness !== null && root.autoBrightness.keyboardEngaged
+                onToggled: root.autoBrightness.desktopState.setAutoKeyboard(!root.autoBrightness.keyboardEngaged)
             }
         }
         SettingsRow {

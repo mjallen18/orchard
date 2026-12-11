@@ -97,3 +97,33 @@ function parseInfo(text) {
         return null;
     return { device: f[0], max: max };
 }
+
+// Keyboard backlight in low light (macOS's "Adjust keyboard brightness in
+// low light"): lit at the user's level in the dark, off in bright light.
+
+var KBD_MIN_LEVEL = 0.05;
+var KBD_DEFAULT_LEVEL = 0.5;
+
+// Whether the keyboard should be lit: on at or below `onLux`, off at or
+// above `offLux`, and in between it keeps `prev` (hysteresis, so a lamp
+// flickering near one threshold doesn't flash the keys). `prev` null = no
+// history yet: the midpoint decides.
+function kbdLit(prev, lux, onLux, offLux) {
+    if (lux <= onLux)
+        return true;
+    if (lux >= offLux)
+        return false;
+    if (prev === true || prev === false)
+        return prev;
+    return lux < (onLux + offLux) / 2;
+}
+
+function kbdTarget(lit, level) {
+    return lit ? clamp(level > 0 ? level : KBD_DEFAULT_LEVEL, KBD_MIN_LEVEL, 1) : 0;
+}
+
+// A manual change to `actual`: the level to remember for the dark, or null
+// when it was turned off (keep the old level; off is a moment's choice).
+function kbdLearn(actual) {
+    return actual > 0.02 ? clamp(actual, KBD_MIN_LEVEL, 1) : null;
+}

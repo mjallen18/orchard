@@ -56,4 +56,23 @@ TestCase {
         compare(AB.parseInfo(""), null);
         compare(AB.parseInfo("x,backlight,1,1%,0"), null);
     }
+
+    function test_keyboard() {
+        verify(AB.kbdLit(null, 3, 15, 60));
+        verify(!AB.kbdLit(null, 200, 15, 60));
+        verify(AB.kbdLit(null, 30, 15, 60));
+        verify(!AB.kbdLit(null, 45, 15, 60));
+        // Between the thresholds the previous state holds.
+        verify(AB.kbdLit(true, 45, 15, 60));
+        verify(!AB.kbdLit(false, 20, 15, 60));
+        verify(!AB.kbdLit(true, 60, 15, 60));
+        verify(AB.kbdLit(false, 15, 15, 60));
+        compare(AB.kbdTarget(false, 0.7), 0);
+        compare(AB.kbdTarget(true, 0.7), 0.7);
+        compare(AB.kbdTarget(true, 0.01), 0.05);
+        compare(AB.kbdTarget(true, 0), 0.5);
+        compare(AB.kbdLearn(0.4), 0.4);
+        compare(AB.kbdLearn(0.03), 0.05);
+        compare(AB.kbdLearn(0), null);
+    }
 }

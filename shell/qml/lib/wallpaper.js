@@ -46,14 +46,25 @@ function parseDesktopState(text) {
     // learned from manual adjustments (lib/autobrightness.js).
     var off = data && typeof data.brightnessOffset === "number" && isFinite(data.brightnessOffset)
         ? Math.max(-0.6, Math.min(0.6, data.brightnessOffset)) : 0;
-    return { wallpaper: w, autoBrightness: !!data && data.autoBrightness === true, brightnessOffset: off };
+    // Keyboard backlight in low light, and the level it learned.
+    var kl = data && typeof data.keyboardLevel === "number" && isFinite(data.keyboardLevel)
+        ? Math.max(0.05, Math.min(1, data.keyboardLevel)) : 0.5;
+    return {
+        wallpaper: w,
+        autoBrightness: !!data && data.autoBrightness === true,
+        brightnessOffset: off,
+        autoKeyboard: !!data && data.autoKeyboard === true,
+        keyboardLevel: kl
+    };
 }
 
 function serializeDesktopState(state) {
     return JSON.stringify({
         wallpaper: state.wallpaper || "",
         autoBrightness: state.autoBrightness === true,
-        brightnessOffset: Math.round((state.brightnessOffset || 0) * 1000) / 1000
+        brightnessOffset: Math.round((state.brightnessOffset || 0) * 1000) / 1000,
+        autoKeyboard: state.autoKeyboard === true,
+        keyboardLevel: Math.round((state.keyboardLevel > 0 ? state.keyboardLevel : 0.5) * 1000) / 1000
     }, null, 2);
 }
 

@@ -66,12 +66,20 @@ ShellRoot {
         desktopState: desktopStateService
     }
 
+    KeyboardBacklight {
+        id: keyboardBacklightService
+        desktopState: desktopStateService
+        light: autoBrightnessService
+    }
+
     IpcHandler {
         target: "brightness"
         // hypridle reports its idle dim (true) and the restore (false), so
-        // automatic brightness neither fights nor learns from the dim.
+        // automatic brightness neither fights nor learns from the dim, and
+        // the keyboard backlight fades off meanwhile.
         function setIdle(idle: bool): void {
             autoBrightnessService.idle = idle;
+            keyboardBacklightService.idle = idle;
         }
     }
 
@@ -178,7 +186,7 @@ ShellRoot {
 
     IpcHandler {
         target: "settings"
-        // pane: wifi, bluetooth, vpn, battery, general, desktop (or dock),
+        // pane: wifi, bluetooth, network, vpn, battery, general, desktop (or dock),
         // displays or sound; anything else keeps the last pane.
         function open(pane: string): void {
             spotlight.open = false;

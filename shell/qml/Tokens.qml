@@ -136,6 +136,12 @@ QtObject {
     readonly property int vpnPollMs: 2000
     readonly property int vpnLinkDebounceMs: 300
     readonly property int vpnMonitorRespawnMs: 5000
+    // Keyboard backlight in low light: lit at or below kbdOnLux, off at or
+    // above kbdOffLux, unchanged in between (hysteresis).
+    readonly property real kbdOnLux: 15 // tune
+    readonly property real kbdOffLux: 60 // tune
+    // System Settings > Network: nmcli re-read while the pane shows.
+    readonly property int networkPollMs: 3000
     readonly property int ccTileHeight: ccCell
     readonly property int ccDiscSize: 34 // toggle disc inside a capsule
     readonly property int ccTileIconSize: 34

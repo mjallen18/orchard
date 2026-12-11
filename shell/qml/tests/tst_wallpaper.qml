@@ -40,6 +40,14 @@ TestCase {
         compare(s.brightnessOffset, -0.14);
         compare(W.parseDesktopState('{"brightnessOffset": 9}').brightnessOffset, 0.6);
         compare(W.parseDesktopState('{"brightnessOffset": "x"}').brightnessOffset, 0);
+        compare(W.parseDesktopState("").autoKeyboard, false);
+        compare(W.parseDesktopState("").keyboardLevel, 0.5);
+        var k = W.parseDesktopState(W.serializeDesktopState({ autoKeyboard: true, keyboardLevel: 0.31234 }));
+        compare(k.autoKeyboard, true);
+        compare(k.keyboardLevel, 0.312);
+        compare(W.parseDesktopState('{"keyboardLevel": 0}').keyboardLevel, 0.05);
+        compare(W.parseDesktopState('{"keyboardLevel": 3}').keyboardLevel, 1);
+        compare(W.parseDesktopState(W.serializeDesktopState({})).keyboardLevel, 0.5);
     }
 
     function test_effectiveWallpaper() {

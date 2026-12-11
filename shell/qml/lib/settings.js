@@ -10,6 +10,7 @@ var SIDEBAR = [
     [
         { id: "wifi", label: "Wi-Fi", glyph: "wifi-3", tint: "#0a84ff" },
         { id: "bluetooth", label: "Bluetooth", glyph: "bluetooth-on", tint: "#0a84ff" },
+        { id: "network", label: "Network", glyph: "network", tint: "#0a84ff" },
         { id: "vpn", label: "VPN", glyph: "lock", tint: "#0a84ff" }
     ],
     [
