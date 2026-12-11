@@ -21,3 +21,7 @@ hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs ipc call spotlight toggle"))
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(settings.terminal))
 hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
 hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
+
+-- Cmd+Shift+` steps the front app's windows backwards (the slice sends
+-- it as the Ctrl+Cmd+` chord).
+hl.bind(ccmd .. " + grave", cycle_app_windows(-1))

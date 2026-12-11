@@ -37,30 +37,31 @@ hl.bind(cmd .. " + TAB", hl.dsp.exec_cmd("qs ipc call switcher next"))
 hl.bind(ccmd .. " + TAB", hl.dsp.exec_cmd("qs ipc call switcher prev"))
 hl.bind(cmd .. " + SPACE", hl.dsp.exec_cmd("qs ipc call spotlight toggle"))
 
--- Snap to the left / right half of the monitor's usable area (below the bar,
--- inside any other reserved edges). Monitor x/y are logical; width/height
--- are physical pixels, hence the division by scale.
-local BAR_H = 37 -- fallback if the reserved area is not readable (see Tokens.barHeight)
-local function snap(side)
+-- Cmd+` / Cmd+Shift+`: step through the front app's windows (Cmd+Tab only
+-- switches apps). Parked (minimised/hidden) windows are skipped. The order
+-- is fixed (by stable_id), so repeated presses visit every window.
+local function cycle_app_windows(dir)
     return function()
-        local w = hl.get_active_window()
-        local m = w and w.monitor
-        if not m then return end
-        local r = m.reserved
-        if type(r) ~= "table" then r = {} end
-        -- hyprctl order is [left, top, right, bottom]; accept named keys too.
-        local left   = r.left   or r[1] or 0
-        local top    = r.top    or r[2] or 0
-        local right  = r.right  or r[3] or 0
-        local bottom = r.bottom or r[4] or 0
-        if top == 0 then top = BAR_H end
-        local lw = math.floor(m.width / m.scale)
-        local lh = math.floor(m.height / m.scale)
-        local half = math.floor((lw - left - right) / 2)
-        local h = lh - top - bottom
-        hl.dispatch(hl.dsp.window.resize({ x = half, y = h, relative = false, window = w }))
-        hl.dispatch(hl.dsp.window.move({ x = m.x + left + (side == "right" and half or 0), y = m.y + top, window = w }))
+        local a = hl.get_active_window()
+        if not a then return end
+        local list = {}
+        for _, w in ipairs(hl.get_windows({ class = a.class })) do
+            local ws = w.workspace
+            if w.mapped and ws and not ws.special then table.insert(list, w) end
+        end
+        if #list < 2 then return end
+        table.sort(list, function(x, y) return tostring(x.stable_id) < tostring(y.stable_id) end)
+        local at = 1
+        for i, w in ipairs(list) do
+            if w.address == a.address then at = i end
+        end
+        local sel = "address:" .. list[(at - 1 + dir) % #list + 1].address
+        hl.dispatch(hl.dsp.focus({ window = sel }))
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = sel }))
     end
 end
-hl.bind(ccmd .. " + left",  snap("left"))
-hl.bind(ccmd .. " + right", snap("right"))
+hl.bind(cmd .. " + grave", cycle_app_windows(1))
+
+-- Snap to the left / right half of the screen (base.lua's snap_to).
+hl.bind(ccmd .. " + left",  function() snap_to(hl.get_active_window(), nil, "left") end)
+hl.bind(ccmd .. " + right", function() snap_to(hl.get_active_window(), nil, "right") end)

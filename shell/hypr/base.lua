@@ -19,6 +19,9 @@ hl.config({
         resize_on_border = true,
         allow_tearing    = false,
         layout           = "dwindle",
+        -- A dragged window sticks to the screen's and other windows'
+        -- edges when it comes within a few pixels of them.
+        snap = { enabled = true, window_gap = 12, monitor_gap = 12 },
     },
 
     decoration = {
@@ -149,11 +152,133 @@ hl.layer_rule({
 hl.bind("ALT + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind("ALT + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+-- Window snapping, after macOS 15's tiling (magnetic edges are
+-- general.snap above).
+-- snap_to(window, monitor?, zone) fills a zone of the monitor's usable area
+-- (below the bar, inside any other reserved edges): "left", "right",
+-- "fill", "top_left", "top_right", "bottom_left" or "bottom_right".
+-- Monitor x/y are logical; width/height are physical pixels, hence the
+-- division by scale.
+local BAR_H = 37 -- fallback if the reserved area is not readable (see Tokens.barHeight)
+local function usable_area(m)
+    local r = m.reserved
+    if type(r) ~= "table" then r = {} end
+    local f = math.floor
+    local left, top     = f(r.left or 0), f(r.top or 0)
+    local right, bottom = f(r.right or 0), f(r.bottom or 0)
+    if top == 0 then top = BAR_H end
+    local lw = math.floor(m.width / m.scale)
+    local lh = math.floor(m.height / m.scale)
+    return { x = m.x + left, y = m.y + top, w = lw - left - right, h = lh - top - bottom }
+end
+
+local function zone_box(a, zone)
+    if zone == "fill" then return a.x, a.y, a.w, a.h end
+    local hw, hh = math.floor(a.w / 2), math.floor(a.h / 2)
+    local right  = zone:find("right") ~= nil
+    local x, w   = right and a.x + hw or a.x, right and a.w - hw or hw
+    if zone == "left" or zone == "right" then return x, a.y, w, a.h end
+    local bottom = zone:find("bottom") ~= nil
+    return x, bottom and a.y + hh or a.y, w, bottom and a.h - hh or hh
+end
+
+-- Size each window had before it was first snapped, by address: dragging
+-- it off a snapped place gives it back, as on macOS.
+local presnap = {}
+
+-- Shared with the keyboard snaps in binds-shared.lua (same chunk).
+local function snap_to(w, m, zone)
+    if not w or not w.floating or (w.fullscreen and w.fullscreen ~= 0) then return end
+    m = m or w.monitor
+    if not m then return end
+    local x, y, width, height = zone_box(usable_area(m), zone)
+    if not presnap[w.address] then
+        local s = w.size
+        presnap[w.address] = { w = s.x, h = s.y }
+    end
+    hl.dispatch(hl.dsp.window.resize({ x = width, y = height, relative = false, window = w }))
+    hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = w }))
+end
+
+-- Drag-to-edge: dropping a window with the pointer at the left or right
+-- screen edge fills that half, at the top edge fills the screen, and near
+-- a corner (on the side edges) fills that quarter. A drop anywhere else
+-- gives a snapped window its old size back under the pointer.
+--
+-- Hyprland has no drag-end event, so a non-consuming press bind notes the
+-- window under the pointer (follow_mouse focuses it) and a release bind
+-- checks that it moved without changing size: a window drag, whether from
+-- a title bar or Option+drag, not a resize or a text selection. Neither
+-- bind consumes the click; the release runs after Hyprland ends the drag.
+local EDGE   = 3    -- px from the screen edge that count as "at the edge"
+local CORNER = 0.15 -- share of the screen height that counts as a corner
+local pressed
+
+hl.bind("mouse:272", function()
+    local w = hl.get_active_window()
+    pressed = (w and w.floating) and { addr = w.address, at = w.at, size = w.size } or nil
+end, { non_consuming = true, ignore_mods = true })
+
+hl.bind("mouse:272", function()
+    local p = pressed
+    pressed = nil
+    if not p then return end
+    local w = hl.get_window("address:" .. p.addr)
+    if not w or not w.floating then return end
+    local at, size = w.at, w.size
+    if size.x ~= p.size.x or size.y ~= p.size.y then return end -- resized
+    if at.x == p.at.x and at.y == p.at.y then return end         -- not moved
+
+    local c = hl.get_cursor_pos()
+    local m = c and hl.get_monitor_at_cursor()
+    if not m then return end
+    local mw, mh = m.width / m.scale, m.height / m.scale
+    local cx, cy = c.x - m.x, c.y - m.y
+
+    local zone
+    if cx <= EDGE or cx >= mw - 1 - EDGE then
+        local side = cx <= EDGE and "left" or "right"
+        if cy <= mh * CORNER then zone = "top_" .. side
+        elseif cy >= mh * (1 - CORNER) then zone = "bottom_" .. side
+        else zone = side end
+    elseif cy <= EDGE then
+        zone = "fill"
+    end
+
+    if zone then
+        snap_to(w, m, zone)
+        return
+    end
+
+    local old = presnap[w.address]
+    if not old then return end
+    presnap[w.address] = nil
+    -- Keep the pointer at the same relative place across the window.
+    local fx = size.x > 0 and (c.x - at.x) / size.x or 0.5
+    local x  = math.floor(c.x - fx * old.w)
+    local y  = at.y
+    hl.dispatch(hl.dsp.window.resize({ x = old.w, y = old.h, relative = false, window = w }))
+    hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = w }))
+end, { release = true, drag = true, non_consuming = true, ignore_mods = true })
+
+hl.on("window.destroy", function(w)
+    local addr = w and w.address
+    if addr then presnap[addr] = nil end
+end)
+
 -- Three-finger horizontal swipe switches workspace.
 hl.gesture({
     fingers   = 3,
     direction = "horizontal",
     action    = "workspace",
+})
+
+-- Three-finger swipe up toggles Mission Control, as on macOS. `finish` runs
+-- once when the fingers lift (a plain function would run every frame).
+hl.gesture({
+    fingers   = 3,
+    direction = "up",
+    action    = { finish = function() hl.exec_cmd("qs ipc call missioncontrol toggle") end },
 })
 
 -- Media keys. Each changes the level itself (so it works with the shell

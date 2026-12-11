@@ -16,6 +16,9 @@ if DESKTOP_ENV == 'hyprland':
         C("RC-Tab"):            C("Super-Alt-C-Tab"),
         C("Shift-RC-Tab"):      C("Super-Alt-C-Shift-Tab"),
         C("RC-Space"):          C("Super-Alt-C-Space"),
+        # Cmd+` / Cmd+Shift+`: the front app's next / previous window.
+        C("RC-Grave"):          C("Super-Alt-C-Grave"),
+        C("Shift-RC-Grave"):    C("Super-Alt-C-Shift-Grave"),
         C("RC-h"):              C("Super-Alt-C-h"),
         C("RC-m"):              C("Super-Alt-C-m"),
         # Cmd+Shift+3 / Cmd+Shift+4 / Cmd+Shift+5: screenshots.
