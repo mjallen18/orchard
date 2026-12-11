@@ -6,15 +6,20 @@ import "../bar"
 import "../controlcentre"
 import ".."
 import "../lib/settings.js" as St
+import "../lib/btagent.js" as BA
 
 // System Settings > Bluetooth: the switch, My Devices (connect, disconnect,
 // forget) and Nearby Devices (pair and connect). While the pane is on screen
-// the adapter scans and is discoverable, as macOS does.
+// the adapter scans and is discoverable, as macOS does. Pairing requests
+// from the BlueZ agent (services/BluetoothAgent) show as sheets: confirm a
+// code, enter a PIN or passkey, or type a shown code on the device.
 Column {
     id: root
 
     property bool active: false
     property var sheetHost: null
+    // services/BluetoothAgent (shell.qml passes it in through SettingsWindow).
+    property var agent: null
     // qmllint disable missing-property
     readonly property var adapter: Bluetooth.defaultAdapter
     // qmllint enable missing-property
@@ -269,6 +274,80 @@ Column {
             height: visible ? Tokens.setRowHeight : 0
             first: true
             title: "Searching…"
+        }
+    }
+
+    // The pairing agent's current request. Escape or Cancel refuses it.
+    SettingsSheet {
+        id: pairSheet
+        parent: root.sheetHost
+        readonly property var req: root.agent ? root.agent.current : null
+        readonly property var info: BA.sheet(pairSheet.req, root.agent ? root.agent.nameFor(pairSheet.req) : "")
+        readonly property string field: pairSheet.info ? pairSheet.info.field : ""
+        readonly property bool valid: pairSheet.field === "pin" ? BA.validPin(codeField.text)
+            : pairSheet.field === "passkey" ? BA.validPasskey(codeField.text) : true
+        open: pairSheet.req !== null && root.active
+        title: pairSheet.info.title
+        onDismissed: pairSheet.reply(false)
+
+        // A new request starts with an empty field, focused when it has one.
+        onReqChanged: {
+            codeField.text = "";
+            // From req itself: `info` may not be evaluated yet.
+            if (BA.sheet(pairSheet.req, "").field !== "")
+                Qt.callLater(codeField.focusField);
+        }
+
+        function reply(ok) {
+            if (ok && !pairSheet.valid)
+                return;
+            const v = ok ? codeField.text : "";
+            // Cleared before answering: the typed code is not kept.
+            codeField.text = "";
+            if (root.agent)
+                root.agent.answer(ok, v);
+        }
+
+        Text {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: pairSheet.info.message
+            color: Tokens.textSecondary
+            font.family: Tokens.fontFamily
+            font.pixelSize: Tokens.setFontSize
+        }
+        Text {
+            visible: pairSheet.info.code !== ""
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: pairSheet.info.code
+            color: Tokens.textPrimary
+            font.family: Tokens.fontFamily
+            font.pixelSize: Tokens.setPairCodeSize
+            font.weight: Font.DemiBold
+            font.letterSpacing: 2
+        }
+        SettingsField {
+            id: codeField
+            visible: pairSheet.field !== ""
+            height: visible ? Tokens.ccFieldHeight : 0
+            placeholder: pairSheet.field === "pin" ? "PIN" : "6-digit code"
+            onAccepted: pairSheet.reply(true)
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: 8
+            SettingsButton {
+                text: pairSheet.info.cancel
+                onClicked: pairSheet.reply(false)
+            }
+            SettingsButton {
+                visible: pairSheet.info.confirm !== ""
+                text: pairSheet.info.confirm
+                prominent: true
+                opacity: pairSheet.valid ? 1 : 0.4
+                onClicked: pairSheet.reply(true)
+            }
         }
     }
 

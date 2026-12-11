@@ -37,7 +37,8 @@ Item {
     property color hover: Tokens.hoverFill
 
     // Tray items the bar's own glyphs replace. The applets keep running: they
-    // are NetworkManager's secret agent and blueman's pairing agent.
+    // are NetworkManager's secret agent and blueman's device manager (its
+    // pairing agent is off: the shell's orchard-bt-agent pairs).
     readonly property var replacedTrayIds: ["nm-applet", "blueman"]
 
     readonly property real slot: Tokens.iconSize + Tokens.itemSpacing

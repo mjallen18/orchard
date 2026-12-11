@@ -69,6 +69,28 @@ let
       ]
     )).config;
 
+  # The same system with the shell's Bluetooth pairing agent turned off.
+  noBtAgent =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+        { programs.orchard.bluetooth.pairingAgent = false; }
+      ]
+      ++ hmModules
+      ++ [
+        {
+          home-manager.users.alice = {
+            imports = [ hmUser ];
+            programs.orchard.enable = true;
+          };
+        }
+      ]
+    )).config;
+  hasBtAgent = config: lib.any (p: (p.name or "") == "orchard-bt-agent") config.environment.systemPackages;
+  # home-manager keeps dconf lists as GVariant text ("@as ['!AuthAgent']").
+  bluemanPlugins = config: config.home-manager.users.alice.dconf.settings."org/blueman/general".plugin-list or null;
+
   # A NixOS wallpaper becomes the user's default, so the shell, lock screen
   # and greeter all use the same local file.
   wallpaperFull =
@@ -231,6 +253,19 @@ in
     assert lib.assertMsg (!lib.hasInfix "nebula@" full.security.polkit.extraConfig)
       "a polkit rule appeared without any Nebula network";
     pkgs.runCommand "eval-nebula" { } "touch $out";
+
+  # The pairing agent is installed and blueman's own agent turned off by
+  # default; turning the option off leaves both alone.
+  eval-bt-agent =
+    assert lib.assertMsg (hasBtAgent full) "orchard-bt-agent is not in systemPackages";
+    assert lib.assertMsg (
+      lib.hasInfix "'!AuthAgent'" (toString (bluemanPlugins full))
+    ) "blueman's AuthAgent is not disabled: ${builtins.toJSON (bluemanPlugins full)}";
+    assert lib.assertMsg (!hasBtAgent noBtAgent) "pairingAgent = false still installs orchard-bt-agent";
+    assert lib.assertMsg (
+      bluemanPlugins noBtAgent == null
+    ) "pairingAgent = false still changes blueman's plugins: ${builtins.toJSON (bluemanPlugins noBtAgent)}";
+    pkgs.runCommand "eval-bt-agent" { } "touch $out";
 
   # The home-manager module without a working NixOS module reports the
   # friendly assertion rather than an obscure missing-attribute error.

@@ -355,6 +355,12 @@ in
             }
           ))
 
+          # The shell's pairing agent (orchard-bt-agent) is the default BlueZ
+          # agent; blueman-applet's AuthAgent would race it for that at login.
+          (lib.mkIf sysCfg.bluetooth.pairingAgent {
+            dconf.settings."org/blueman/general".plugin-list = lib.mkDefault [ "!AuthAgent" ];
+          })
+
           # LocalSearch scope for Spotlight file results. metadata.db marks
           # a Calibre library, so its book files are skipped.
           (lib.mkIf sysCfg.localsearch.enable {

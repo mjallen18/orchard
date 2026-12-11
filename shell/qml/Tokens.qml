@@ -140,6 +140,8 @@ QtObject {
     // above kbdOffLux, unchanged in between (hysteresis).
     readonly property real kbdOnLux: 15 // tune
     readonly property real kbdOffLux: 60 // tune
+    // Bluetooth pairing sheet: the code to confirm or type on the device.
+    readonly property int setPairCodeSize: 28 // tune
     // System Settings > Network: nmcli re-read while the pane shows.
     readonly property int networkPollMs: 3000
     readonly property int ccTileHeight: ccCell

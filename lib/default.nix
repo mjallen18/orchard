@@ -4,4 +4,5 @@
   render = import ./render.nix { inherit lib; };
   icons = import ./icons.nix { inherit lib; };
   mkShellConfig = import ./mkShellConfig.nix { inherit lib; };
+  btAgent = import ./btAgent.nix;
 }

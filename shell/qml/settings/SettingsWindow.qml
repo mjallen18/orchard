@@ -18,6 +18,7 @@ FloatingWindow {
     property var desktopState: null
     property var autoBrightness: null
     property var vpn: null
+    property var btAgent: null
     // The VPN pane is on screen: the VPN service polls for it.
     readonly property bool vpnShown: root.visible && root.pane === "vpn"
 
@@ -214,6 +215,7 @@ FloatingWindow {
             BluetoothPane {
                 active: true
                 sheetHost: sheets
+                agent: root.btAgent
             }
         }
         Component {

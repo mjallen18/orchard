@@ -103,6 +103,19 @@ in
       description = "Run the Quickshell login screen under greetd.";
     };
 
+    bluetooth.pairingAgent = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Install orchard-bt-agent, the BlueZ pairing agent the shell runs, so
+        devices that need a PIN or passkey pair from System Settings >
+        Bluetooth (with a sheet to confirm, enter or show the code). It
+        registers as the default agent for the session user, and the
+        home-manager module turns off blueman-applet's own agent
+        (AuthAgent) so the two don't race for that at login.
+      '';
+    };
+
     localsearch.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -265,6 +278,7 @@ in
         environment.systemPackages = [
           cfg.quickshellPackage
         ]
+        ++ lib.optional cfg.bluetooth.pairingAgent (shellLib.btAgent { inherit pkgs; })
         ++ (with pkgs; [
           brightnessctl
           grim

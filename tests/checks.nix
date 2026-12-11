@@ -180,7 +180,7 @@ in
           controlcentre/ControlCentre.qml controlcentre/Tile.qml controlcentre/WifiPicker.qml \
           controlcentre/BluetoothPicker.qml controlcentre/SoundPicker.qml lib/ccmodel.js \
           lib/services.js services/Brightness.qml services/Focus.qml services/Notifications.qml services/Windows.qml services/DockState.qml services/Launcher.qml services/Calculator.qml services/FileSearch.qml controlcentre/SliderCard.qml \
-          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml osd/Osd.qml lib/osd.js missioncontrol/MissionControl.qml lib/missioncontrol.js settings/SettingsWindow.qml settings/WifiPane.qml settings/BluetoothPane.qml settings/SettingsGroup.qml settings/SettingsRow.qml settings/SettingsButton.qml settings/SettingsSheet.qml settings/SettingsField.qml settings/SettingsTile.qml settings/SettingsSlider.qml settings/SoundPane.qml settings/DisplaysPane.qml settings/BatteryPane.qml settings/GeneralPane.qml settings/DesktopPane.qml services/DesktopState.qml services/AutoBrightness.qml services/KeyboardBacklight.qml lib/autobrightness.js settings/VpnPane.qml lib/vpn.js services/Vpn.qml settings/NetworkPane.qml lib/network.js lib/settings.js; do
+          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml osd/Osd.qml lib/osd.js missioncontrol/MissionControl.qml lib/missioncontrol.js settings/SettingsWindow.qml settings/WifiPane.qml settings/BluetoothPane.qml settings/SettingsGroup.qml settings/SettingsRow.qml settings/SettingsButton.qml settings/SettingsSheet.qml settings/SettingsField.qml settings/SettingsTile.qml settings/SettingsSlider.qml settings/SoundPane.qml settings/DisplaysPane.qml settings/BatteryPane.qml settings/GeneralPane.qml settings/DesktopPane.qml services/DesktopState.qml services/AutoBrightness.qml services/KeyboardBacklight.qml lib/autobrightness.js settings/VpnPane.qml lib/vpn.js services/Vpn.qml settings/NetworkPane.qml lib/network.js services/BluetoothAgent.qml lib/btagent.js lib/settings.js; do
           [ -f "$qml/$f" ] || { echo "missing required file: $f"; exit 1; }
         done
 
@@ -274,6 +274,16 @@ in
 
   # Status icons are resolved from an icon theme at build time. Parity
   # hashes pin that Adwaita 51 gives the same files the shell used to vendor.
+  # The pairing agent builds (flake8) and its pure helpers pass.
+  bt-agent =
+    let
+      agent = shellLib.btAgent { inherit pkgs; };
+    in
+    pkgs.runCommand "bt-agent-self-test" { } ''
+      ${agent}/bin/orchard-bt-agent --self-test
+      touch $out
+    '';
+
   icons-adwaita =
     let
       icons = import ../lib/icons.nix { inherit (pkgs) lib; };

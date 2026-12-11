@@ -176,12 +176,25 @@ ShellRoot {
         windows: windowsService
     }
 
+    // BlueZ pairing agent: a request brings up System Settings > Bluetooth,
+    // where it shows as a sheet (macOS shows a pairing dialog).
+    BluetoothAgent {
+        id: btAgentService
+        onRequested: {
+            spotlight.open = false;
+            nc.open = false;
+            root.closeControlCentres();
+            settingsWindow.show("bluetooth");
+        }
+    }
+
     SettingsWindow {
         id: settingsWindow
         dockState: dockStateService
         desktopState: desktopStateService
         autoBrightness: autoBrightnessService
         vpn: vpnService
+        btAgent: btAgentService
     }
 
     IpcHandler {

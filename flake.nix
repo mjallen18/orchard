@@ -35,6 +35,12 @@
             | ${pkgs.findutils}/bin/xargs -0 ${pkgs.lib.getExe pkgs.nixfmt} "$@"
         ''
       );
+      # The BlueZ pairing agent the shell starts (System Settings > Bluetooth).
+      packages = forAllSystems (
+        _: pkgs: {
+          orchard-bt-agent = (import ./lib { inherit (pkgs) lib; }).btAgent { inherit pkgs; };
+        }
+      );
       checks = forAllSystems (
         _: pkgs:
         import ./tests/checks.nix { inherit pkgs; } // import ./tests/eval.nix { inherit pkgs self; }
