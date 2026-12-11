@@ -319,7 +319,7 @@ in
               notify-send -i "$f" "Screenshot" "$(basename "$f")"
             '';
           })
-          networkmanagerapplet # nm-connection-editor
+          networkmanagerapplet # nm-applet: NetworkManager's secret agent (Wi-Fi/VPN passwords)
           blueman
           pavucontrol
         ]);

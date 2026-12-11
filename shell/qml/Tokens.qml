@@ -142,6 +142,11 @@ QtObject {
     readonly property real kbdOffLux: 60 // tune
     // Bluetooth pairing sheet: the code to confirm or type on the device.
     readonly property int setPairCodeSize: 28 // tune
+    // Network > Details: a sheet with its own sidebar (TCP/IP, DNS, …).
+    readonly property int setDetailsSheetWidth: 620 // tune
+    readonly property int setDetailsSidebarWidth: 132 // tune
+    // Pop-up button menus in System Settings.
+    readonly property color setPopUpFill: "#323234" // tune
     // System Settings > Network: nmcli re-read while the pane shows.
     readonly property int networkPollMs: 3000
     readonly property int ccTileHeight: ccCell

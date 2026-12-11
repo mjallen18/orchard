@@ -9,6 +9,8 @@ Item {
 
     property bool open: false
     property string title: ""
+    // Wider for sheets with their own sidebar (Network > Details).
+    property int cardWidth: Tokens.setSheetWidth
     default property alias content: column.data
     signal dismissed
 
@@ -28,7 +30,7 @@ Item {
 
     Rectangle {
         id: card
-        width: Tokens.setSheetWidth
+        width: root.cardWidth
         height: column.implicitHeight + Tokens.setPadding * 2
         anchors.centerIn: parent
         radius: Tokens.sheetRadius
