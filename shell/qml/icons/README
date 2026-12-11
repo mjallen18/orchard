@@ -1,6 +1,6 @@
 Status icons are not vendored. At build time lib/icons.nix resolves each slot
-(wifi-*, battery-*, speaker-*, bluetooth-*, focus, sun, keyboard-brightness)
-from the configured freedesktop icon theme (default: GNOME Adwaita, from
+(wifi-*, battery-*, speaker-*, bluetooth-*, focus, sun, keyboard-brightness,
+vpn, …) from the configured freedesktop icon theme (default: GNOME Adwaita, from
 nixpkgs adwaita-icon-theme) and installs them as <slot>.svg next to the files
 kept here; Glyph.qml loads "../icons/<slot>.svg". A slot the theme lacks fails
 the build; point it at a file with statusIcons.overrides.<slot>.

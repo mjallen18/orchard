@@ -12,6 +12,7 @@ import "../bar"
 import "../lib/icons.js" as Icons
 import "../lib/ccmodel.js" as Model
 import "../lib/menu.js" as Menu
+import "../lib/vpn.js" as Vpn
 
 // Control Centre: a layer-shell panel (`orchard-controlcentre`, blurred by the
 // Hyprland layer rule) hanging under the bar at the top right.
@@ -21,6 +22,8 @@ PanelWindow {
     property bool open: false
     // The shared Focus service (owned at ShellRoot).
     property var focus: null
+    // The shared VPN service (services/Vpn.qml); its module hides without networks.
+    property var vpn: null
     // "wifi" | "bluetooth" | "sound" | "" -- which picker is expanded.
     property string picker: ""
     // The picker drawn in the expanded module: follows `picker`, but keeps the
@@ -309,6 +312,30 @@ PanelWindow {
                         onClicked: {
                             root.open = false;
                             Quickshell.execDetached(["loginctl", "lock-session"]);
+                        }
+                    }
+                }
+
+                // VPN: one capsule per Nebula network (macOS's VPN module),
+                // two to a row. The disc and the label both toggle it.
+                Grid {
+                    visible: root.vpn !== null && root.vpn.present
+                    columns: 2
+                    spacing: Tokens.ccGap
+
+                    Repeater {
+                        model: root.vpn ? root.vpn.names : []
+                        delegate: Tile {
+                            id: vpnTile
+                            required property string modelData
+                            readonly property string vpnState: root.vpn.stateOf(vpnTile.modelData)
+                            title: vpnTile.modelData
+                            subtitle: Vpn.tileSubtitle(vpnTile.vpnState)
+                            iconName: "vpn"
+                            on: Vpn.isOn(vpnTile.vpnState)
+                            tileEnabled: !root.vpn.busy(vpnTile.modelData)
+                            expandable: false
+                            onToggled: root.vpn.toggle(vpnTile.modelData, !vpnTile.on)
                         }
                     }
                 }

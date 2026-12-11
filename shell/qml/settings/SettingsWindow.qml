@@ -17,6 +17,9 @@ FloatingWindow {
     property var dockState: null
     property var desktopState: null
     property var autoBrightness: null
+    property var vpn: null
+    // The VPN pane is on screen: the VPN service polls for it.
+    readonly property bool vpnShown: root.visible && root.pane === "vpn"
 
     function show(name) {
         root.pane = St.pane(name, root.pane);
@@ -217,6 +220,7 @@ FloatingWindow {
             VpnPane {
                 active: true
                 sheetHost: sheets
+                vpn: root.vpn
             }
         }
         Component {

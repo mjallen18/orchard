@@ -1,19 +1,21 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
 import "../controlcentre"
 import ".."
 import "../lib/vpn.js" as V
 
 // System Settings > VPN: each Nebula network from services.nebula.networks
 // (Settings.nebulaNetworks), with its status and a switch that starts or
-// stops nebula@<name>.service. Status is polled while the pane is shown.
+// stops nebula@<name>.service. State and toggling live in the shared
+// services/Vpn.qml, which polls while this pane is shown.
 Column {
     id: root
 
     property bool active: false
     property var sheetHost: null
-    readonly property var networks: Settings.nebulaNetworks.filter(n => V.validName(n.name))
+    // services/Vpn.qml (shell.qml passes it in through SettingsWindow).
+    property var vpn: null
+    readonly property var networks: root.vpn ? root.vpn.networks : []
 
     spacing: Tokens.setSectionGap
 
@@ -28,69 +30,17 @@ Column {
         delegate: SettingsGroup {
             id: net
             required property var modelData
-            property string vpnState: "disconnected"
-            property string since: ""
-            property string addr: ""
-            // The switch's wish while systemctl runs, so it moves at once.
-            property string pending: ""
+            readonly property string name: net.modelData.name
+            readonly property string vpnState: root.vpn ? root.vpn.stateOf(net.name) : "disconnected"
             readonly property bool connected: net.vpnState === "connected"
-
-            function refresh() {
-                if (!status.running)
-                    status.running = true;
-                if (net.connected && net.modelData.device !== "" && !addrProc.running)
-                    addrProc.running = true;
-            }
-
-            Process {
-                id: status
-                command: V.statusArgs(net.modelData.name)
-                stdout: StdioCollector {
-                    id: statusOut
-                    onStreamFinished: {
-                        var s = V.parseShow(statusOut.text);
-                        net.vpnState = s.state;
-                        net.since = s.since;
-                        if (!net.connected)
-                            net.addr = "";
-                        else if (net.modelData.device !== "" && !addrProc.running)
-                            addrProc.running = true;
-                    }
-                }
-            }
-            Process {
-                id: addrProc
-                command: V.addrArgs(net.modelData.device)
-                stdout: StdioCollector {
-                    id: addrOut
-                    onStreamFinished: net.addr = V.parseAddr(addrOut.text)
-                }
-            }
-            Process {
-                id: toggle
-                onExited: (code, status) => {
-                    if (code !== 0)
-                        net.vpnState = "failed";
-                    net.pending = "";
-                    net.refresh();
-                }
-            }
-            Timer {
-                interval: 2000
-                repeat: true
-                triggeredOnStart: true
-                running: root.active
-                onTriggered: net.refresh()
-            }
+            readonly property string addr: root.vpn ? root.vpn.addrOf(net.name) : ""
 
             SettingsRow {
                 first: true
                 height: Tokens.setRowHeight + 8
-                title: net.modelData.name
-                subtitle: net.pending === "start" ? "Connecting…"
-                    : net.pending === "stop" ? "Disconnecting…"
-                    : V.statusLabel(net.vpnState, net.addr)
-                subtitleColor: net.connected && net.pending === "" ? Tokens.setConnectedDot
+                title: net.name
+                subtitle: V.statusLabel(net.vpnState, net.addr)
+                subtitleColor: net.connected ? Tokens.setConnectedDot
                     : net.vpnState === "failed" ? Tokens.errorColor : Tokens.textSecondary
                 leading: SettingsTile {
                     glyph: "lock"
@@ -102,14 +52,9 @@ Column {
                 }
                 MacSwitch {
                     anchors.verticalCenter: parent.verticalCenter
-                    enabled: !toggle.running
-                    checked: net.pending !== "" ? net.pending === "start" : (net.connected || net.vpnState === "connecting")
-                    onToggled: {
-                        var on = !checked;
-                        net.pending = on ? "start" : "stop";
-                        toggle.command = V.toggleArgs(net.modelData.name, on);
-                        toggle.running = true;
-                    }
+                    enabled: root.vpn !== null && !root.vpn.busy(net.name)
+                    checked: V.isOn(net.vpnState)
+                    onToggled: root.vpn.toggle(net.name, !checked)
                 }
             }
             SettingsRow {
@@ -133,7 +78,7 @@ Column {
                 height: visible ? Tokens.setRowHeight : 0
                 title: "Connected since"
                 Value {
-                    text: V.since(net.since, Qt.formatDate(new Date(), "yyyy-MM-dd"))
+                    text: V.since(root.vpn ? root.vpn.sinceOf(net.name) : "", Qt.formatDate(new Date(), "yyyy-MM-dd"))
                 }
             }
         }

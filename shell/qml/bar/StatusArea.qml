@@ -29,6 +29,10 @@ Item {
     property var openTrayItem: null
     property bool controlCentreOpen: false
     property bool focusOn: false
+    // The shared VPN service (services/Vpn.qml): its glyph shows while a
+    // network is connected, as macOS's VPN status item.
+    property var vpn: null
+    readonly property bool vpnShown: root.vpn !== null && root.vpn.anyConnected
     property color fg: Tokens.textPrimary
     property color hover: Tokens.hoverFill
 
@@ -37,8 +41,9 @@ Item {
     readonly property var replacedTrayIds: ["nm-applet", "blueman"]
 
     readonly property real slot: Tokens.iconSize + Tokens.itemSpacing
-    // bluetooth, battery, wifi, control centre, plus the Focus moon while on
-    readonly property int fixedItems: 4 + (focusOn ? 1 : 0)
+    // bluetooth, battery, wifi, control centre, plus the Focus moon and the
+    // VPN glyph while shown
+    readonly property int fixedItems: 4 + (focusOn ? 1 : 0) + (vpnShown ? 1 : 0)
     readonly property int trayShown: Math.max(0,
         Math.floor((maxWidth - clock.implicitWidth - Tokens.itemSpacing - fixedItems * slot) / slot))
 
@@ -222,6 +227,18 @@ Item {
             visible: root.batteryName !== null
             fraction: Math.max(0, root.batteryFraction)
             charging: root.batteryName === "battery-charging"
+        }
+
+        // A VPN is connected; a click opens System Settings > VPN.
+        Glyph {
+            visible: root.vpnShown
+            name: "vpn"
+            color: root.fg
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -6
+                onClicked: Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "vpn"])
+            }
         }
 
         // Focus is on (Do Not Disturb).

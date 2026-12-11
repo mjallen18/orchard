@@ -14,6 +14,8 @@ PanelWindow {
     property bool notificationCentreOpen: false
     property bool controlCentreOpen: false
     property bool focusOn: false
+    // The shared VPN service (services/Vpn.qml), for the status indicator.
+    property var vpn: null
     // Set from the wallpaper's brightness under the bar.
     property bool textDark: false
     readonly property color fg: textDark ? Tokens.barTextDarkColor : Tokens.textPrimary
@@ -122,6 +124,7 @@ PanelWindow {
             controlCentreOpen: bar.controlCentreOpen
             notificationCentreOpen: bar.notificationCentreOpen
             focusOn: bar.focusOn
+            vpn: bar.vpn
             fg: bar.fg
             hover: bar.hover
             onPickerRequested: name => bar.pickerRequested(name)

@@ -28,6 +28,8 @@ rec {
     wifi-3 = "network-wireless-signal-excellent-symbolic";
     wifi-disconnected = "network-wireless-offline-symbolic";
     wifi-off = "network-wireless-disabled-symbolic";
+    # Menu-bar VPN indicator and the Control Centre VPN module.
+    vpn = "network-vpn-symbolic";
   };
 
   # Collect <slot>.svg for every slot from an installed icon theme, plus the

@@ -55,6 +55,12 @@ ShellRoot {
         id: desktopStateService
     }
 
+    // Nebula VPN state for the VPN pane, the Control Centre and the bar.
+    Vpn {
+        id: vpnService
+        detailed: root.anyCcOpen || settingsWindow.vpnShown
+    }
+
     AutoBrightness {
         id: autoBrightnessService
         desktopState: desktopStateService
@@ -167,11 +173,12 @@ ShellRoot {
         dockState: dockStateService
         desktopState: desktopStateService
         autoBrightness: autoBrightnessService
+        vpn: vpnService
     }
 
     IpcHandler {
         target: "settings"
-        // pane: wifi, bluetooth, battery, general, desktop (or dock),
+        // pane: wifi, bluetooth, vpn, battery, general, desktop (or dock),
         // displays or sound; anything else keeps the last pane.
         function open(pane: string): void {
             spotlight.open = false;
@@ -236,6 +243,7 @@ ShellRoot {
                 screen: scope.modelData
                 controlCentreOpen: cc.open
                 focusOn: focusService.on
+                vpn: vpnService
                 textDark: wallpaper.barTextDark
                 notificationCentreOpen: nc.open
                 onPickerRequested: name => {
@@ -270,6 +278,7 @@ ShellRoot {
                 id: cc
                 screen: scope.modelData
                 focus: focusService
+                vpn: vpnService
                 onOpenChanged: root.setCcOpen(scope.modelData.name, cc.open)
                 Component.onDestruction: root.setCcOpen(scope.modelData.name, false)
             }

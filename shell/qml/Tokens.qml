@@ -131,6 +131,11 @@ QtObject {
     readonly property int ccSlide: 6
     // Volume / brightness overlay: how long it stays after the last key press.
     readonly property int osdTimeoutMs: 1500
+    // Nebula VPN (services/Vpn.qml): status poll while a view lists the
+    // networks; settle time after a tun link event; ip monitor restart delay.
+    readonly property int vpnPollMs: 2000
+    readonly property int vpnLinkDebounceMs: 300
+    readonly property int vpnMonitorRespawnMs: 5000
     readonly property int ccTileHeight: ccCell
     readonly property int ccDiscSize: 34 // toggle disc inside a capsule
     readonly property int ccTileIconSize: 34
