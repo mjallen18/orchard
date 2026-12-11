@@ -143,7 +143,7 @@ in
           verify "$lua"
           for lit in 'float = true' 'special:minimized' \
             'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
-            'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'ipc call spotlight' \
+            'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'orchard-missioncontrol' 'ipc call spotlight' 'ipc call osd flash ' 'ipc call missioncontrol toggle' 'XF86LaunchA' \
             'allow_session_lock_restore' 'loginctl lock-session' 'XCURSOR_THEME' '"SUPER + SHIFT + 3"'; do
             has "$lua" "$lit"
           done
@@ -176,11 +176,11 @@ in
 
         # Pure-logic libraries (Tokens consumers import these).
         qml=${../shell/qml}
-        for f in bar/AppleMenu.qml bar/AboutPanel.qml bar/MenuSurface.qml bar/ConfirmSheet.qml \
+        for f in bar/AppleMenu.qml bar/AboutPanel.qml bar/MenuSurface.qml bar/TrayMenu.qml bar/ConfirmSheet.qml \
           controlcentre/ControlCentre.qml controlcentre/Tile.qml controlcentre/WifiPicker.qml \
-          controlcentre/BluetoothPicker.qml lib/ccmodel.js \
+          controlcentre/BluetoothPicker.qml controlcentre/SoundPicker.qml lib/ccmodel.js \
           lib/services.js services/Brightness.qml services/Focus.qml services/Notifications.qml services/Windows.qml services/DockState.qml services/Launcher.qml services/Calculator.qml services/FileSearch.qml controlcentre/SliderCard.qml \
-          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml; do
+          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml osd/Osd.qml lib/osd.js missioncontrol/MissionControl.qml lib/missioncontrol.js settings/SettingsWindow.qml settings/WifiPane.qml settings/BluetoothPane.qml settings/SettingsGroup.qml settings/SettingsRow.qml settings/SettingsButton.qml settings/SettingsSheet.qml settings/SettingsField.qml settings/SettingsTile.qml settings/SettingsSlider.qml settings/SoundPane.qml settings/DisplaysPane.qml settings/BatteryPane.qml settings/GeneralPane.qml settings/DesktopPane.qml services/DesktopState.qml services/AutoBrightness.qml lib/autobrightness.js settings/VpnPane.qml lib/vpn.js lib/settings.js; do
           [ -f "$qml/$f" ] || { echo "missing required file: $f"; exit 1; }
         done
 
@@ -231,6 +231,15 @@ in
   # The Toshy splice inserts the block once, replaces a block written under
   # the pre-rename markers (an existing config must not end up with two),
   # and is idempotent.
+  # The Hyprland patch the NixOS module applies still applies to nixpkgs'
+  # Hyprland source (a dry run: Hyprland itself is not built).
+  hyprland-patch-applies =
+    pkgs.runCommand "hyprland-patch-applies" { nativeBuildInputs = [ pkgs.patch ]; }
+      ''
+        patch --dry-run -p1 -d ${pkgs.hyprland.src} < ${../patches/hyprland-client-minimize.patch}
+        touch $out
+      '';
+
   toshy-splice = pkgs.runCommand "toshy-splice" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     splice=${../shell/toshy/splice.py}
     printf '%s\n' '# chords v1' > snippet.py

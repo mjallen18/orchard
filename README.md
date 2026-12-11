@@ -3,11 +3,36 @@
 A macOS-inspired desktop shell for NixOS; today's compositor backend is
 Hyprland. It is a
 Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
+Mission Control, a System Settings window (Wi-Fi, Bluetooth, Battery, General,
+Desktop & Dock, Displays, Sound),
 notifications, lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
 home-manager module (Hyprland config, the shell, theming).
 
-<!-- TODO: screenshot -->
+![The Orchard desktop: menu bar, Dock and wallpaper](docs/screenshots/desktop.jpg)
+
+![Mission Control: the desktop's windows spread out, with the Spaces bar above](docs/screenshots/mission-control.jpg)
+
+<p>
+  <img src="docs/screenshots/control-centre.png" width="290" alt="Control Centre">
+  <img src="docs/screenshots/sound-output.png" width="290" alt="Control Centre with the sound output list open">
+</p>
+
+<p>
+  <img src="docs/screenshots/apple-menu.png" width="240" alt="The Apple menu">
+  <img src="docs/screenshots/about.png" width="296" alt="About This Computer">
+</p>
+
+<p>
+  <img src="docs/screenshots/notification.png" width="363" alt="A notification banner">
+  <img src="docs/screenshots/volume.png" width="293" alt="The volume overlay">
+</p>
+
+<img src="docs/screenshots/spotlight.png" width="472" alt="Spotlight">
+
+The wallpaper in these screenshots is an abstract gradient generated for
+them. By default Orchard shows Bing's picture of the day; set
+`programs.orchard.wallpaper` to use your own.
 
 ## Requirements
 
@@ -108,6 +133,9 @@ home-manager (`programs.orchard.*`):
 | `keybindings` | `"super"` | `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to Super+Alt+Ctrl+key. |
 | `terminal` | `"ghostty"` | Terminal command the Hyprland binds launch. |
 | `hyprland.extraConfig` | `""` | Lua appended to the generated `hyprland.lua`. |
+| `idle.dimAfter` | `270` | Seconds idle before the display dims to 10% (restored on activity); null for never. |
+| `idle.lockAfter` | `300` | Seconds idle before the screen locks; null for never. |
+| `idle.displayOffAfter` | `305` | Seconds idle before the display turns off (on again at the next input); null for never. |
 | `wallpaper` | the NixOS `wallpaper` | Wallpaper file. When null, the Bing picture of the day is fetched. Use a Nix path literal (copied to the store) or a world-readable file; the login screen runs as greetd's `greeter` user. |
 | `appearance.enable` | `true` | macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts. |
 | `appearance.fonts.sans` | `"Inter"` | UI font family name. |
@@ -146,6 +174,14 @@ running. While Toshy runs, those chords come from physical Ctrl in GUI
 windows (Toshy turns Ctrl into Super there), so the terminal is Ctrl+Return.
 
 Screenshots go to `~/Pictures/Screenshots` and the clipboard.
+
+## Idle
+
+After 4½ minutes without input the display dims, at 5 minutes the screen
+locks, and a few seconds later the display turns off; any input brings it
+back on the lock screen. The screen also locks before the computer sleeps.
+Apps that hold an idle inhibitor (video playback, presentations) postpone
+all three. Change or disable each step with the `idle.*` options.
 
 ## Toshy
 

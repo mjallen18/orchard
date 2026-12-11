@@ -40,13 +40,17 @@ hl.config({
             color_inactive = "rgba(00000033)",
         },
 
-        -- Starting values, not yet tuned against macOS.
+        -- Tuned against macOS 27's clearer Liquid Glass: a lighter blur
+        -- that keeps the wallpaper readable, without Hyprland's default
+        -- contrast cut that greys it out.
         blur = {
-            enabled  = true,
-            size     = 20,
-            passes   = 3,
-            vibrancy = 0.2,
-            noise    = 0.01,
+            enabled    = true,
+            size       = 8,
+            passes     = 3,
+            contrast   = 1.05,
+            brightness = 1.08,
+            vibrancy   = 0.3,
+            noise      = 0.01,
         },
     },
 
@@ -80,18 +84,21 @@ hl.config({
     },
 })
 
--- macOS "ease" curve.
-hl.curve("macos", { type = "bezier", points = { {0.32, 0.72}, {0, 1} } })
+-- Core Animation's default timing function (kCAMediaTimingFunctionDefault).
+-- Keep in step with Tokens.easing in the shell. The previous (0.32, 0.72,
+-- 0, 1) moved most of the distance in the first few frames and read as a
+-- low frame rate.
+hl.curve("macos", { type = "bezier", points = { {0.25, 0.1}, {0.25, 1} } })
 
--- Windows open with a 0.25 s scale-from-0.9 + fade (speed is in 100 ms units).
-hl.animation({ leaf = "windows",       enabled = true, speed = 2.5, bezier = "macos" })
-hl.animation({ leaf = "windowsIn",     enabled = true, speed = 2.5, bezier = "macos", style = "popin 90%" })
-hl.animation({ leaf = "windowsOut",    enabled = true, speed = 2.5, bezier = "macos", style = "popin 90%" })
-hl.animation({ leaf = "fade",          enabled = true, speed = 2.5, bezier = "macos" })
+-- Windows open with a 0.3 s scale-from-0.9 + fade (speed is in 100 ms units).
+hl.animation({ leaf = "windows",       enabled = true, speed = 3, bezier = "macos" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 3, bezier = "macos", style = "popin 90%" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 3, bezier = "macos", style = "popin 90%" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 3, bezier = "macos" })
 -- Workspaces slide horizontally in 0.35 s.
 hl.animation({ leaf = "workspaces",    enabled = true, speed = 3.5, bezier = "macos", style = "slide" })
 -- Shell surfaces fade rather than pop.
-hl.animation({ leaf = "layers",        enabled = true, speed = 2.5, bezier = "macos", style = "fade" })
+hl.animation({ leaf = "layers",        enabled = true, speed = 3, bezier = "macos", style = "fade" })
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
@@ -111,10 +118,16 @@ hl.window_rule({
     center = true,
     size   = "(monitor_w*0.6) (monitor_h*0.7)",
 })
+-- The shell's System Settings window keeps macOS's fixed width.
+hl.window_rule({
+    name  = "orchard-settings-size",
+    match = { class = "^org\\.quickshell$", title = "^System Settings$" },
+    size  = "715 620",
+})
 
 -- Shell surfaces: blur the backdrop and let fully transparent pixels through.
 -- The shell must use exactly these layer namespaces.
-for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "orchard-dock", "orchard-spotlight", "orchard-switcher", "orchard-banners", "orchard-notifcentre" }) do
+for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "orchard-dock", "orchard-spotlight", "orchard-switcher", "orchard-banners", "orchard-notifcentre", "orchard-osd" }) do
     hl.layer_rule({
         name         = ns .. "-blur",
         match        = { namespace = "^" .. ns .. "$" },
@@ -122,6 +135,14 @@ for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "o
         ignore_alpha = 0.0,
     })
 end
+
+-- Mission Control animates its own thumbnails from the windows' real places;
+-- a compositor fade on top would hide that.
+hl.layer_rule({
+    name    = "orchard-missioncontrol-noanim",
+    match   = { namespace = "^orchard-missioncontrol$" },
+    no_anim = true,
+})
 
 -- Drag / resize with Option + mouse (physical Ctrl reaches Hyprland as SUPER
 -- in GUI windows under Toshy, and Ctrl-click must stay a right click).
@@ -135,11 +156,22 @@ hl.gesture({
     action    = "workspace",
 })
 
--- Media keys.
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
-hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -d kbd_backlight set 10%+"),        { locked = true, repeating = true })
-hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -d kbd_backlight set 10%-"),        { locked = true, repeating = true })
+-- Media keys. Each changes the level itself (so it works with the shell
+-- down), then shows the shell's volume / brightness overlay.
+local function osd(cmd, kind)
+    return hl.dsp.exec_cmd(cmd .. "; qs ipc call osd flash " .. kind)
+end
+hl.bind("XF86AudioRaiseVolume",  osd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", "volume"),  { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  osd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "volume"),       { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         osd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "volume"),      { locked = true })
+hl.bind("XF86MonBrightnessUp",   osd("brightnessctl -e4 -n2 set 5%+", "display"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", osd("brightnessctl -e4 -n2 set 5%-", "display"),                  { locked = true, repeating = true })
+hl.bind("XF86KbdBrightnessUp",   osd("brightnessctl -d kbd_backlight set 10%+", "keyboard"),       { locked = true, repeating = true })
+hl.bind("XF86KbdBrightnessDown", osd("brightnessctl -d kbd_backlight set 10%-", "keyboard"),       { locked = true, repeating = true })
+
+-- Mission Control: the F3 key on Apple keyboards (XF86LaunchA), and Ctrl+Up.
+-- Under Toshy physical Ctrl reaches Hyprland as SUPER in GUI windows, so
+-- both chords are bound.
+hl.bind("XF86LaunchA", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
+hl.bind("CTRL + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
+hl.bind("SUPER + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))

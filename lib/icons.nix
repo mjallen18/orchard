@@ -18,6 +18,11 @@ rec {
     speaker-1 = "audio-volume-low-symbolic";
     speaker-2 = "audio-volume-medium-symbolic";
     speaker-3 = "audio-volume-high-symbolic";
+    # Sound output picker rows.
+    output-speakers = "audio-speakers-symbolic";
+    output-headphones = "audio-headphones-symbolic";
+    output-headset = "audio-headset-symbolic";
+    output-display = "video-display-symbolic";
     wifi-1 = "network-wireless-signal-weak-symbolic";
     wifi-2 = "network-wireless-signal-ok-symbolic";
     wifi-3 = "network-wireless-signal-excellent-symbolic";
@@ -26,7 +31,7 @@ rec {
   };
 
   # Collect <slot>.svg for every slot from an installed icon theme, plus the
-  # logo and the three CC0 icons shipped with the shell. `overrides` maps a
+  # logo and the CC0 icons shipped with the shell. `overrides` maps a
   # slot to an svg path that replaces the theme lookup.
   resolveIcons =
     {
@@ -61,5 +66,7 @@ rec {
       cp ${../shell/qml/icons/control-centre.svg} $out/control-centre.svg
       cp ${../shell/qml/icons/lock.svg} $out/lock.svg
       cp ${../shell/qml/icons/screenshot.svg} $out/screenshot.svg
+      cp ${../shell/qml/icons/gear.svg} $out/gear.svg
+      cp ${../shell/qml/icons/dock.svg} $out/dock.svg
     '';
 }

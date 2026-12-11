@@ -30,7 +30,14 @@ Column {
             // qmllint enable missing-property
             for (var i = 0; i < nets.length; i++) {
                 var n = nets[i];
+                var st = Model.rowStatus(
+                    n.state === ConnectionState.Connecting ? "connecting"
+                        : n.state === ConnectionState.Disconnecting ? "disconnecting"
+                        : n.connected ? "connected" : "disconnected",
+                    false, false);
                 out.push({
+                    status: st.status,
+                    subtitle: st.subtitle,
                     name: n.name,
                     known: n.known,
                     connected: n.connected,
@@ -96,6 +103,8 @@ Column {
             onKChanged: root.refresh()
             onSChanged: root.refresh()
             onNChanged: root.refresh()
+            readonly property int st: modelData.state
+            onStChanged: root.refresh()
             property Connections failures: Connections {
                 target: watcher.modelData
                 function onConnectionFailed(reason) { root.noteFailure(watcher.modelData.name); }
@@ -180,6 +189,8 @@ Column {
                 iconName: Icons.wifiIcon(true, true, entry.modelData.strength)
                 trailingIcon: entry.modelData.secured && !entry.modelData.known ? "lock" : ""
                 checked: entry.modelData.connected
+                subtitle: entry.modelData.subtitle
+                busy: entry.modelData.status !== ""
                 onClicked: {
                     var n = entry.modelData;
                     root.failedName = "";

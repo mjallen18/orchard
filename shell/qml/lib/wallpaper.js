@@ -27,6 +27,60 @@ function source(envValue, stateDir) {
     return envValue ? envValue : stateDir + "/wallpaper.jpg";
 }
 
+// The wallpaper chosen in System Settings (desktop.json "wallpaper"):
+// "" follows the Nix configuration, BING is the picture of the day, anything
+// else is an absolute image path.
+var BING = "bing";
+
+function parseDesktopState(text) {
+    var data = null;
+    try {
+        data = JSON.parse(text);
+    } catch (e) {
+        data = null;
+    }
+    var w = data && typeof data.wallpaper === "string" ? data.wallpaper : "";
+    if (w !== BING && w.charAt(0) !== "/")
+        w = "";
+    // Automatic brightness (System Settings > Displays) and the offset it
+    // learned from manual adjustments (lib/autobrightness.js).
+    var off = data && typeof data.brightnessOffset === "number" && isFinite(data.brightnessOffset)
+        ? Math.max(-0.6, Math.min(0.6, data.brightnessOffset)) : 0;
+    return { wallpaper: w, autoBrightness: !!data && data.autoBrightness === true, brightnessOffset: off };
+}
+
+function serializeDesktopState(state) {
+    return JSON.stringify({
+        wallpaper: state.wallpaper || "",
+        autoBrightness: state.autoBrightness === true,
+        brightnessOffset: Math.round((state.brightnessOffset || 0) * 1000) / 1000
+    }, null, 2);
+}
+
+// What the desktop shows: {bing: true} or {bing: false, path}.
+function effective(choice, envValue) {
+    if (choice === BING)
+        return { bing: true, path: "" };
+    if (choice && choice.charAt(0) === "/")
+        return { bing: false, path: choice };
+    if (envValue)
+        return { bing: false, path: envValue };
+    return { bing: true, path: "" };
+}
+
+// The file the lock screen shows: the chosen or configured picture, else the
+// last picture of the day the desktop saved under stateDir.
+function lockSource(choice, envValue, stateDir) {
+    var e = effective(choice, envValue);
+    return e.bing ? stateDir + "/wallpaper.jpg" : e.path;
+}
+
+// Image files for the picker, from FolderListModel-style names; hidden files
+// and non-images are dropped.
+function isImage(name) {
+    return /^[^.].*\.(jpe?g|png|webp)$/i.test(String(name || ""));
+}
+
 // Mean relative luminance (0..1, Rec. 709 weights on sRGB values) of RGBA
 // bytes, e.g. Canvas getImageData().data. Fully transparent pixels are
 // skipped; returns -1 when nothing is left to measure.

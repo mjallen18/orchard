@@ -5,6 +5,13 @@ import "../lib/dock.js" as D
 TestCase {
     name: "Dock"
 
+    function test_settingsWindowKey() {
+        var e = [{ id: "org.quickshell", startupClass: "" }, { id: "orchard-settings", startupClass: "" }];
+        compare(D.appKey("org.quickshell", e), "orchard-settings");
+        compare(D.appKey("org.quickshell", [{ id: "org.quickshell", startupClass: "" }]), "org.quickshell");
+        compare(D.appKey("firefox", e), "firefox");
+    }
+
     function test_matchEntry() {
         var e = [{id: "firefox"}, {id: "com.mitchellh.ghostty"}, {id: "codium", startupClass: "VSCodium"},
                  {id: "claude-desktop", startupClass: ""}, {id: "org.gnome.Nautilus"}];
@@ -78,6 +85,15 @@ TestCase {
         verify(D.DEFAULT_PINS.indexOf("zz") === -1);
         compare(D.DEFAULT_PINS.length, 7);
     }
+    function test_iconSizeState() {
+        compare(D.parseState("").iconSize, D.ICON_SIZE_DEFAULT);
+        compare(D.parseState('{"iconSize": 64}').iconSize, 64);
+        compare(D.parseState('{"iconSize": 500}').iconSize, D.ICON_SIZE_MAX);
+        compare(D.parseState('{"iconSize": 2}').iconSize, D.ICON_SIZE_MIN);
+        compare(D.parseState('{"iconSize": "big"}').iconSize, D.ICON_SIZE_DEFAULT);
+        compare(D.clampIconSize(55.6), 56);
+    }
+
     function test_parseStateBadInput() {
         compare(D.parseState("").pins, D.DEFAULT_PINS);
         compare(D.parseState("{nope").magnify, false);
@@ -92,8 +108,20 @@ TestCase {
         compare(D.magnify(10, 1.6, 3), 1);
         fuzzyCompare(D.magnify(1.5, 1.6, 3), 1.3, 1e-9);
     }
+    function test_minimizeRequest() {
+        compare(D.minimizeRequest("b2c9353fb510,1"), "0xb2c9353fb510");
+        compare(D.minimizeRequest("0xabc,1"), "0xabc");
+        compare(D.minimizeRequest("abc,0"), "");
+        compare(D.minimizeRequest("abc"), "");
+        compare(D.minimizeRequest('1" }) os.execute("x,1'), "");
+        compare(D.minimizeRequest(undefined), "");
+        compare(D.minimizeLua("0xabc"),
+                'hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:0xabc" }))');
+        compare(D.minimizeLua("nope"), "");
+    }
     function test_luaRejectsBadAddress() {
-        compare(D.focusLua("0xabc"), 'hl.dispatch(hl.dsp.focus({ window = "address:0xabc" }))');
+        compare(D.focusLua("0xabc"), 'hl.dispatch(hl.dsp.focus({ window = "address:0xabc" })) '
+                + 'hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = "address:0xabc" }))');
         compare(D.focusLua('0x1" }) os.execute("x'), "");
         verify(D.restoreLua("0xabc", 3).indexOf('workspace = 3') !== -1);
         verify(D.restoreLua("0xabc", "special:x").indexOf('workspace = "special:x"') !== -1);

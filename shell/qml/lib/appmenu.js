@@ -2,6 +2,8 @@
 
 // Classes whose generic "last dot segment, first letter upper-cased" name is wrong.
 var NAMES = {
+    // The shell's own System Settings window (settings/SettingsWindow.qml).
+    "org.quickshell": "System Settings",
     "code": "Visual Studio Code",
     "chromium-browser": "Chromium"
 };

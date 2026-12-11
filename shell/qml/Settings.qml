@@ -14,4 +14,6 @@ QtObject {
     readonly property int notchRight: 0
     // Local image for the login screen ("" = fetch Bing's picture of the day).
     readonly property string wallpaper: ""
+    // Nebula VPN networks ([{name, device}]) from services.nebula.networks.
+    readonly property var nebulaNetworks: []
 }

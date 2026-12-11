@@ -48,10 +48,14 @@ GlassModule {
         return Quickshell.iconPath(v, true);
     }
 
+    // The app's own icon, as macOS shows it: its desktop entry's icon, else
+    // the icon the notification names, else a generic one. (An unknown app
+    // used to get the generic executable icon even when it named its own.)
     function iconSource() {
         var w = root.notifications ? root.notifications.windows : null;
-        if (w && root.e.key)
-            return String(w.iconFor(root.e.key));
+        var en = w && root.e.key ? w.entry(root.e.key) : null;
+        if (en && en.icon)
+            return String(Quickshell.iconPath(en.icon, "application-x-executable"));
         var s = root.asSource(root.e.appIcon);
         return s !== "" ? s : Quickshell.iconPath("dialog-information");
     }
@@ -74,9 +78,10 @@ GlassModule {
         root.cancelReply()
 
     radius: Tokens.notifRadius
-    color: Tokens.menuTint
+    // The Control Centre's clear glass: macOS 27 banners match its modules.
+    color: Tokens.notifFill
     implicitWidth: Tokens.notifWidth
-    implicitHeight: Tokens.notifPadding * 2 + Math.max(texts.implicitHeight, Tokens.notifIconSize) + (root.showExtras && root.hasExtras ? extras.implicitHeight + Tokens.notifGap : 0)
+    implicitHeight: Tokens.notifPadding * 2 + root.bodyHeight + (root.showExtras && root.hasExtras ? extras.implicitHeight + Tokens.notifGap : 0)
 
     SystemClock {
         id: clock
@@ -93,10 +98,15 @@ GlassModule {
             root.notifications.activate(root.e.id)
     }
 
+    // macOS 27 banner layout: no app-name header; the icon is centred on
+    // the text, and the time (or the close button, on hover) sits at the
+    // end of the bold title line.
+    readonly property real bodyHeight: Math.max(texts.implicitHeight, Tokens.notifIconSize)
+
     Image {
         id: icon
         x: Tokens.notifPadding
-        y: Tokens.notifPadding
+        y: Tokens.notifPadding + (root.bodyHeight - height) / 2
         width: Tokens.notifIconSize
         height: Tokens.notifIconSize
         source: root.iconSource()
@@ -107,9 +117,10 @@ GlassModule {
 
     Image {
         id: thumb
-        visible: String(root.e.image || "") !== ""
+        // Hidden when it only repeats the app icon (notify-send -i sets both).
+        visible: source.toString() !== "" && source.toString() !== icon.source.toString()
         x: root.width - Tokens.notifPadding - width
-        y: Tokens.notifPadding + Tokens.notifCloseSize + Tokens.notifGap / 2
+        y: Tokens.notifPadding + (root.bodyHeight - height) / 2
         width: Tokens.notifThumbSize
         height: Tokens.notifThumbSize
         source: root.asSource(root.e.image)
@@ -127,73 +138,72 @@ GlassModule {
 
         Item {
             width: parent.width
-            height: Tokens.notifCloseSize
+            height: Math.max(titleText.implicitHeight, Tokens.notifCloseSize)
+
+            Text {
+                id: titleText
+                anchors.left: parent.left
+                anchors.right: meta.left
+                anchors.rightMargin: Tokens.notifGap
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                // A notification with no summary falls back to its app's name.
+                text: String(root.e.summary || root.e.appName || "")
+                color: Tokens.textPrimary
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                font.family: Tokens.fontFamily
+                font.pixelSize: Tokens.notifTitleFont
+                font.weight: Font.Bold
+            }
 
             Row {
+                id: meta
+                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.notifGap / 2
-                Text {
-                    textFormat: Text.PlainText
-                    text: String(root.e.appName || "")
-                    color: Tokens.textSecondary
-                    font.family: Tokens.fontFamily
-                    font.pixelSize: Tokens.notifMetaFont
-                    font.capitalization: Font.AllUppercase
-                }
+
                 Text {
                     visible: root.extraCount > 0
+                    anchors.verticalCenter: parent.verticalCenter
                     text: "+" + root.extraCount
                     color: Tokens.textSecondary
                     font.family: Tokens.fontFamily
                     font.pixelSize: Tokens.notifMetaFont
                     font.weight: Font.DemiBold
                 }
-            }
 
-            Text {
-                visible: !root.hovered
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.entry ? N.relativeTime(root.e.time, clock.date.getTime()) : ""
-                color: Tokens.textSecondary
-                font.family: Tokens.fontFamily
-                font.pixelSize: Tokens.notifMetaFont
-            }
-
-            Rectangle {
-                id: closeBtn
-                visible: root.hovered
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: Tokens.notifCloseSize
-                height: Tokens.notifCloseSize
-                radius: width / 2
-                color: Tokens.buttonFill
                 Text {
-                    anchors.centerIn: parent
-                    text: "×"
-                    color: Tokens.textPrimary
+                    visible: !root.hovered
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.entry ? N.relativeTime(root.e.time, clock.date.getTime()) : ""
+                    color: Tokens.textSecondary
                     font.family: Tokens.fontFamily
-                    font.pixelSize: Tokens.notifTitleFont
+                    font.pixelSize: Tokens.notifMetaFont
                 }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: if (root.notifications && root.entry)
-                        root.notifications.dismiss(root.e.id)
+
+                Rectangle {
+                    id: closeBtn
+                    visible: root.hovered
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Tokens.notifCloseSize
+                    height: Tokens.notifCloseSize
+                    radius: width / 2
+                    color: Tokens.buttonFill
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\u00d7"
+                        color: Tokens.textPrimary
+                        font.family: Tokens.fontFamily
+                        font.pixelSize: Tokens.notifTitleFont
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: if (root.notifications && root.entry)
+                            root.notifications.dismiss(root.e.id)
+                    }
                 }
             }
-        }
-
-        Text {
-            width: parent.width
-            textFormat: Text.PlainText
-            text: String(root.e.summary || "")
-            color: Tokens.textPrimary
-            elide: Text.ElideRight
-            maximumLineCount: 1
-            font.family: Tokens.fontFamily
-            font.pixelSize: Tokens.notifTitleFont
-            font.weight: Font.Bold
         }
 
         Text {
@@ -214,7 +224,7 @@ GlassModule {
         id: extras
         visible: root.showExtras && root.hasExtras
         x: texts.x
-        y: Tokens.notifPadding + Math.max(texts.implicitHeight, Tokens.notifIconSize) + Tokens.notifGap
+        y: Tokens.notifPadding + root.bodyHeight + Tokens.notifGap
         width: root.width - x - Tokens.notifPadding
         spacing: Tokens.notifGap
 

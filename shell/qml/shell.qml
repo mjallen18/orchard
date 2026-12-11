@@ -2,10 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "bar"
 import "controlcentre"
 import "dock"
+import "missioncontrol"
 import "notifications"
+import "osd"
+import "settings"
 import "services"
 import "spotlight"
 import "switcher"
@@ -14,6 +18,12 @@ ShellRoot {
     id: root
     // Every Control Centre closes on this (the Notification Centre opening).
     signal closeControlCentres
+    // From IPC (e.g. `qs ipc call controlcentre open wifi`), so panels can be
+    // opened without the pointer: screenshots, testing, key bindings.
+    signal ipcControlCentre(bool open, string picker)
+    signal ipcAppleMenu(bool open)
+    // Mission Control opens on the focused monitor only.
+    signal ipcMissionControl
 
     // screen name -> true while that screen's Control Centre is open.
     property var ccOpen: ({})
@@ -39,6 +49,24 @@ ShellRoot {
 
     DockState {
         id: dockStateService
+    }
+
+    DesktopState {
+        id: desktopStateService
+    }
+
+    AutoBrightness {
+        id: autoBrightnessService
+        desktopState: desktopStateService
+    }
+
+    IpcHandler {
+        target: "brightness"
+        // hypridle reports its idle dim (true) and the restore (false), so
+        // automatic brightness neither fights nor learns from the dim.
+        function setIdle(idle: bool): void {
+            autoBrightnessService.idle = idle;
+        }
     }
 
     Focus {
@@ -92,9 +120,75 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "controlcentre"
+        // picker: "" for the tiles, or "wifi" / "bluetooth" / "sound".
+        function open(picker: string): void {
+            nc.open = false;
+            root.ipcControlCentre(true, picker);
+        }
+        function close(): void {
+            root.ipcControlCentre(false, "");
+        }
+    }
+
+    Osd {
+        id: osd
+        suppressed: root.anyCcOpen
+    }
+
+    // The media keys call this after changing the level: kind is "volume",
+    // "display" or "keyboard". Not named `show`: `qs ipc call osd show …`
+    // parses `show` as qs's own `ipc show` subcommand and fails.
+    IpcHandler {
+        target: "osd"
+        function flash(kind: string): void {
+            osd.show(kind);
+        }
+    }
+
+    IpcHandler {
+        target: "applemenu"
+        function open(): void {
+            root.ipcAppleMenu(true);
+        }
+        function close(): void {
+            root.ipcAppleMenu(false);
+        }
+    }
+
     Switcher {
         id: switcher
         windows: windowsService
+    }
+
+    SettingsWindow {
+        id: settingsWindow
+        dockState: dockStateService
+        desktopState: desktopStateService
+        autoBrightness: autoBrightnessService
+    }
+
+    IpcHandler {
+        target: "settings"
+        // pane: wifi, bluetooth, battery, general, desktop (or dock),
+        // displays or sound; anything else keeps the last pane.
+        function open(pane: string): void {
+            spotlight.open = false;
+            nc.open = false;
+            root.closeControlCentres();
+            settingsWindow.show(pane);
+        }
+    }
+
+    IpcHandler {
+        target: "missioncontrol"
+        function toggle(): void {
+            spotlight.open = false;
+            nc.open = false;
+            root.closeControlCentres();
+            root.ipcMissionControl();
+        }
     }
 
     IpcHandler {
@@ -135,6 +229,7 @@ ShellRoot {
             Wallpaper {
                 id: wallpaper
                 screen: scope.modelData
+                desktopState: desktopStateService
             }
 
             Bar {
@@ -184,11 +279,43 @@ ShellRoot {
                 function onCloseControlCentres() {
                     cc.open = false;
                 }
+                function onIpcControlCentre(open, picker) {
+                    if (!open) {
+                        cc.open = false;
+                    } else if (picker !== "") {
+                        cc.open = true;
+                        cc.picker = picker;
+                    } else {
+                        cc.picker = "";
+                        cc.open = true;
+                    }
+                }
+                function onIpcAppleMenu(open) {
+                    apple.open = open;
+                }
             }
 
             AppleMenu {
                 id: apple
                 screen: scope.modelData
+            }
+
+            MissionControl {
+                id: mission
+                screen: scope.modelData
+                windows: windowsService
+                wallpaperUrl: wallpaper.imageUrl
+            }
+
+            Connections {
+                target: root
+                function onIpcMissionControl() {
+                    // qmllint disable missing-property
+                    var m = Hyprland.focusedMonitor;
+                    // qmllint enable missing-property
+                    if (mission.open || (m && m.name === scope.modelData.name))
+                        mission.toggle();
+                }
             }
         }
     }

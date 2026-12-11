@@ -51,7 +51,35 @@ function strengthBucket(s) {
 }
 
 function rowKey(r) {
-    return [r.name, r.known, r.connected, r.secured, strengthBucket(r.strength)].join("|");
+    return [r.name, r.known, r.connected, r.secured, strengthBucket(r.strength), r.status || ""].join("|");
+}
+
+// What a picker row shows for a connection in progress or just failed:
+// `state` is "connecting" | "disconnecting" | "connected" | "disconnected";
+// `pending` is a connect the user started that has not resolved yet.
+// -> { status: "" | "connecting" | "disconnecting" | "failed", subtitle }
+function rowStatus(state, pending, failed) {
+    if (state === "connecting" || (pending && state !== "connected"))
+        return { status: "connecting", subtitle: "Connecting…" };
+    if (state === "disconnecting")
+        return { status: "disconnecting", subtitle: "Disconnecting…" };
+    if (failed && state !== "connected")
+        return { status: "failed", subtitle: "Couldn't connect" };
+    return { status: "", subtitle: "" };
+}
+
+// Outcome of a pending Bluetooth connect `elapsedMs` after the click:
+// "done" once connected, "failed" once the device is back to disconnected
+// (after a short settle, since the state only flips to connecting once the
+// call is under way) or after `timeoutMs`, else "wait".
+function resolvePending(connected, state, elapsedMs, settleMs, timeoutMs) {
+    if (connected)
+        return "done";
+    if (elapsedMs >= timeoutMs)
+        return "failed";
+    if (state === "disconnected" && elapsedMs >= settleMs)
+        return "failed";
+    return "wait";
 }
 
 // Whether a picker must replace its row model. Replacing destroys every
@@ -91,4 +119,30 @@ function splitNetworks(rows) {
             other.push(r);
     }
     return {known: connected.concat(known), other: other};
+}
+
+// Sound output picker. Icon for an output from its PipeWire node name and
+// description: headphones / headset / display by keyword, else speakers.
+function outputIcon(name, description) {
+    var s = (String(name || "") + " " + String(description || "")).toLowerCase();
+    if (/headset/.test(s))
+        return "output-headset";
+    if (/headphone|airpods|buds|earphone/.test(s))
+        return "output-headphones";
+    if (/hdmi|displayport|\bdp\b|monitor/.test(s))
+        return "output-display";
+    return "output-speakers";
+}
+
+// Sinks [{id, name, description, nickname}] and the default sink's id ->
+// rows {id, label, icon, checked}, sorted by label. Label: the description
+// ("Built-in Audio Speakers"), else the nickname, else the node name.
+function outputRows(sinks, defaultId) {
+    var out = (sinks || []).map(function (n) {
+        var label = String(n.description || n.nickname || n.name || "");
+        return { id: n.id, label: label, icon: outputIcon(n.name, n.description),
+                 checked: defaultId !== null && defaultId !== undefined && n.id === defaultId };
+    });
+    out.sort(function (a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : 0; });
+    return out;
 }

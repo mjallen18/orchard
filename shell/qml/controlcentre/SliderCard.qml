@@ -20,10 +20,15 @@ GlassModule {
     signal iconClicked
     // The icon doubles as a button (mute) only when something listens.
     property bool iconClickable: false
+    // Optional round button at the end of the track (Sound's output list,
+    // as on macOS 27); `actionOn` fills it white while its list is open.
+    property string actionIcon: ""
+    property bool actionOn: false
+    signal actionClicked
 
     width: parent ? parent.width : 0
     // Title, gap, hit strip, each padded — sized from content so they can't overlap.
-    height: Tokens.ccPadding * 2 + titleText.implicitHeight + Tokens.ccSliderTitleGap / 2 + Tokens.ccSliderHitHeight
+    height: Tokens.ccSliderPadY * 2 + titleText.implicitHeight + Tokens.ccSliderTitleGap / 2 + Tokens.ccSliderHitHeight
     radius: Tokens.ccModuleRadius
 
     property real _drag: 0
@@ -32,7 +37,7 @@ GlassModule {
     Text {
         id: titleText
         x: Tokens.ccPadding + 2
-        y: Tokens.ccPadding
+        y: Tokens.ccSliderPadY
         text: root.title
         color: Tokens.textPrimary
         font.family: Tokens.fontFamily
@@ -46,7 +51,7 @@ GlassModule {
         width: parent.width - Tokens.ccPadding * 2
         height: Tokens.ccSliderHitHeight
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Tokens.ccPadding
+        anchors.bottomMargin: Tokens.ccSliderPadY
 
         Glyph {
             id: lowGlyph
@@ -63,9 +68,33 @@ GlassModule {
                 onClicked: root.iconClicked()
             }
         }
+        Rectangle {
+            id: actionButton
+            visible: root.actionIcon !== ""
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: visible ? Tokens.ccActionSize : 0
+            height: Tokens.ccActionSize
+            radius: height / 2
+            color: root.actionOn ? Tokens.ccDiscOn : (actionMouse.containsMouse ? Tokens.ccIconOffFill : Tokens.ccCardFill)
+
+            Glyph {
+                anchors.centerIn: parent
+                implicitSize: Tokens.ccSliderGlyphSize
+                name: root.actionIcon
+                color: root.actionOn ? Tokens.accent : Tokens.ccSliderGlyph
+            }
+            MouseArea {
+                id: actionMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: root.actionClicked()
+            }
+        }
         Glyph {
             id: highGlyph
-            anchors.right: parent.right
+            anchors.right: actionButton.left
+            anchors.rightMargin: actionButton.visible ? 10 : 0
             anchors.verticalCenter: parent.verticalCenter
             implicitSize: Tokens.ccSliderGlyphSize + 2
             name: root.iconNameMax
@@ -88,6 +117,17 @@ GlassModule {
                 height: parent.height
                 radius: height / 2
                 color: Tokens.ccSliderFill
+
+                // Glide to changes from elsewhere (brightness/volume keys);
+                // follow the pointer exactly while dragging.
+                Behavior on width {
+                    enabled: !root.dragging
+                    NumberAnimation {
+                        duration: Tokens.animFast
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Tokens.easing.concat([1, 1])
+                    }
+                }
             }
 
             MouseArea {

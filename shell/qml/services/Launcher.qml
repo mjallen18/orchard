@@ -90,6 +90,20 @@ Item {
         function onWindowsChanged() { root.pruneLaunches(); }
     }
 
+    // An app's own minimize button (e.g. the yellow traffic light) sends
+    // xdg_toplevel.set_minimized; Hyprland only reports it, so park the
+    // window here the same way Cmd+M does.
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name !== "minimized")
+                return;
+            var lua = D.minimizeLua(D.minimizeRequest(event.data));
+            if (lua !== "")
+                Quickshell.execDetached(["hyprctl", "eval", lua]);
+        }
+    }
+
     // Wakes up to expire launches that never produced a window.
     Timer {
         interval: Tokens.dockLaunchPollMs

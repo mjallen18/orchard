@@ -47,8 +47,8 @@ PanelWindow {
 
     // Left items start at barPaddingX and must end before the notch.
     readonly property var fit: Layout.fitBeforeNotch(
-        Tokens.barPaddingX, [logo.width, nameText.implicitWidth], Tokens.itemSpacing, bar.notchL)
-    readonly property real nameX: Tokens.barPaddingX + logo.width + Tokens.itemSpacing
+        Tokens.barPaddingX, [logo.width, nameText.implicitWidth], Tokens.barLogoGap, bar.notchL)
+    readonly property real nameX: Tokens.barPaddingX + logo.width + Tokens.barLogoGap
 
     // No background: macOS 26's default bar is clear over the wallpaper.
     Item {
@@ -127,7 +127,14 @@ PanelWindow {
             onPickerRequested: name => bar.pickerRequested(name)
             onControlCentreRequested: bar.controlCentreRequested()
             onNotificationCentreRequested: bar.notificationCentreRequested()
+            openTrayItem: trayMenu.open ? trayMenu.trayItem : null
+            onTrayMenuRequested: (item, x) => trayMenu.toggleFor(item, x)
         }
+    }
+
+    TrayMenu {
+        id: trayMenu
+        screen: bar.screen
     }
 
     AppMenu {

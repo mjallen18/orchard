@@ -20,6 +20,8 @@ PanelWindow {
     property var dockState: null
     readonly property bool autohide: dockState ? dockState.autohide : false
     readonly property bool magnify: dockState ? dockState.magnify : false
+    readonly property int iconSize: dockState ? dockState.iconSize : Tokens.dockIconSize
+    readonly property int thumbWidth: Math.round(Tokens.dockThumbWidth * iconSize / Tokens.dockIconSize)
 
     // `x` is the icon centre in screen coordinates (the surface spans the width).
     signal menuRequested(var app, real x)
@@ -31,14 +33,14 @@ PanelWindow {
     property string itemsJson: ""
     property var launcher: null
 
-    readonly property int slabHeight: Tokens.dockPadding * 2 + Tokens.dockIconSize + Tokens.dockDotGap + Tokens.dockDotSize
+    readonly property int slabHeight: Tokens.dockPadding * 2 + root.iconSize + Tokens.dockDotGap + Tokens.dockDotSize
     readonly property real headroom: Math.max(
-        (Tokens.dockMagnifyScale - 1) * Tokens.dockIconSize,
+        (Tokens.dockMagnifyScale - 1) * root.iconSize,
         Tokens.dockBounceHeight) + Tokens.dockTooltipGap + Tokens.dockTooltipHeight
     property bool shown: true
     // Pointer x in screen coordinates while over the Dock.
     property real pointerX: 0
-    readonly property var rest: D.restCentres(items, Tokens.dockIconSize, Tokens.dockSeparatorWidth, Tokens.dockSpacing, Tokens.dockThumbWidth)
+    readonly property var rest: D.restCentres(items, root.iconSize, Tokens.dockSeparatorWidth, Tokens.dockSpacing, root.thumbWidth)
 
     color: "transparent"
     implicitHeight: slabHeight + Tokens.dockBottomGap + headroom
@@ -164,7 +166,7 @@ PanelWindow {
         // centres[n] is the pinned|running separator (or the first trailing
         // item); past the row end when nothing follows the pinned icons.
         var r = n < rest.centres.length ? rest.centres[n] : rest.total;
-        return restLeft + Math.max(r, Tokens.dockIconSize);
+        return restLeft + Math.max(r, root.iconSize);
     }
 
     function pinnedCentres() {
@@ -175,7 +177,7 @@ PanelWindow {
         return out;
     }
     function dropKind() {
-        return D.classifyDrop(dragX, dragY, slab.y, Tokens.dockIconSize, areaLeft, areaRight, dragPinned);
+        return D.classifyDrop(dragX, dragY, slab.y, root.iconSize, areaLeft, areaRight, dragPinned);
     }
     function dragMove(x, y) {
         dragX = x;
@@ -270,7 +272,7 @@ PanelWindow {
         Item {
             id: maskItem
             readonly property real extra: (root.shown && root.magnify)
-                ? (Tokens.dockMagnifyScale - 1) * Tokens.dockIconSize : 0
+                ? (Tokens.dockMagnifyScale - 1) * root.iconSize : 0
             x: root.shown ? slab.x : 0
             width: root.shown ? slab.width : scene.width
             height: (root.shown ? root.slabHeight + Tokens.dockBottomGap : Tokens.dockTriggerHeight) + extra
@@ -282,7 +284,7 @@ PanelWindow {
             id: lifted
             z: 1
             visible: root.dragKey !== "" || poof.running
-            width: Tokens.dockIconSize
+            width: root.iconSize
             height: width
             source: root.dragIcon
             fillMode: Image.PreserveAspectFit
@@ -335,13 +337,13 @@ PanelWindow {
                         // Un-magnified centre in screen x (the slab is centred).
                         readonly property real restX: scene.width / 2 - root.rest.total / 2 + root.rest.centres[index]
                         readonly property real mag: (root.magnify && root.hovered && root.dragKey === "" && (isApp || isTrash))
-                            ? D.magnify(Math.abs(root.pointerX - restX) / (Tokens.dockIconSize + Tokens.dockSpacing),
+                            ? D.magnify(Math.abs(root.pointerX - restX) / (root.iconSize + Tokens.dockSpacing),
                                 Tokens.dockMagnifyScale, Tokens.dockMagnifyRange)
                             : 1
 
                         width: isSep ? Tokens.dockSeparatorWidth
-                            : (isMin ? Tokens.dockThumbWidth : (isTrash ? (trashLoader.status === Loader.Ready ? trashLoader.implicitWidth : Tokens.dockIconSize) : dockIcon.width))
-                        height: Tokens.dockIconSize + Tokens.dockDotGap + Tokens.dockDotSize
+                            : (isMin ? root.thumbWidth : (isTrash ? (trashLoader.status === Loader.Ready ? trashLoader.implicitWidth : root.iconSize) : dockIcon.width))
+                        height: root.iconSize + Tokens.dockDotGap + Tokens.dockDotSize
 
                         // Pinned icons slide to open a gap at the drop index;
                         // the dragged icon's own slot stays as a hole.
@@ -361,7 +363,7 @@ PanelWindow {
                             return index;
                         }
                         transform: Translate {
-                            x: (cell.slot - cell.index) * (Tokens.dockIconSize + Tokens.dockSpacing)
+                            x: (cell.slot - cell.index) * (root.iconSize + Tokens.dockSpacing)
                             Behavior on x {
                                 NumberAnimation {
                                     duration: Tokens.animMed
@@ -400,6 +402,7 @@ PanelWindow {
                             running: cell.modelData.app ? cell.modelData.app.running : false
                             bouncing: !!root.launcher && root.launcher.launching[key] !== undefined
                             magnification: cell.mag
+                            iconSize: root.iconSize
                             label: {
                                 var e = root.windows && cell.modelData.app ? root.windows.entry(cell.modelData.app.key) : null;
                                 return e ? e.name : (cell.modelData.app ? cell.modelData.app.key : "");
@@ -417,6 +420,7 @@ PanelWindow {
                                 toplevel: root.toplevelFor(cell.modelData.window.address)
                                 icon: root.windows ? root.windows.iconFor(cell.modelData.window.appKey) : ""
                                 live: root.shown
+                                iconSize: root.iconSize
                                 onClicked: root.restore(cell.modelData.window.address)
                             }
                         }
@@ -427,6 +431,7 @@ PanelWindow {
                             sourceComponent: TrashTile {
                                 full: trashFiles.count > 0
                                 magnification: cell.mag
+                                iconSize: root.iconSize
                                 onEmptyRequested: trashSheet.open = true
                             }
                         }

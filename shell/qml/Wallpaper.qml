@@ -8,7 +8,8 @@ import "lib/wallpaper.js" as W
 // Desktop background: Bing picture of the day, refreshed every few hours.
 // Until (or unless) it loads, the plain fallback colour shows. When
 // ORCHARD_WALLPAPER names a file, that file is shown instead and nothing
-// is fetched (home-manager's programs.orchard.wallpaper).
+// is fetched (home-manager's programs.orchard.wallpaper). A choice made in
+// System Settings (desktopState.wallpaper) wins over both.
 PanelWindow {
     id: root
 
@@ -32,9 +33,24 @@ PanelWindow {
     }
 
     readonly property string configured: Quickshell.env("ORCHARD_WALLPAPER") ?? ""
+    property var desktopState: null
+    // {bing, path}: what to show now.
+    readonly property var shown: W.effective(root.desktopState ? root.desktopState.wallpaper : "", root.configured)
+
+    function apply() {
+        if (root.shown.bing) {
+            // The last saved picture stands in until the fetch answers.
+            root.imageUrl = "file://" + root.stateDir + "/wallpaper.jpg";
+            root.fetch();
+        } else {
+            root.imageUrl = "file://" + root.shown.path;
+        }
+    }
+
+    onShownChanged: apply()
 
     function fetch() {
-        if (root.configured !== "")
+        if (!root.shown.bing)
             return;
         const xhr = new XMLHttpRequest();
         xhr.onreadystatechange = () => {
@@ -56,7 +72,7 @@ PanelWindow {
     // wallpaper.jpg. Every failure is silent: the lock shows its fallback.
     function save() {
         const url = root.imageUrl;
-        if (root.configured !== "" || url === "" || url === root.savedUrl)
+        if (!root.shown.bing || url === "" || url === root.savedUrl || String(url).indexOf("file:") === 0)
             return;
         const xhr = new XMLHttpRequest();
         xhr.responseType = "arraybuffer";
@@ -90,16 +106,11 @@ PanelWindow {
         printErrors: false
     }
 
-    Component.onCompleted: {
-        if (root.configured !== "")
-            root.imageUrl = "file://" + W.source(root.configured, root.stateDir);
-        else
-            fetch();
-    }
+    Component.onCompleted: apply()
 
     Timer {
         interval: Tokens.wallpaperRefreshMs
-        running: root.configured === ""
+        running: root.shown.bing
         repeat: true
         onTriggered: root.fetch()
     }

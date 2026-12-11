@@ -23,6 +23,7 @@ TestCase {
         compare(A.displayName("org.gnome.Nautilus"), "Nautilus");
         compare(A.displayName("org.kde.dolphin"), "Dolphin");
         compare(A.displayName("code"), "Visual Studio Code");
+        compare(A.displayName("org.quickshell"), "System Settings");
         compare(A.displayName("firefox"), "Firefox");
     }
 

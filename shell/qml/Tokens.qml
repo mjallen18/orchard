@@ -20,8 +20,9 @@ QtObject {
     readonly property int panelFontSize: 13 // tune
 
     // Radii.
-    readonly property int menuRadius: 14
-    readonly property int panelRadius: 22
+    // Menus measured against the macOS 27 HIG menu renders (2x):
+    // radius 11, text 17.5 pt in from the edge, 11 pt separators.
+    readonly property int menuRadius: 11
     readonly property int tileRadius: 14 // tune
 
     // Colours.
@@ -31,54 +32,96 @@ QtObject {
     readonly property color textSecondary: Qt.rgba(1, 1, 1, 0.55) // tune
     readonly property color accent: "#0a84ff" // tune
 
-    // Motion.
-    readonly property int animFast: 150
-    readonly property int animMed: 250
-    // Cubic-bezier control points (x1, y1, x2, y2) for Easing.BezierCurve.
-    readonly property var easing: [0.32, 0.72, 0, 1]
+    // Motion. Long enough that no single frame at 120 Hz jumps far: the old
+    // 150 / 250 ms with a front-loaded curve moved half the distance in the
+    // first 3-5 frames, which reads as a low frame rate.
+    readonly property int animFast: 200
+    readonly property int animMed: 300
+    // A panel closed by its focus grab this recently is not reopened by the
+    // click that closed it (see lib/menu.js reopenAllowed).
+    readonly property int reopenGuardMs: 300
+    // Cubic-bezier control points (x1, y1, x2, y2) for Easing.BezierCurve:
+    // Core Animation's default timing function (kCAMediaTimingFunctionDefault).
+    // Keep in step with the "macos" curve in hypr/base.lua.
+    readonly property var easing: [0.25, 0.1, 0.25, 1]
 
     // Spacing.
-    readonly property int itemSpacing: 14 // tune
+    // Bar item spacing and highlight capsule measured against the macOS 27
+    // menu bar (Apple Mac User Guide, Control Center page).
+    readonly property int itemSpacing: 18
     readonly property int barPaddingX: 10
+    // The app name's highlight capsule sits right against the Apple logo's,
+    // as menu titles do on macOS 27 (logo centre to name ~24-30 px).
+    readonly property int barLogoGap: 0
 
     // Bar / menu metrics (all "tune").
     readonly property int iconSize: 16
-    readonly property int barItemRadius: 12 // capsule at the 24 px item height
-    readonly property int barItemPaddingX: 8
-    readonly property int barItemHeight: 24
+    readonly property int barItemRadius: 11 // capsule at the 22 px item height
+    readonly property int barItemPaddingX: 11
+    readonly property int barItemHeight: 22
     // Over a bright wallpaper macOS turns the clear bar's contents dark.
     readonly property color barTextDarkColor: Qt.rgba(0, 0, 0, 0.85)
     readonly property color barHoverDark: Qt.rgba(0, 0, 0, 0.12)
     readonly property int menuMinWidth: 220
+    // Tray menus grow with their longest label up to this width.
+    readonly property int menuMaxWidth: 420
+    // Left column for checkmarks when any item of the menu can be checked.
+    readonly property int menuCheckGutter: 16
     readonly property int menuItemHeight: 24
     readonly property int menuItemRadius: 8
     readonly property int menuPaddingY: 6
     readonly property int menuPaddingX: 5
-    readonly property int menuItemPaddingX: 10
+    readonly property int menuItemPaddingX: 12
+    readonly property int menuSeparatorHeight: 11
+    // Push buttons (confirm sheet): their own inset, not the menu text inset.
+    readonly property int buttonPaddingX: 10
     readonly property int menuSlide: 4
     readonly property int menuTopGap: 2
     readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.22)
-    readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.15) // tune
+    readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.10)
+    // Menus have a fainter rim than Control Centre modules (ccRim).
+    readonly property color menuRim: Qt.rgba(1, 1, 1, 0.25)
     readonly property color menuTint: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.55) // tune
 
     // Apple menu submenu, confirm sheet and About panel (all "tune").
     readonly property int submenuIndent: 14 // tune
-    readonly property int sheetWidth: 320 // tune
-    readonly property int sheetPadding: 20 // tune
-    readonly property int sheetSpacing: 14 // tune
-    readonly property int sheetTitleSize: 13 // tune
-    readonly property int buttonHeight: 24 // tune
-    readonly property int buttonRadius: 6 // tune
-    readonly property int buttonMinWidth: 84 // tune
+    // Confirm sheet: the macOS 27 alert (HIG Alerts render, ~1.41 px/pt):
+    // left-aligned title, full-width capsule buttons stacked with the action
+    // on top.
+    readonly property int sheetWidth: 260
+    readonly property int sheetRadius: 20
+    readonly property int sheetPadding: 15
+    // Text sits this much further in than the buttons.
+    readonly property int sheetTextInset: 6
+    readonly property int sheetPaddingTop: 18
+    readonly property int sheetSpacing: 16
+    readonly property int sheetTitleSize: 13
+    readonly property int sheetButtonHeight: 26
+    readonly property int sheetButtonGap: 6
+    readonly property color sheetButtonFill: Qt.rgba(1, 1, 1, 0.10)
+    // Push buttons (About panel, notifications): macOS 27 About This Mac
+    // "More Info..." is 24 pt tall with 6 pt corners.
+    readonly property int buttonHeight: 24
+    readonly property int buttonRadius: 6
+    readonly property int buttonMinWidth: 84
     readonly property color buttonFill: Qt.rgba(1, 1, 1, 0.18) // tune
-    readonly property int aboutWidth: 300 // tune
-    readonly property int aboutLabelWidth: 110 // tune
-    readonly property int aboutTitleSize: 17 // tune
-    readonly property int aboutRowSpacing: 6 // tune
+    // About panel: macOS 27 About This Mac (Apple Support screenshot, 2x).
+    readonly property int aboutWidth: 280
+    readonly property int aboutPaddingY: 26
+    readonly property int aboutTitleSize: 25
+    readonly property int aboutDetailSize: 11
+    readonly property int aboutFontSize: 11
+    readonly property int aboutRowHeight: 16
+    // Labels end this far from the panel's left edge; values start a gap on.
+    readonly property int aboutLabelRight: 118
+    readonly property int aboutColumnGap: 11
+    readonly property int aboutDetailGap: 20
+    readonly property int aboutButtonGap: 16
 
     // Control Centre, after the macOS 26 press shot: no outer panel; glass
     // modules on a grid of 64 px cells with 12 px gaps (4 cells = 292 wide).
-    readonly property int ccCell: 64
+    // Sizes compared against the macOS 27 Control Center (Apple Mac User Guide).
+    readonly property int ccCell: 60
     readonly property int ccGap: 12
     readonly property int ccWidth: ccCell * 4 + ccGap * 3
     readonly property int ccPadding: 16 // inside a module
@@ -86,9 +129,11 @@ QtObject {
     readonly property int ccRightMargin: 10
     readonly property int ccTopGap: 6
     readonly property int ccSlide: 6
+    // Volume / brightness overlay: how long it stays after the last key press.
+    readonly property int osdTimeoutMs: 1500
     readonly property int ccTileHeight: ccCell
-    readonly property int ccDiscSize: 38 // toggle disc inside a capsule
-    readonly property int ccTileIconSize: 38
+    readonly property int ccDiscSize: 34 // toggle disc inside a capsule
+    readonly property int ccTileIconSize: 34
     readonly property int ccTileSubtitleSize: 13
     readonly property int ccRowHeight: 30
     readonly property int ccFieldHeight: 26
@@ -96,7 +141,7 @@ QtObject {
     // Liquid-glass module: faint white fill over the blur, a bright rim, and a
     // top sheen.
     readonly property color ccCardFill: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color ccRim: Qt.rgba(1, 1, 1, 0.30)
+    readonly property color ccRim: Qt.rgba(1, 1, 1, 0.40)
     readonly property color ccSheen: Qt.rgba(1, 1, 1, 0.10)
     readonly property color ccIconOffFill: Qt.rgba(1, 1, 1, 0.18)
     readonly property color ccDiscOn: "white"
@@ -104,13 +149,16 @@ QtObject {
     readonly property color errorColor: "#ff6961"
 
     // Sliders: a thin track between two glyphs, title above.
-    readonly property int ccSliderTitleGap: 10
-    readonly property int ccSliderTrackHeight: 8
-    readonly property int ccSliderHitHeight: 24
+    readonly property int ccSliderTitleGap: 6
+    // Slider modules are about one tile tall (macOS 27).
+    readonly property int ccSliderPadY: 12
+    readonly property int ccSliderTrackHeight: 5
+    readonly property int ccSliderHitHeight: 16
     readonly property color ccSliderTrack: Qt.rgba(1, 1, 1, 0.22)
     readonly property color ccSliderFill: Qt.rgba(1, 1, 1, 0.92)
     readonly property color ccSliderGlyph: Qt.rgba(1, 1, 1, 0.85)
     readonly property int ccSliderGlyphSize: 14
+    readonly property int ccActionSize: 26 // Sound's output button
     readonly property int ccArtSize: 44
     readonly property int ccArtRadius: 10
     readonly property int ccTransportSize: 18
@@ -201,7 +249,8 @@ QtObject {
 
     // Notifications
     readonly property int notifWidth: 344
-    readonly property int notifRadius: 18
+    readonly property int notifRadius: 22 // macOS 27 banner (Apple Newsroom)
+    readonly property color notifFill: ccCardFill
     readonly property int notifPadding: 12
     readonly property int notifIconSize: 32
     readonly property int notifThumbSize: 40
@@ -222,8 +271,9 @@ QtObject {
     readonly property int notifStackInset: 8
     readonly property int notifStackLayers: 2
     readonly property int notifExpandedLines: 6
-    readonly property int ncWidth: 360
-    readonly property int ncPadding: 10
+    // No sheet behind the cards (macOS 27): cards line up with the banners.
+    readonly property int ncWidth: notifWidth
+    readonly property int ncPadding: 0
     readonly property int ncGroupGap: 10
     readonly property int ncHeaderFont: 15
     readonly property int notifHistoryMax: 100
@@ -264,4 +314,56 @@ QtObject {
     readonly property int lockStatusMargin: 20
     readonly property int lockMediaHeight: 64
     readonly property int lockMediaArtSize: 44
+
+    // Mission Control (all "tune" until measured against macOS 27).
+    readonly property int mcSpacesTop: 16 // tune
+    readonly property int mcSpaceWidth: 160 // tune
+    readonly property int mcSpaceGap: 20 // tune
+    readonly property int mcSpaceRadius: 6 // tune
+    readonly property int mcSpaceLabelGap: 6 // tune
+    readonly property int mcSpaceLabelSize: 12 // tune
+    readonly property int mcPlusSize: 40 // tune
+    readonly property int mcAreaTopGap: 28 // tune
+    readonly property int mcSideMargin: 60 // tune
+    readonly property int mcBottomMargin: 100 // tune
+    readonly property int mcGap: 40 // tune
+    // Windows are never shown larger than this fraction of their real size.
+    readonly property real mcMaxScale: 0.85 // tune
+    readonly property int mcHoverRing: 3 // tune
+    readonly property int mcHoverRadius: 10 // tune
+    readonly property int mcTitleGap: 8 // tune
+    readonly property color mcScrim: Qt.rgba(0, 0, 0, 0.30) // tune
+
+    // System Settings window (all "tune" until measured against macOS 27).
+    readonly property int setWidth: 715 // tune
+    readonly property int setHeight: 620 // tune
+    readonly property color setWindowFill: "#1e1e1e" // tune
+    readonly property int setSidebarWidth: 215 // tune
+    // The macOS 27 sidebar floats inside the window, inset and rounded.
+    readonly property int setSidebarInset: 8 // tune
+    readonly property int setSidebarRadius: 16 // tune
+    readonly property color setSidebarFill: Qt.rgba(1, 1, 1, 0.06) // tune
+    readonly property int setSidebarRowHeight: 30 // tune
+    readonly property int setSidebarTile: 22 // tune
+    readonly property int setTrafficSize: 12 // tune
+    readonly property int setTrafficGap: 8 // tune
+    readonly property int setToolbarHeight: 52 // tune
+    readonly property int setTitleSize: 15 // tune
+    readonly property int setPadding: 20 // tune
+    readonly property int setGroupRadius: 12 // tune
+    readonly property color setGroupFill: Qt.rgba(1, 1, 1, 0.05) // tune
+    readonly property color setSeparator: Qt.rgba(1, 1, 1, 0.08) // tune
+    readonly property int setRowHeight: 40 // tune
+    readonly property int setRowPadX: 12 // tune
+    readonly property int setRowTile: 26 // tune
+    readonly property int setSectionGap: 22 // tune
+    readonly property int setSectionTitleGap: 8 // tune
+    readonly property int setFontSize: 13 // tune
+    readonly property int setCaptionSize: 11 // tune
+    readonly property int setButtonHeight: 22 // tune
+    readonly property int setButtonPadX: 10 // tune
+    readonly property color setButtonFill: Qt.rgba(1, 1, 1, 0.12) // tune
+    readonly property color setTileBlue: "#0a84ff" // tune
+    readonly property color setConnectedDot: "#32d74b" // tune
+    readonly property int setSheetWidth: 420 // tune
 }

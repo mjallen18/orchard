@@ -7,12 +7,19 @@
 let
   cfg = config.programs.orchard;
   shellLib = import ../lib { inherit lib; };
+  # Enabled Nebula networks, for System Settings > VPN: the shell shows and
+  # toggles nebula@<name>.service and reads the tun device's address.
+  nebulaNetworks = lib.mapAttrsToList (name: net: {
+    inherit name;
+    device = if net.tun.disable then "" else net.tun.device;
+  }) (lib.filterAttrs (_: net: net.enable) (config.services.nebula.networks or { }));
   inherit (shellLib) render icons mkShellConfig;
   shellConfig = mkShellConfig {
     inherit pkgs;
     settings = {
       loginUser = cfg.user;
       inherit (cfg) displayName notch wallpaper;
+      inherit nebulaNetworks;
     };
     icons = icons.resolveIcons {
       inherit pkgs;
@@ -36,6 +43,17 @@ in
       type = lib.types.str;
       default = "";
       description = "Name shown on the greeter and lock screen.";
+    };
+
+    vpn.nebula.withoutPassword = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Let `user`, in the active local session, start, stop and restart the
+        units of the configured services.nebula.networks (and nothing else)
+        without a password, so System Settings > VPN connects like macOS.
+        When false, each toggle asks for an administrator password.
+      '';
     };
 
     monitors = lib.mkOption {
@@ -89,6 +107,19 @@ in
       type = lib.types.bool;
       default = true;
       description = "Spotlight/Nautilus file index (localsearch), started at login.";
+    };
+
+    hyprlandMinimizePatch = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Patch Hyprland so an app's own minimize request (e.g. a title-bar
+        minimize button) is reported as the `minimized` IPC event; stock
+        Hyprland drops it, and the shell parks the window on reporting.
+        Hyprland is then built locally instead of coming from the binary
+        cache. Applies to the default `programs.hyprland.package` only: a
+        package set elsewhere is used as given.
+      '';
     };
 
     quickshellPackage = lib.mkOption {
@@ -145,6 +176,21 @@ in
 
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
+      (lib.mkIf (cfg.vpn.nebula.withoutPassword && nebulaNetworks != [ ]) {
+        security.polkit.extraConfig = ''
+          // Orchard: System Settings > VPN toggles these Nebula units.
+          polkit.addRule(function (action, subject) {
+            var units = ${builtins.toJSON (map (n: "nebula@${n.name}.service") nebulaNetworks)};
+            if (action.id === "org.freedesktop.systemd1.manage-units" &&
+                subject.user === ${builtins.toJSON cfg.user} &&
+                subject.local && subject.active &&
+                units.indexOf(action.lookup("unit")) >= 0 &&
+                ["start", "stop", "restart"].indexOf(action.lookup("verb")) >= 0) {
+              return polkit.Result.YES;
+            }
+          });
+        '';
+      })
       {
         programs.orchard = {
           inherit shellConfig;
@@ -181,6 +227,13 @@ in
         programs.hyprland = {
           enable = true;
           withUWSM = true;
+          package = lib.mkIf cfg.hyprlandMinimizePatch (
+            lib.mkDefault (
+              pkgs.hyprland.overrideAttrs (old: {
+                patches = (old.patches or [ ]) ++ [ ../patches/hyprland-client-minimize.patch ];
+              })
+            )
+          );
         };
 
         # Password check for the Quickshell lock screen (lock.qml).

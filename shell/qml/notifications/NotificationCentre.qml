@@ -187,14 +187,14 @@ PanelWindow {
         onClicked: root.open = false
     }
 
-    GlassModule {
+    // macOS 27 has no sheet behind Notification Center: each card is its own
+    // glass over the wallpaper. This column only positions and slides them.
+    Item {
         id: panel
         y: Tokens.notifTopGap
         width: Tokens.ncWidth
         height: root.height - Tokens.notifTopGap * 2
         x: root.open ? root.width - width - Tokens.notifRightMargin : root.width
-        radius: Tokens.notifRadius
-        color: Tokens.menuTint
 
         Behavior on x {
             NumberAnimation {
@@ -210,9 +210,11 @@ PanelWindow {
                 root.refresh()
         }
 
-        // Swallow clicks so they do not reach the closing area behind.
+        // Swallow clicks on the cards' column so they do not reach the closing
+        // area behind; the empty space below the last card closes, as on macOS.
         MouseArea {
-            anchors.fill: parent
+            width: parent.width
+            height: Math.min(parent.height, header.height + Tokens.ncGroupGap + list.implicitHeight)
         }
 
         FocusScope {
@@ -253,7 +255,8 @@ PanelWindow {
 
             Text {
                 visible: root.groupList.length === 0
-                anchors.centerIn: parent
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: header.y + header.height + Tokens.ncGroupGap
                 text: "No Notifications"
                 color: Tokens.textSecondary
                 font.family: Tokens.fontFamily

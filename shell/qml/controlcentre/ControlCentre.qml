@@ -11,6 +11,7 @@ import ".."
 import "../bar"
 import "../lib/icons.js" as Icons
 import "../lib/ccmodel.js" as Model
+import "../lib/menu.js" as Menu
 
 // Control Centre: a layer-shell panel (`orchard-controlcentre`, blurred by the
 // Hyprland layer rule) hanging under the bar at the top right.
@@ -20,10 +21,25 @@ PanelWindow {
     property bool open: false
     // The shared Focus service (owned at ShellRoot).
     property var focus: null
-    // "wifi" | "bluetooth" | "" -- which picker is expanded.
+    // "wifi" | "bluetooth" | "sound" | "" -- which picker is expanded.
     property string picker: ""
+    // The picker drawn in the expanded module: follows `picker`, but keeps the
+    // last one while the module animates closed so its content stays put.
+    property string shownPicker: ""
+    onPickerChanged: if (picker !== "") shownPicker = picker
 
-    function toggle() { open = !open; }
+    // When the panel last closed, and the picker it showed then: the focus
+    // grab closes it on the press of a click on the bar, before the bar
+    // button's click arrives (see lib/menu.js reopenAllowed).
+    property real closedAt: 0
+    property string closedPicker: ""
+
+    function toggle() {
+        if (open)
+            open = false;
+        else if (Menu.reopenAllowed(closedAt, Date.now(), Tokens.reopenGuardMs))
+            open = true;
+    }
     // Open straight to a list (the bar's Wi-Fi/Bluetooth glyphs); a second
     // click on the same glyph closes the panel.
     function openPicker(name) {
@@ -31,6 +47,8 @@ PanelWindow {
             open = false;
             return;
         }
+        if (!open && closedPicker === name && !Menu.reopenAllowed(closedAt, Date.now(), Tokens.reopenGuardMs))
+            return;
         open = true;
         picker = name;
     }
@@ -134,7 +152,11 @@ PanelWindow {
         }
     }
 
-    onOpenChanged: if (!open) picker = ""
+    onOpenChanged: if (!open) {
+        closedAt = Date.now();
+        closedPicker = picker;
+        picker = "";
+    }
 
     // Sound: bind the default sink so its audio.volume/muted are live.
     readonly property var sink: Pipewire.defaultAudioSink
@@ -162,8 +184,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "orchard-controlcentre"
     WlrLayershell.layer: WlrLayer.Overlay
-    // On demand so the inline Wi-Fi password field can take typing.
-    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // The keyboard while open, as on macOS: Escape closes it at once (on
+    // demand focus only arrived after a click inside), and the inline Wi-Fi
+    // password field takes typing.
+    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
         right: true
@@ -176,7 +200,17 @@ PanelWindow {
     }
     // qmllint enable missing-property
     implicitWidth: Tokens.ccWidth
-    implicitHeight: content.implicitHeight + Tokens.ccSlide
+    // A fixed size: the full height under the bar. Resizing a layer surface is
+    // a compositor round trip, so a surface that followed the content made
+    // the picker animation rubberband, and even one resize as a list opened
+    // showed as a hitch on every reopen. The empty part is transparent (not
+    // blurred) and the input mask below leaves it click-through.
+    // qmllint disable missing-property
+    implicitHeight: (root.screen ? root.screen.height : 1117) - Tokens.barHeight - Tokens.ccTopGap
+    // qmllint enable missing-property
+    mask: Region {
+        item: content
+    }
 
     HyprlandFocusGrab {
         windows: [root]
@@ -186,6 +220,9 @@ PanelWindow {
 
     Item {
         id: panel
+        // Inert once closing: see MenuSurface. A click on the bar after
+        // hovering a tile otherwise reaches that tile as the grab clears.
+        enabled: root.open
         width: parent.width
         height: parent.height - Tokens.ccSlide
         y: root.open ? 0 : -Tokens.ccSlide
@@ -278,10 +315,25 @@ PanelWindow {
 
                 // The expanded picker: a full-width module under the tiles.
                 GlassModule {
-                    visible: root.picker !== ""
+                    id: pickerModule
+                    visible: height > 0
                     width: parent.width
-                    height: visible ? pickerColumn.implicitHeight + 20 : 0
+                    height: root.picker !== "" ? pickerColumn.implicitHeight + 20 : 0
+                    opacity: root.picker !== "" ? 1 : 0
                     radius: Tokens.ccModuleRadius
+                    clip: true
+                    onHeightChanged: if (height === 0) root.shownPicker = ""
+
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: Tokens.animMed
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Tokens.easing.concat([1, 1])
+                        }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation { duration: Tokens.animFast }
+                    }
 
                     Column {
                         id: pickerColumn
@@ -290,20 +342,28 @@ PanelWindow {
                         width: parent.width - Tokens.ccPadding
 
                         WifiPicker {
-                            visible: root.picker === "wifi"
+                            visible: root.shownPicker === "wifi"
                             height: visible ? implicitHeight : 0
                             device: root.wifiDevice
                             onSettingsRequested: {
-                                Quickshell.execDetached(["nm-connection-editor"]);
+                                Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "wifi"]);
                                 root.open = false;
                             }
                         }
                         BluetoothPicker {
-                            visible: root.picker === "bluetooth"
+                            visible: root.shownPicker === "bluetooth"
                             height: visible ? implicitHeight : 0
                             adapter: root.adapter
                             onSettingsRequested: {
-                                Quickshell.execDetached(["blueman-manager"]);
+                                Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "bluetooth"]);
+                                root.open = false;
+                            }
+                        }
+                        SoundPicker {
+                            visible: root.shownPicker === "sound"
+                            height: visible ? implicitHeight : 0
+                            onSettingsRequested: {
+                                Quickshell.execDetached(["pavucontrol"]);
                                 root.open = false;
                             }
                         }
@@ -341,6 +401,10 @@ PanelWindow {
                         }
                     }
                     onIconClicked: root.sink.audio.muted = !root.sink.audio.muted
+                    // The output list, as macOS 27's button at the end of Sound.
+                    actionIcon: "output-speakers"
+                    actionOn: root.picker === "sound"
+                    onActionClicked: root.picker = root.picker === "sound" ? "" : "sound"
                 }
             }
         }

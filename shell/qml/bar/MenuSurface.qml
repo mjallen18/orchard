@@ -8,7 +8,9 @@ import "../lib/menu.js" as MenuLib
 
 // Shared drop-down menu: a layer-shell window (not a PopupWindow) so the
 // `orchard-menu` layer rule from hypr/base.lua applies and blurs it. Items are
-// { label, separator, action, children? }; a submenu expands inline.
+// { label, separator, action, children?, disabled?, checked? }; a submenu
+// expands inline, a disabled item is dimmed and inert, and `checked` (true or
+// false) marks a checkable item, drawn with a checkmark when true.
 PanelWindow {
     id: root
 
@@ -16,6 +18,8 @@ PanelWindow {
     property real anchorX: 0
     property bool open: false
     property string expanded: ""
+    // Width of the item column; menus with long labels set it from their text.
+    property real contentWidth: Tokens.menuMinWidth
     // Dock menus open upward from the bottom edge; bar menus drop from the top.
     property bool fromBottom: false
     property real bottomMargin: 0
@@ -24,8 +28,24 @@ PanelWindow {
     signal activated(var action)
 
     readonly property var rows: MenuLib.flatten(model, expanded)
+    readonly property real checkGutter: MenuLib.hasCheckable(model) ? Tokens.menuCheckGutter : 0
 
-    onOpenChanged: if (!open) expanded = ""
+    // When the menu last closed (for reopenAllowed).
+    property real closedAt: 0
+
+    onOpenChanged: if (!open) {
+        expanded = "";
+        closedAt = Date.now();
+    }
+
+    // Close when open; open (if there is anything to show) unless the click
+    // calling this is the one whose press just closed the menu.
+    function toggle() {
+        if (open)
+            open = false;
+        else if (model.length > 0 && MenuLib.reopenAllowed(closedAt, Date.now(), Tokens.reopenGuardMs))
+            open = true;
+    }
 
     // Stay mapped while the fade-out runs.
     visible: open || panel.opacity > 0
@@ -47,7 +67,7 @@ PanelWindow {
         bottom: root.bottomMargin
     }
     // qmllint enable missing-property
-    implicitWidth: Tokens.menuMinWidth + Tokens.menuPaddingX * 2
+    implicitWidth: root.contentWidth + Tokens.menuPaddingX * 2
     implicitHeight: column.implicitHeight + Tokens.menuPaddingY * 2 + Tokens.menuSlide
 
     HyprlandFocusGrab {
@@ -58,6 +78,11 @@ PanelWindow {
 
     Rectangle {
         id: panel
+        // Inert once closing. While the menu holds its focus grab, Hyprland
+        // sends a press anywhere outside it to the surface the pointer was
+        // last on (this menu, when an item was hovered), then clears the
+        // grab; the release that follows must not fire that item.
+        enabled: root.open
         width: parent.width
         height: parent.height - Tokens.menuSlide
         y: root.fromBottom ? (root.open ? Tokens.menuSlide : Tokens.menuSlide * 2)
@@ -66,7 +91,7 @@ PanelWindow {
         radius: Tokens.menuRadius
         color: Tokens.menuTint
         border.width: 1
-        border.color: Tokens.ccRim
+        border.color: Tokens.menuRim
 
         Behavior on opacity {
             NumberAnimation {
@@ -96,9 +121,10 @@ PanelWindow {
                     id: row
                     required property var modelData
                     readonly property var item: modelData.item
+                    readonly property bool inert: item.disabled === true
 
                     width: column.width
-                    height: item.separator ? Tokens.menuPaddingY * 2 + 1 : Tokens.menuItemHeight
+                    height: item.separator ? Tokens.menuSeparatorHeight : Tokens.menuItemHeight
 
                     Rectangle {
                         visible: row.item.separator
@@ -113,15 +139,25 @@ PanelWindow {
                         visible: !row.item.separator
                         anchors.fill: parent
                         radius: Tokens.menuItemRadius
-                        color: mouse.containsMouse ? Tokens.accent : "transparent"
+                        color: mouse.containsMouse && !row.inert ? Tokens.accent : "transparent"
+
+                        Text {
+                            visible: row.item.checked === true
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: Tokens.menuItemPaddingX + row.modelData.depth * Tokens.submenuIndent
+                            text: "✓"
+                            color: row.inert ? Tokens.textSecondary : Tokens.textPrimary
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: Tokens.panelFontSize
+                        }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            x: Tokens.menuItemPaddingX + row.modelData.depth * Tokens.submenuIndent
+                            x: Tokens.menuItemPaddingX + root.checkGutter + row.modelData.depth * Tokens.submenuIndent
                             width: row.width - x - Tokens.menuItemPaddingX * (row.modelData.hasChildren ? 3 : 1)
                             elide: Text.ElideRight
                             text: row.item.label
-                            color: Tokens.textPrimary
+                            color: row.inert ? Tokens.textSecondary : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.panelFontSize
                         }
@@ -140,6 +176,7 @@ PanelWindow {
                         MouseArea {
                             id: mouse
                             anchors.fill: parent
+                            enabled: !row.inert
                             hoverEnabled: true
                             onClicked: {
                                 if (row.modelData.hasChildren) {

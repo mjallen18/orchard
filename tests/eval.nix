@@ -16,6 +16,9 @@ let
     programs.orchard = {
       enable = true;
       user = "alice";
+      # The patch makes Hyprland a local build; the toplevels here should
+      # come from the binary cache. `eval-hyprland-patch` covers it.
+      hyprlandMinimizePatch = lib.mkDefault false;
     };
   };
   mkSystem =
@@ -121,8 +124,29 @@ let
       ++ [ hmOnlyUser ]
     )).config;
   hmMessages = config: failedAssertions config.home-manager.users.alice;
+
+  hyprlandPatches =
+    on:
+    map toString
+      (mkSystem [
+        self.nixosModules.default
+        enableShell
+        { programs.orchard.hyprlandMinimizePatch = on; }
+      ]).config.programs.hyprland.package.patches or [ ];
+  hasMinimizePatch = lib.any (lib.hasSuffix "hyprland-client-minimize.patch");
 in
 {
+  # hyprlandMinimizePatch adds the patch to the default Hyprland package, and
+  # leaves the package alone when off (evaluated only, nothing is built).
+  eval-hyprland-patch =
+    assert lib.assertMsg (hasMinimizePatch (
+      hyprlandPatches true
+    )) "Hyprland package lacks the minimize patch";
+    assert lib.assertMsg (
+      !hasMinimizePatch (hyprlandPatches false)
+    ) "minimize patch applied while disabled";
+    pkgs.runCommand "eval-hyprland-patch" { } "touch $out";
+
   # The NixOS module alone evaluates, and warns that the home-manager half
   # is missing.
   eval-nixos-only =
@@ -161,9 +185,52 @@ in
     assert lib.assertMsg (
       plainGhostty == { window-decoration = [ "client" ]; }
     ) "appearance.enable = false still sets Ghostty settings: ${builtins.toJSON plainGhostty}";
+    # Idle defaults: dim, lock, then display off, each with its own listener.
+    assert lib.assertMsg (
+      map (l: l.timeout) full.home-manager.users.alice.services.hypridle.settings.listener == [
+        270
+        300
+        305
+      ]
+    ) "unexpected hypridle listeners: ${builtins.toJSON full.home-manager.users.alice.services.hypridle.settings.listener}";
+    assert lib.assertMsg (lib.hasInfix ''hl.dsp.dpms({ action = "off" })''
+      full.home-manager.users.alice.xdg.configFile."hypr/hypridle.conf".text
+    ) "generated hypridle.conf lacks the display-off command";
     pkgs.runCommand "eval-full" { } ''
       echo ${full.system.build.toplevel.drvPath} > $out
     '';
+
+  # A Nebula network gets a polkit rule for exactly its unit and the login
+  # user; withoutPassword = false leaves no rule.
+  eval-nebula =
+    let
+      nebulaSystem =
+        extra:
+        (mkSystem [
+          self.nixosModules.default
+          enableShell
+          {
+            services.nebula.networks.home = {
+              ca = "/etc/nebula/ca.crt";
+              cert = "/etc/nebula/host.crt";
+              key = "/etc/nebula/host.key";
+              tun.device = "nebula0";
+            };
+          }
+          extra
+        ]).config;
+      nebulaRule = (nebulaSystem { }).security.polkit.extraConfig;
+    in
+    assert lib.assertMsg (lib.hasInfix ''["nebula@home.service"]'' nebulaRule)
+      "polkit rule lacks the Nebula unit: ${nebulaRule}";
+    assert lib.assertMsg (lib.hasInfix ''subject.user === "alice"'' nebulaRule)
+      "polkit rule is not limited to the login user: ${nebulaRule}";
+    assert lib.assertMsg (
+      !lib.hasInfix "nebula@" (nebulaSystem { programs.orchard.vpn.nebula.withoutPassword = false; }).security.polkit.extraConfig
+    ) "withoutPassword = false still adds the polkit rule";
+    assert lib.assertMsg (!lib.hasInfix "nebula@" full.security.polkit.extraConfig)
+      "a polkit rule appeared without any Nebula network";
+    pkgs.runCommand "eval-nebula" { } "touch $out";
 
   # The home-manager module without a working NixOS module reports the
   # friendly assertion rather than an obscure missing-attribute error.

@@ -38,6 +38,21 @@ in
       description = "Terminal command the Hyprland binds launch.";
     };
 
+    idle =
+      let
+        seconds =
+          default: description:
+          lib.mkOption {
+            type = lib.types.nullOr lib.types.ints.positive;
+            inherit default description;
+          };
+      in
+      {
+        dimAfter = seconds 270 "Seconds idle before the display dims to 10% (restored on activity), or null for never.";
+        lockAfter = seconds 300 "Seconds idle before the screen locks, or null for never. Like macOS's \"Require password immediately\" once the display sleeps.";
+        displayOffAfter = seconds 305 "Seconds idle before the display turns off (back on at the next input), or null for never.";
+      };
+
     hyprland.extraConfig = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -147,6 +162,18 @@ in
               source = shellConfig;
               recursive = true;
             };
+            # The shell's System Settings window: Spotlight and the Dock find
+            # it through this entry (the Dock maps the org.quickshell window
+            # class to it, see lib/dock.js).
+            xdg.desktopEntries.orchard-settings = {
+              name = "System Settings";
+              genericName = "Settings";
+              comment = "Wi-Fi, Bluetooth, Sound, Displays, Battery, Desktop & Dock";
+              exec = "qs ipc call settings open last";
+              icon = "preferences-system";
+              categories = [ "Settings" ];
+              terminal = false;
+            };
 
             systemd.user.services.quickshell = {
               Unit = {
@@ -167,10 +194,9 @@ in
               Install.WantedBy = [ "graphical-session.target" ];
             };
 
-            # Lock before suspend, like macOS; deliberately no idle timeouts.
-            # No after_sleep_cmd: Hyprland already wakes displays on input
-            # (misc.key_press_enables_dpms), and `hyprctl dispatch dpms` syntax
-            # is unverified for the Lua-era 0.57.
+            # Lock before suspend, and dim / lock / display off when idle
+            # (programs.orchard.idle). Apps holding an idle inhibitor (video
+            # playback, presentations) postpone all three.
             services.hypridle = {
               enable = true;
               settings.general = {
@@ -191,6 +217,31 @@ in
                 inhibit_sleep = 3;
                 before_sleep_cmd = "loginctl lock-session";
               };
+              settings.listener =
+                let
+                  # Hyprland 0.57 (Lua): hl.dsp.dpms({ action = "on" | "off" }).
+                  # A display turned off this way does not wake on input by
+                  # itself (misc.key_press_enables_dpms is off), so on-resume
+                  # turns it back on.
+                  dpms = state: "hyprctl eval 'hl.dispatch(hl.dsp.dpms({ action = \"${state}\" }))'";
+                  # Save the level and dim to 10%, but never brighten a display
+                  # that is already below it.
+                  dim = "brightnessctl -s >/dev/null; [ \"$(brightnessctl -m | cut -d, -f4 | tr -d %)\" -gt 10 ] && brightnessctl -q set 10%";
+                  # Tell the shell first, so automatic brightness pauses
+                  # rather than learning the dim as a preference. A missing
+                  # shell must not stop the dim, hence the `;`.
+                  idleIpc = state: "${sysCfg.quickshellPackage}/bin/qs ipc call brightness setIdle ${state} >/dev/null 2>&1";
+                  at = timeout: attrs: lib.optional (timeout != null) ({ inherit timeout; } // attrs);
+                in
+                at cfg.idle.dimAfter {
+                  on-timeout = "${idleIpc "true"}; ${dim}";
+                  on-resume = "brightnessctl -q -r; ${idleIpc "false"}";
+                }
+                ++ at cfg.idle.lockAfter { on-timeout = "loginctl lock-session"; }
+                ++ at cfg.idle.displayOffAfter {
+                  on-timeout = dpms "off";
+                  on-resume = dpms "on";
+                };
             };
 
             fonts.fontconfig.enable = true;

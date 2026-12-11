@@ -31,20 +31,31 @@ Column {
         width: root.width
         height: visible ? front.height + root.layers * Tokens.notifStackPeek : 0
 
-        Repeater {
-            model: root.expanded ? 0 : root.layers
+        // The cards behind show only where they peek out below the front
+        // card: the glass is translucent, so unclipped they showed through it.
+        Item {
+            // Starts 2 px up, under the front card's bottom rim, so no seam shows.
+            y: front.height - 2
+            width: collapsed.width
+            height: Tokens.notifStackPeek * root.layers + 2
+            clip: true
+            z: -1
 
-            delegate: GlassModule {
-                id: behind
-                required property int index
-                readonly property int depth: behind.index + 1
-                x: Tokens.notifStackInset * behind.depth
-                y: Tokens.notifStackPeek * behind.depth
-                width: collapsed.width - Tokens.notifStackInset * behind.depth * 2
-                height: front.height
-                z: -behind.depth
-                radius: Tokens.notifRadius
-                color: Tokens.menuTint
+            Repeater {
+                model: root.expanded ? 0 : root.layers
+
+                delegate: GlassModule {
+                    id: behind
+                    required property int index
+                    readonly property int depth: behind.index + 1
+                    x: Tokens.notifStackInset * behind.depth
+                    y: Tokens.notifStackPeek * behind.depth + 2 - front.height
+                    width: collapsed.width - Tokens.notifStackInset * behind.depth * 2
+                    height: front.height
+                    z: -behind.depth
+                    radius: Tokens.notifRadius
+                    color: Tokens.notifFill
+                }
             }
         }
 

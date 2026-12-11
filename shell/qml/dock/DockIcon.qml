@@ -12,6 +12,8 @@ Item {
     property bool bouncing: false
     // Not `scale`: that is Item's own property.
     property real magnification: 1
+    // System Settings > Desktop & Dock > Size.
+    property int iconSize: Tokens.dockIconSize
     property string label: ""
     readonly property alias hovered: mouse.containsMouse
 
@@ -29,22 +31,22 @@ Item {
     // Bright wallpaper under the Dock: dark running dot (Wallpaper.dockInkDark).
     property bool inkDark: false
 
-    width: Tokens.dockIconSize * root.magnification
-    height: Tokens.dockIconSize + Tokens.dockDotGap + Tokens.dockDotSize
+    width: root.iconSize * root.magnification
+    height: root.iconSize + Tokens.dockDotGap + Tokens.dockDotSize
 
     // Visual lift while bouncing.
     property real lift: 0
 
     Image {
         id: img
-        width: Tokens.dockIconSize * root.magnification
+        width: root.iconSize * root.magnification
         height: width
-        sourceSize.width: Tokens.dockIconSize * Tokens.dockMagnifyScale
-        sourceSize.height: Tokens.dockIconSize * Tokens.dockMagnifyScale
+        sourceSize.width: root.iconSize * Tokens.dockMagnifyScale
+        sourceSize.height: root.iconSize * Tokens.dockMagnifyScale
         source: root.icon
         fillMode: Image.PreserveAspectFit
         x: 0
-        y: Tokens.dockIconSize - height - root.lift
+        y: root.iconSize - height - root.lift
     }
 
     Rectangle {

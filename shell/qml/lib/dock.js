@@ -40,7 +40,14 @@ function matchEntry(appId, entries) {
     return null;
 }
 
+// The shell's own System Settings window has the class org.quickshell; it
+// is shown as the orchard-settings entry when that entry exists.
+var SETTINGS_CLASS = "org.quickshell";
+var SETTINGS_ENTRY = "orchard-settings";
+
 function appKey(appId, entries) {
+    if (lower(appId) === SETTINGS_CLASS && (entries || []).some(function (e) { return e.id === SETTINGS_ENTRY; }))
+        return SETTINGS_ENTRY;
     return matchEntry(appId, entries) || appId;
 }
 
@@ -151,7 +158,19 @@ function parseState(text) {
                 pins.push(p);
         });
     }
-    return { pins: pins, magnify: data.magnify === true, autohide: data.autohide === true };
+    return { pins: pins, magnify: data.magnify === true, autohide: data.autohide === true,
+             iconSize: clampIconSize(data.iconSize) };
+}
+
+// Dock icon size (System Settings > Desktop & Dock > Size), in logical px.
+var ICON_SIZE_DEFAULT = 48;
+var ICON_SIZE_MIN = 32;
+var ICON_SIZE_MAX = 80;
+
+function clampIconSize(v) {
+    if (typeof v !== "number" || !isFinite(v))
+        return ICON_SIZE_DEFAULT;
+    return Math.round(Math.max(ICON_SIZE_MIN, Math.min(ICON_SIZE_MAX, v)));
 }
 
 function serializeState(state) {
@@ -170,11 +189,31 @@ function validAddress(address) {
 }
 
 // Lua for `hyprctl eval`; "" for an address that isn't a plain hex id, so
-// nothing from window data is ever spliced into the Lua source.
+// nothing from window data is ever spliced into the Lua source. Every window
+// floats, and focus alone leaves the stacking order as it is, so the window
+// is also raised: otherwise it takes the keyboard while staying behind.
 function focusLua(address) {
     if (!validAddress(address))
         return "";
-    return 'hl.dispatch(hl.dsp.focus({ window = "address:' + address + '" }))';
+    var w = 'window = "address:' + address + '"';
+    return 'hl.dispatch(hl.dsp.focus({ ' + w + ' })) '
+        + 'hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", ' + w + ' }))';
+}
+
+// Lua that parks a window on special:minimized, as Cmd+M does.
+function minimizeLua(address) {
+    if (!validAddress(address))
+        return "";
+    return 'hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:'
+        + address + '" }))';
+}
+
+// Address a Hyprland `minimized` event (data "ADDRESS,1") asks to park, as
+// "0x..."; "" for an un-minimize request or anything malformed. Apps send
+// this from their own minimize button, which Hyprland otherwise ignores.
+function minimizeRequest(data) {
+    var m = /^(?:0x)?([0-9a-fA-F]+),1$/.exec(String(data || ""));
+    return m ? "0x" + m[1] : "";
 }
 
 // Moves a window (e.g. out of special:minimized) to a workspace, then focuses it.

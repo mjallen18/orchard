@@ -12,10 +12,6 @@ MenuSurface {
     anchorX: Tokens.barPaddingX
     model: AppleLib.appleMenuModel(user)
 
-    function toggle() {
-        open = !open;
-    }
-
     // Commands run as argv arrays (no shell).
     onActivated: action => {
         if (!action)
