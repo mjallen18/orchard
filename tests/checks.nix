@@ -144,7 +144,7 @@ in
           for lit in 'float = true' 'special:minimized' \
             'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
             'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'orchard-missioncontrol' 'ipc call spotlight' 'ipc call osd flash ' 'ipc call missioncontrol toggle' 'XF86LaunchA' \
-            'allow_session_lock_restore' 'loginctl lock-session' 'snap_to(' 'cycle_app_windows(-1)' 'direction = "up"' 'XCURSOR_THEME' '"SUPER + SHIFT + 3"'; do
+            'allow_session_lock_restore' 'loginctl lock-session' 'snap_to(' 'cycle_app_windows(-1)' 'ipc call switcher release' 'direction = "up"' 'XCURSOR_THEME' '"SUPER + SHIFT + 3"'; do
             has "$lua" "$lit"
           done
           # Apps' own maximize (title-bar button, double-click) must work.

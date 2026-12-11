@@ -231,6 +231,10 @@ ShellRoot {
             nc.open = false;
             switcher.prev();
         }
+        // Cmd let go, as Hyprland saw it (see binds-shared.lua).
+        function release(): void {
+            switcher.release();
+        }
     }
 
     Variants {

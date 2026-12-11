@@ -3,7 +3,7 @@
 -- These add the macOS shortcuts that need Shift or have no Ctrl+Cmd form.
 
 -- Cmd+Shift+Tab steps the switcher backwards.
-hl.bind("SUPER + SHIFT + TAB", hl.dsp.exec_cmd("qs ipc call switcher prev"))
+hl.bind("SUPER + SHIFT + TAB", switcher_step("prev"))
 -- Cmd+Shift+` steps the front app's windows backwards.
 hl.bind("SUPER + SHIFT + grave", cycle_app_windows(-1))
 

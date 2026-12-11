@@ -122,6 +122,13 @@ PanelWindow {
         root.step("prev");
     }
 
+    // Cmd released, reported by Hyprland: the surface may not have had
+    // keyboard focus yet to see it. Ignored once the cycle has ended.
+    function release() {
+        if (root.active)
+            root.feed("release");
+    }
+
     // Select and commit (click on an icon).
     function pick(index) {
         var r = W.step({

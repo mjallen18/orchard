@@ -33,8 +33,38 @@ hl.bind(ccmd .. " + Z", hl.dsp.window.fullscreen({ mode = "maximized" }))
 hl.bind(ccmd .. " + Q", hl.dsp.exec_cmd("loginctl lock-session"))
 
 -- Cmd+Tab / Cmd+Space drive the shell's switcher and Spotlight over Quickshell IPC.
-hl.bind(cmd .. " + TAB", hl.dsp.exec_cmd("qs ipc call switcher next"))
-hl.bind(ccmd .. " + TAB", hl.dsp.exec_cmd("qs ipc call switcher prev"))
+--
+-- The switcher commits when it sees Cmd released, but a quick Cmd+Tab can
+-- let go of Cmd before its surface has keyboard focus, and it then waits
+-- for a click. So Hyprland watches the keys too: once no Ctrl or Super key
+-- is down (Toshy sends physical Cmd as Right Ctrl; without Toshy Cmd is
+-- Super), it tells the switcher. A release it already saw is a no-op.
+local CMD_KEYS = { "Control_L", "Control_R", "Super_L", "Super_R" }
+local watching_cmd = false
+local function watch_cmd_release()
+    if watching_cmd then return end
+    watching_cmd = true
+    local function poll()
+        for _, k in ipairs(CMD_KEYS) do
+            if hl.is_key_down(k) then
+                hl.timer(poll, { timeout = 30, type = "oneshot" })
+                return
+            end
+        end
+        watching_cmd = false
+        hl.exec_cmd("qs ipc call switcher release")
+    end
+    -- The first look comes after the switcher has had the step itself.
+    hl.timer(poll, { timeout = 60, type = "oneshot" })
+end
+local function switcher_step(dir)
+    return function()
+        hl.exec_cmd("qs ipc call switcher " .. dir)
+        watch_cmd_release()
+    end
+end
+hl.bind(cmd .. " + TAB", switcher_step("next"))
+hl.bind(ccmd .. " + TAB", switcher_step("prev"))
 hl.bind(cmd .. " + SPACE", hl.dsp.exec_cmd("qs ipc call spotlight toggle"))
 
 -- Cmd+` / Cmd+Shift+`: step through the front app's windows (Cmd+Tab only
