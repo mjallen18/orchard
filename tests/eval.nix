@@ -21,12 +21,18 @@ let
       hyprlandMinimizePatch = lib.mkDefault false;
     };
   };
+  # Test systems are for the platform the checks run on: an x86_64 system
+  # pulled into checks.aarch64-linux would need x86 builds (the generated
+  # shell config) that crash under emulation on 16k-page kernels.
   mkSystem =
     modules:
     self.inputs.nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
+      inherit (pkgs.stdenv.hostPlatform) system;
       modules = [ nixosModule ] ++ modules;
     };
+  # A toplevel's .drv path, recorded without its string context: the checks
+  # prove the system evaluates, without building (or fetching) it.
+  drvPathOf = config: builtins.unsafeDiscardStringContext config.system.build.toplevel.drvPath;
 
   warnText = "no home-manager user 'alice' enables programs.orchard";
   assertText = "programs.orchard (home-manager) needs the NixOS module: set programs.orchard.enable and .user in your NixOS config";
@@ -178,7 +184,7 @@ in
       nixosOnly.services.greetd.enable && nixosOnly.programs.hyprland.enable
     ) "greetd/hyprland not enabled";
     pkgs.runCommand "eval-nixos-only" { } ''
-      echo ${nixosOnly.system.build.toplevel.drvPath} > $out
+      echo ${drvPathOf nixosOnly} > $out
     '';
 
   # Both modules on: evaluates, no warning, and the user's Hyprland config
@@ -219,7 +225,7 @@ in
       full.home-manager.users.alice.xdg.configFile."hypr/hypridle.conf".text
     ) "generated hypridle.conf lacks the display-off command";
     pkgs.runCommand "eval-full" { } ''
-      echo ${full.system.build.toplevel.drvPath} > $out
+      echo ${drvPathOf full} > $out
     '';
 
   # A Nebula network gets a polkit rule for exactly its unit and the login
