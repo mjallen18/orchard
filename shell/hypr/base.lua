@@ -210,40 +210,94 @@ end
 -- checks that it moved without changing size: a window drag, whether from
 -- a title bar or Option+drag, not a resize or a text selection. Neither
 -- bind consumes the click; the release runs after Hyprland ends the drag.
+--
+-- While the button is down, a short poll shows where the window would
+-- snap: the shell's snap preview (snap/SnapPreview.qml) gets the zone's
+-- box over IPC, only when it changes. Each message carries a rising
+-- number so a late one cannot undo a newer one.
 local EDGE   = 3    -- px from the screen edge that count as "at the edge"
 local CORNER = 0.15 -- share of the screen height that counts as a corner
+local POLL_MS = 30
 local pressed
+local preview_key = ""  -- what the shell shows now ("" = nothing)
+local preview_seq = 0
+
+-- The zone under the pointer on monitor m (cursor c, global), or nil.
+local function drop_zone(c, m)
+    local mw, mh = m.width / m.scale, m.height / m.scale
+    local cx, cy = c.x - m.x, c.y - m.y
+    if cx <= EDGE or cx >= mw - 1 - EDGE then
+        local side = cx <= EDGE and "left" or "right"
+        if cy <= mh * CORNER then return "top_" .. side end
+        if cy >= mh * (1 - CORNER) then return "bottom_" .. side end
+        return side
+    end
+    if cy <= EDGE then return "fill" end
+    return nil
+end
+
+-- The pressed window if it is being dragged (moved, same size), else nil.
+local function dragged(p)
+    local w = hl.get_window("address:" .. p.addr)
+    if not w or not w.floating then return nil end
+    local at, size = w.at, w.size
+    if size.x ~= p.size.x or size.y ~= p.size.y then return nil end -- resized
+    if at.x == p.at.x and at.y == p.at.y then return nil end         -- not moved
+    return w, at, size
+end
+
+local function set_preview(m, zone)
+    local key, args = "", nil
+    if m and zone then
+        local x, y, w, h = zone_box(usable_area(m), zone)
+        args = string.format("%s %d %d %d %d", m.name, x, y, w, h)
+        key = args
+    end
+    if key == preview_key then return end
+    preview_key = key
+    preview_seq = preview_seq + 1
+    if args then
+        hl.exec_cmd(string.format("qs ipc call snap preview %d %s", preview_seq, args))
+    else
+        hl.exec_cmd(string.format("qs ipc call snap clear %d", preview_seq))
+    end
+end
+
+local function poll_drag(p)
+    return function()
+        if pressed ~= p then return end -- released (or a newer press)
+        local m, zone
+        local w = dragged(p)
+        local c = w and hl.get_cursor_pos()
+        if c then
+            m = hl.get_monitor_at_cursor()
+            zone = m and drop_zone(c, m)
+            if w.fullscreen and w.fullscreen ~= 0 then zone = nil end
+        end
+        set_preview(m, zone)
+        hl.timer(poll_drag(p), { timeout = POLL_MS, type = "oneshot" })
+    end
+end
 
 hl.bind("mouse:272", function()
     local w = hl.get_active_window()
     pressed = (w and w.floating) and { addr = w.address, at = w.at, size = w.size } or nil
+    if pressed then hl.timer(poll_drag(pressed), { timeout = POLL_MS, type = "oneshot" }) end
 end, { non_consuming = true, ignore_mods = true })
 
+-- Every release (not only drags): it also ends the preview poll.
 hl.bind("mouse:272", function()
     local p = pressed
     pressed = nil
+    set_preview(nil, nil)
     if not p then return end
-    local w = hl.get_window("address:" .. p.addr)
-    if not w or not w.floating then return end
-    local at, size = w.at, w.size
-    if size.x ~= p.size.x or size.y ~= p.size.y then return end -- resized
-    if at.x == p.at.x and at.y == p.at.y then return end         -- not moved
+    local w, at, size = dragged(p)
+    if not w then return end
 
     local c = hl.get_cursor_pos()
     local m = c and hl.get_monitor_at_cursor()
     if not m then return end
-    local mw, mh = m.width / m.scale, m.height / m.scale
-    local cx, cy = c.x - m.x, c.y - m.y
-
-    local zone
-    if cx <= EDGE or cx >= mw - 1 - EDGE then
-        local side = cx <= EDGE and "left" or "right"
-        if cy <= mh * CORNER then zone = "top_" .. side
-        elseif cy >= mh * (1 - CORNER) then zone = "bottom_" .. side
-        else zone = side end
-    elseif cy <= EDGE then
-        zone = "fill"
-    end
+    local zone = drop_zone(c, m)
 
     if zone then
         snap_to(w, m, zone)
@@ -259,7 +313,7 @@ hl.bind("mouse:272", function()
     local y  = at.y
     hl.dispatch(hl.dsp.window.resize({ x = old.w, y = old.h, relative = false, window = w }))
     hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = w }))
-end, { release = true, drag = true, non_consuming = true, ignore_mods = true })
+end, { release = true, non_consuming = true, ignore_mods = true })
 
 hl.on("window.destroy", function(w)
     local addr = w and w.address
@@ -273,12 +327,18 @@ hl.gesture({
     action    = "workspace",
 })
 
--- Three-finger swipe up toggles Mission Control, as on macOS. `finish` runs
--- once when the fingers lift (a plain function would run every frame).
+-- Three-finger swipe up toggles Mission Control and swipe down closes it,
+-- as on macOS. `finish` runs once when the fingers lift (a plain function
+-- would run every frame).
 hl.gesture({
     fingers   = 3,
     direction = "up",
     action    = { finish = function() hl.exec_cmd("qs ipc call missioncontrol toggle") end },
+})
+hl.gesture({
+    fingers   = 3,
+    direction = "down",
+    action    = { finish = function() hl.exec_cmd("qs ipc call missioncontrol close") end },
 })
 
 -- Media keys. Each changes the level itself (so it works with the shell

@@ -9,6 +9,7 @@ import "dock"
 import "missioncontrol"
 import "notifications"
 import "osd"
+import "snap"
 import "settings"
 import "services"
 import "spotlight"
@@ -24,6 +25,7 @@ ShellRoot {
     signal ipcAppleMenu(bool open)
     // Mission Control opens on the focused monitor only.
     signal ipcMissionControl
+    signal ipcMissionControlClose
 
     // screen name -> true while that screen's Control Centre is open.
     property var ccOpen: ({})
@@ -151,6 +153,22 @@ ShellRoot {
         suppressed: root.anyCcOpen
     }
 
+    SnapPreview {
+        id: snapPreview
+    }
+
+    // Hyprland's window-drag handler (hypr/base.lua) during a drag: the box
+    // the window would snap to (global logical coordinates), or none.
+    IpcHandler {
+        target: "snap"
+        function preview(n: int, monitor: string, x: int, y: int, w: int, h: int): void {
+            snapPreview.preview(n, monitor, x, y, w, h);
+        }
+        function clear(n: int): void {
+            snapPreview.clear(n);
+        }
+    }
+
     // The media keys call this after changing the level: kind is "volume",
     // "display" or "keyboard". Not named `show`: `qs ipc call osd show …`
     // parses `show` as qs's own `ipc show` subcommand and fails.
@@ -216,6 +234,10 @@ ShellRoot {
             nc.open = false;
             root.closeControlCentres();
             root.ipcMissionControl();
+        }
+        // Closes it wherever it is open; nothing when it is not.
+        function close(): void {
+            root.ipcMissionControlClose();
         }
     }
 
@@ -349,6 +371,9 @@ ShellRoot {
                     // qmllint enable missing-property
                     if (mission.open || (m && m.name === scope.modelData.name))
                         mission.toggle();
+                }
+                function onIpcMissionControlClose() {
+                    mission.dismiss("", false);
                 }
             }
         }

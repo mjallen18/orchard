@@ -384,4 +384,12 @@ QtObject {
     readonly property color setTileBlue: "#0a84ff" // tune
     readonly property color setConnectedDot: "#32d74b" // tune
     readonly property int setSheetWidth: 420 // tune
+
+    // Snap preview (snap/SnapPreview.qml): the outline of where a dragged
+    // window will snap. Radius matches the windows' (hypr decoration.rounding).
+    readonly property int snapPreviewRadius: 12
+    readonly property int snapPreviewInset: 4 // tune
+    readonly property color snapPreviewFill: Qt.rgba(1, 1, 1, 0.16) // tune
+    readonly property color snapPreviewBorder: Qt.rgba(1, 1, 1, 0.45) // tune
+    readonly property real snapPreviewStartScale: 0.96 // tune
 }
