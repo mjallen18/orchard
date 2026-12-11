@@ -188,6 +188,7 @@ FloatingWindow {
                 sourceComponent: ({
                         wifi: wifiPane,
                         bluetooth: bluetoothPane,
+                        vpn: vpnPane,
                         battery: batteryPane,
                         general: generalPane,
                         desktop: desktopPane,
@@ -207,6 +208,13 @@ FloatingWindow {
         Component {
             id: bluetoothPane
             BluetoothPane {
+                active: true
+                sheetHost: sheets
+            }
+        }
+        Component {
+            id: vpnPane
+            VpnPane {
                 active: true
                 sheetHost: sheets
             }

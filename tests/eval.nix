@@ -200,6 +200,38 @@ in
       echo ${full.system.build.toplevel.drvPath} > $out
     '';
 
+  # A Nebula network gets a polkit rule for exactly its unit and the login
+  # user; withoutPassword = false leaves no rule.
+  eval-nebula =
+    let
+      nebulaSystem =
+        extra:
+        (mkSystem [
+          self.nixosModules.default
+          enableShell
+          {
+            services.nebula.networks.home = {
+              ca = "/etc/nebula/ca.crt";
+              cert = "/etc/nebula/host.crt";
+              key = "/etc/nebula/host.key";
+              tun.device = "nebula0";
+            };
+          }
+          extra
+        ]).config;
+      nebulaRule = (nebulaSystem { }).security.polkit.extraConfig;
+    in
+    assert lib.assertMsg (lib.hasInfix ''["nebula@home.service"]'' nebulaRule)
+      "polkit rule lacks the Nebula unit: ${nebulaRule}";
+    assert lib.assertMsg (lib.hasInfix ''subject.user === "alice"'' nebulaRule)
+      "polkit rule is not limited to the login user: ${nebulaRule}";
+    assert lib.assertMsg (
+      !lib.hasInfix "nebula@" (nebulaSystem { programs.orchard.vpn.nebula.withoutPassword = false; }).security.polkit.extraConfig
+    ) "withoutPassword = false still adds the polkit rule";
+    assert lib.assertMsg (!lib.hasInfix "nebula@" full.security.polkit.extraConfig)
+      "a polkit rule appeared without any Nebula network";
+    pkgs.runCommand "eval-nebula" { } "touch $out";
+
   # The home-manager module without a working NixOS module reports the
   # friendly assertion rather than an obscure missing-attribute error.
   eval-hm-without-nixos =

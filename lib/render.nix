@@ -96,6 +96,7 @@ in
       displayName,
       notch,
       wallpaper,
+      nebulaNetworks ? [ ],
     }:
     let
       n =
@@ -126,6 +127,8 @@ in
           readonly property string wallpaper: ${
             escapeString (if wallpaper == null then "" else "${wallpaper}")
           }
+          // Nebula VPN networks ([{name, device}]) from services.nebula.networks.
+          readonly property var nebulaNetworks: ${builtins.toJSON nebulaNetworks}
       }
     '';
 }
