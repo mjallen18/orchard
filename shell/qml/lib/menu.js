@@ -2,7 +2,7 @@
 
 // Flattens a menu model for display. An item with `children` is a submenu;
 // when its label equals `expanded` its children follow it inline (depth 1),
-// which is how the Apple menu's System Settings entry opens.
+// as tray submenus open.
 function flatten(model, expanded) {
     var rows = [];
     for (var i = 0; i < model.length; i++) {

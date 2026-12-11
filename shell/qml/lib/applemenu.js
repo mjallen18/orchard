@@ -12,15 +12,8 @@ function appleMenuModel(user) {
     return [
         { label: "About This Computer", separator: false, action: { about: true } },
         SEP,
-        {
-            label: "System Settings", separator: false, action: null,
-            children: [
-                cmd("Wi-Fi…", ["qs", "ipc", "call", "settings", "open", "wifi"]),
-                cmd("Bluetooth…", ["qs", "ipc", "call", "settings", "open", "bluetooth"]),
-                cmd("Sound…", ["pavucontrol"]),
-                cmd("Network…", ["nm-connection-editor"])
-            ]
-        },
+        // The shell's own System Settings window, at its last pane.
+        cmd("System Settings…", ["qs", "ipc", "call", "settings", "open", "last"]),
         SEP,
         cmd("Sleep", ["systemctl", "suspend"]),
         cmd("Restart…", ["systemctl", "reboot"],

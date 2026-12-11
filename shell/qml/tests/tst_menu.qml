@@ -8,25 +8,27 @@ TestCase {
     name: "menu"
 
     function test_flattenCollapsedAndExpanded() {
-        var m = A.appleMenuModel("alice");
+        var m = [
+            { label: "A", separator: false, action: null },
+            { label: "Sub", separator: false, action: null,
+              children: [{ label: "One", separator: false, action: null }, { label: "Two", separator: false, action: null }] }
+        ];
         compare(M.flatten(m, "").length, m.length);
-        var rows = M.flatten(m, "System Settings");
-        compare(rows.length, m.length + 4);
-        compare(rows[2].expanded, true);
-        compare(rows[3].depth, 1);
-        compare(rows[3].item.label, "Wi-Fi…");
-        compare(M.toggleExpanded("", "System Settings"), "System Settings");
-        compare(M.toggleExpanded("System Settings", "System Settings"), "");
+        var rows = M.flatten(m, "Sub");
+        compare(rows.length, m.length + 2);
+        compare(rows[1].expanded, true);
+        compare(rows[2].depth, 1);
+        compare(rows[2].item.label, "One");
+        compare(M.toggleExpanded("", "Sub"), "Sub");
+        compare(M.toggleExpanded("Sub", "Sub"), "");
     }
 
     function test_appleMenuItems() {
         var m = A.appleMenuModel("alice");
         compare(m.map(function (i) { return i.label; }),
-                ["About This Computer", "", "System Settings", "",
+                ["About This Computer", "", "System Settings…", "",
                  "Sleep", "Restart…", "Shut Down…", "", "Lock Screen", "Log Out alice…"]);
-        var kids = m[2].children;
-        compare(kids.map(function (i) { return i.action.cmd.join(" "); }),
-                ["qs ipc call settings open wifi", "qs ipc call settings open bluetooth", "pavucontrol", "nm-connection-editor"]);
+        compare(m[2].action.cmd, ["qs", "ipc", "call", "settings", "open", "last"]);
         compare(m[4].action.cmd, ["systemctl", "suspend"]);
         compare(m[5].action.cmd, ["systemctl", "reboot"]);
         compare(m[6].action.cmd, ["systemctl", "poweroff"]);
