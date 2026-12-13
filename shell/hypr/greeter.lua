@@ -1,8 +1,9 @@
 -- Login-screen compositor (Hyprland 0.57 Lua API): a bare session that runs
 -- the Quickshell greeter (greeter.qml) as greetd's `greeter` user and exits
 -- when it does. Verified by checks.<system>.shell (--verify-config).
--- renderGreeter (lib/render.nix) puts the monitors above this file and
--- fills in its three store-path placeholders; the check verifies the result.
+-- renderGreeter (lib/render.nix) puts `settings` (the keyboard layout) and
+-- the monitors above this file and fills in its three store-path
+-- placeholders; the check verifies the result.
 --
 -- Hyprland 0.57 sources used (nixpkgs#hyprland.src, v0.57.2):
 --   * start-up exec: example/hyprland.lua, "AUTOSTART":
@@ -42,7 +43,10 @@ hl.config({
     },
 
     input = {
-        kb_layout = "us",
+        -- The session's layout (settings.xkb, from lib/render.nix).
+        kb_layout  = settings.xkb.layout,
+        kb_variant = settings.xkb.variant,
+        kb_options = settings.xkb.options,
         touchpad = {
             natural_scroll       = true,
             clickfinger_behavior = true,

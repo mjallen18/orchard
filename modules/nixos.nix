@@ -209,6 +209,7 @@ in
           inherit shellConfig;
           internal.greeterLua = render.renderGreeter {
             inherit (cfg) monitors;
+            xkb = { inherit (config.services.xserver.xkb) layout variant options; };
             qml = shellConfig;
             quickshell = cfg.quickshellPackage;
             hyprland = config.programs.hyprland.package;

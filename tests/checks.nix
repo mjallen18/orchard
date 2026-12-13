@@ -48,7 +48,13 @@ let
     keybindings = "toshy";
     terminal = "foot --app-id \"x\"";
     extraConfig = "-- extra";
+    xkb = macbookXkb;
   });
+  macbookXkb = {
+    layout = "de";
+    variant = "nodeadkeys";
+    options = "caps:escape";
+  };
   greeterArgs = {
     qml = shellConfig;
     inherit (pkgs) quickshell hyprland;
@@ -57,7 +63,13 @@ let
     renderGreeter (greeterArgs // { monitors = defaultMonitors; })
   );
   greeterMacbook = pkgs.writeText "greeter-macbook.lua" (
-    renderGreeter (greeterArgs // { monitors = macbookMonitors; })
+    renderGreeter (
+      greeterArgs
+      // {
+        monitors = macbookMonitors;
+        xkb = macbookXkb;
+      }
+    )
   );
 in
 {
@@ -160,6 +172,15 @@ in
         has ${hyprMacbook} 'SUPER + ALT + CTRL'
         has ${hyprMacbook} 'terminal = "foot --app-id \"x\""'
         has ${hyprMacbook} '-- extra'
+        # The keyboard layout reaches both configs (US when not given).
+        for lua in ${hyprDefault} ${greeterDefault}; do
+          has "$lua" 'layout = "us"'
+        done
+        for lua in ${hyprMacbook} ${greeterMacbook}; do
+          has "$lua" 'xkb = { layout = "de", options = "caps:escape", variant = "nodeadkeys" }'
+          has "$lua" 'kb_layout'
+          hasnt "$lua" 'kb_layout = "us"'
+        done
 
         # The login compositor config, with real store paths filled in.
         for lua in ${greeterDefault} ${greeterMacbook}; do

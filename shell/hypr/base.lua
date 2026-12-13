@@ -71,7 +71,11 @@ hl.config({
     },
 
     input = {
-        kb_layout    = "us",
+        -- NixOS's services.xserver.xkb.* (lib/render.nix); the greeter
+        -- uses the same, so the password typed there matches.
+        kb_layout    = settings.xkb.layout,
+        kb_variant   = settings.xkb.variant,
+        kb_options   = settings.xkb.options,
         follow_mouse = 1,
         sensitivity  = 0,
         touchpad = {

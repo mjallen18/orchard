@@ -111,6 +111,24 @@ let
     )).config;
   wallpaperHm = wallpaperFull.home-manager.users.alice;
 
+  # NixOS's keyboard layout reaches the session and the greeter.
+  xkbFull =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+        {
+          services.xserver.xkb = {
+            layout = "fr";
+            variant = "azerty";
+          };
+        }
+      ]
+      ++ hmModules
+      ++ [ hmOnlyUser ]
+    )).config;
+  xkbLua = ''xkb = { layout = "fr", options = "terminate:ctrl_alt_bksp", variant = "azerty" }'';
+
   # appearance.enable = false leaves Ghostty's theme and font to the user.
   plainGhostty =
     (mkSystem (
@@ -224,6 +242,11 @@ in
     assert lib.assertMsg (lib.hasInfix ''hl.dsp.dpms({ action = "off" })''
       full.home-manager.users.alice.xdg.configFile."hypr/hypridle.conf".text
     ) "generated hypridle.conf lacks the display-off command";
+    assert lib.assertMsg (lib.hasInfix xkbLua
+      xkbFull.home-manager.users.alice.xdg.configFile."hypr/hyprland.lua".text
+    ) "hyprland.lua lacks NixOS's keyboard layout";
+    assert lib.assertMsg (lib.hasInfix xkbLua xkbFull.programs.orchard.internal.greeterLua)
+      "greeter.lua lacks NixOS's keyboard layout";
     pkgs.runCommand "eval-full" { } ''
       echo ${drvPathOf full} > $out
     '';

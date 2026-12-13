@@ -156,6 +156,7 @@ in
             xdg.configFile."hypr/hyprland.lua".text = shellLib.render.renderHyprland {
               inherit (sysCfg) monitors;
               inherit (cfg) keybindings terminal;
+              xkb = { inherit (osConfig.services.xserver.xkb) layout variant options; };
               extraConfig = cfg.hyprland.extraConfig;
             };
             xdg.configFile."quickshell" = {
