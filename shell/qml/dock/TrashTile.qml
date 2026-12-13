@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import ".."
 
 // The Trash at the Dock's right end: a DockIcon showing the theme's empty or
 // full trash icon. Click opens the Trash folder; right-click asks to empty it.

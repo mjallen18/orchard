@@ -64,7 +64,7 @@ Item {
         var ws = workspaceId;
         if (ws === undefined || ws === null) {
             // qmllint disable missing-property
-            var fw = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.activeWorkspace : null;
+            const fw = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.activeWorkspace : null;
             // qmllint enable missing-property
             ws = fw ? fw.id : null;
         }

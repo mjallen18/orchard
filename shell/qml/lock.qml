@@ -22,19 +22,19 @@ ShellRoot {
     // Text typed before PAM asked for it.
     property string pendingText: ""
 
-    // PAM stores every conversation message in pam.message, prompts included
+    // PAM stores every conversation message in pamContext.message, prompts included
     // ("Password:"), and clears it before completed is emitted. So: an error
     // message from PAM (e.g. a faillock lockout, which arrives at the start of
     // the next conversation) wins; then our fixed failure text; then PAM info
     // text, but never the prompt itself.
-    readonly property bool pamError: pam.messageIsError && pam.message !== ""
+    readonly property bool pamError: pamContext.messageIsError && pamContext.message !== ""
     readonly property string shownMessage: {
         if (root.pamError)
-            return pam.message;
+            return pamContext.message;
         if (root.failure !== "")
             return root.failure;
-        if (!pam.responseRequired && pam.message !== "")
-            return pam.message;
+        if (!pamContext.responseRequired && pamContext.message !== "")
+            return pamContext.message;
         return "";
     }
     readonly property bool shownIsError: root.pamError || root.failure !== ""
@@ -48,7 +48,7 @@ ShellRoot {
     // A context that cannot start (missing PAM service, ...) must not leave
     // the field busy or spin: report it and try again after a pause.
     function startPam() {
-        if (pam.start())
+        if (pamContext.start())
             return;
         root.authBusy = false;
         root.pendingText = "";
@@ -57,15 +57,15 @@ ShellRoot {
     }
 
     function submit(text) {
-        if (!pam.active) {
+        if (!pamContext.active) {
             root.failure = "Authentication error";
             retry.restart();
             return;
         }
         root.failure = "";
         root.authBusy = true;
-        if (pam.responseRequired)
-            pam.respond(text);
+        if (pamContext.responseRequired)
+            pamContext.respond(text);
         else
             root.pendingText = text;
     }
@@ -77,7 +77,7 @@ ShellRoot {
     }
 
     PamContext {
-        id: pam
+        id: pamContext
         config: "orchard-lock"
         // Started now so the first password goes straight in.
         Component.onCompleted: root.startPam()
@@ -177,7 +177,7 @@ ShellRoot {
         onSecureChanged: if (secure) killOthers.running = true
 
         LockSurface {
-            pam: pam
+            pam: pamContext
             lockStart: root.lockStart
             busy: root.authBusy
             message: root.shownMessage

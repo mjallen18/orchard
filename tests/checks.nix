@@ -246,8 +246,9 @@ in
         for tree in $qml ${shellConfig}; do
           qmltestrunner -input $qml/tests -import $tree
 
-          # qmllint: only syntax / import / unqualified / missing-property are
-          # fatal; other warnings (Quickshell typeinfo gaps) are noise.
+          # qmllint: the categories below are fatal; the rest
+          # (uncreatable-type on PanelWindow, incompatible-type on
+          # UntypedObjectModel targets) are Quickshell typeinfo gaps.
           # A crash or an empty run must not pass: qmllint exits
           # non-zero on any warning, so a non-zero exit with no
           # diagnostic output at all is a tool failure.
@@ -260,7 +261,7 @@ in
           if [ "$rc" -ne 0 ] && ! echo "$lint" | grep -qE '^(Warning|Error|Info):'; then
             echo "qmllint failed (exit $rc) without diagnostics"; exit 1
           fi
-          if echo "$lint" | grep -E '\[(syntax|import|unqualified|missing-property)\]'; then
+          if echo "$lint" | grep -E '\[(syntax|import|unqualified|missing-property|unused-imports|id-shadows-member|block-scope-var-declaration)\]'; then
             echo "qmllint: fatal warnings above"; exit 1
           fi
         done

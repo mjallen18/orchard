@@ -39,7 +39,7 @@ MenuSurface {
         var kind = D.actionKind(action);
         var ws = root.workspaceId;
         if (kind === "focus") {
-            var parked = all.filter(w => w.address === action.focus && (w.workspace === "special:minimized" || w.workspace === "special:hidden"));
+            const parked = all.filter(w => w.address === action.focus && (w.workspace === "special:minimized" || w.workspace === "special:hidden"));
             if (parked.length && ws !== null)
                 HyprActions.run([["restore", action.focus, ws]]);
             else
@@ -52,7 +52,7 @@ MenuSurface {
             if (ws !== null)
                 HyprActions.run(D.showAllCalls(all, key, ws));
         } else if (kind === "hide" || kind === "quit") {
-            var cls = D.appClass(all, key);
+            const cls = D.appClass(all, key);
             if (cls !== "")
                 HyprActions.run(AppMenuLib.actionCalls(kind, cls));
         } else if (kind === "open") {
