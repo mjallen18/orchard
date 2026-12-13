@@ -166,6 +166,28 @@ let
     )).config.home-manager.users.alice;
   plainGhostty = plainHm.programs.ghostty.settings;
 
+  # Another terminal: Ghostty is neither installed nor enabled.
+  footSystem =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+      ]
+      ++ hmModules
+      ++ [
+        {
+          home-manager.users.alice = {
+            imports = [ hmUser ];
+            programs.orchard = {
+              enable = true;
+              terminal = "foot";
+            };
+          };
+        }
+      ]
+    )).config;
+  hasGhostty = lib.any (p: lib.getName p == "ghostty");
+
   # The home-manager module is on but the NixOS module is not imported at
   # all (a), or is imported but disabled (b).
   hmOnlyUser = {
@@ -268,6 +290,15 @@ in
     assert lib.assertMsg (
       !lib.hasInfix "cursor = {" plainHm.xdg.configFile."hypr/hyprland.lua".text
     ) "appearance.enable = false still sets the cursor in hyprland.lua";
+    assert lib.assertMsg (
+      full.home-manager.users.alice.programs.ghostty.enable
+      && hasGhostty full.home-manager.users.alice.home.packages
+    ) "the default terminal (Ghostty) is not installed";
+    assert lib.assertMsg (
+      !footSystem.home-manager.users.alice.programs.ghostty.enable
+      && !hasGhostty footSystem.home-manager.users.alice.home.packages
+      && !hasGhostty footSystem.environment.systemPackages
+    ) "terminal = \"foot\" still installs Ghostty";
     # Idle defaults: dim, lock, then display off, each with its own listener.
     assert lib.assertMsg (
       map (l: l.timeout) full.home-manager.users.alice.services.hypridle.settings.listener == [

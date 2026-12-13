@@ -134,7 +134,7 @@ home-manager (`programs.orchard.*`):
 | --- | --- | --- |
 | `enable` | `false` | Enable the session for this user. |
 | `keybindings` | `"super"` | `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to Super+Alt+Ctrl+key. |
-| `terminal` | `"ghostty"` | Terminal command the Hyprland binds launch. |
+| `terminal` | `"ghostty"` | Terminal command the Hyprland binds launch. Ghostty is installed and configured only when this command runs it; install any other terminal yourself. |
 | `hyprland.extraConfig` | `""` | Lua appended to the generated `hyprland.lua`. |
 | `idle.dimAfter` | `270` | Seconds idle before the display dims to 10% (restored on activity); null for never. |
 | `idle.lockAfter` | `300` | Seconds idle before the screen locks; null for never. |

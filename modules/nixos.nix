@@ -294,8 +294,6 @@ in
           wl-clipboard
           # Spotlight maths (qalc)
           libqalculate
-          # Plasma's Konsole/Spectacle aren't in this session.
-          ghostty
           libnotify
           # Finder stand-in / app icons for the Dock.
           nautilus

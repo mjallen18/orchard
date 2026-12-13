@@ -15,6 +15,8 @@ let
   # Both the shell and the lock screen (a separate process started by
   # hypridle) read the wallpaper from this variable.
   wallpaperEnv = lib.optional (cfg.wallpaper != null) "ORCHARD_WALLPAPER=\"${cfg.wallpaper}\"";
+  # The binds launch Ghostty: install and configure it.
+  ghosttyTerminal = lib.head (lib.splitString " " cfg.terminal) == "ghostty";
 in
 {
   options.programs.orchard = {
@@ -35,7 +37,11 @@ in
     terminal = lib.mkOption {
       type = lib.types.str;
       default = "ghostty";
-      description = "Terminal command the Hyprland binds launch.";
+      description = ''
+        Terminal command the Hyprland binds launch. Ghostty is installed and
+        configured only when this command runs it; install any other
+        terminal yourself.
+      '';
     };
 
     idle =
@@ -250,7 +256,7 @@ in
             fonts.fontconfig.enable = true;
 
             # Ghostty draws its own title bar here (Hyprland draws none).
-            programs.ghostty = {
+            programs.ghostty = lib.mkIf ghosttyTerminal {
               enable = true;
               settings.window-decoration = lib.mkDefault "client";
             };
