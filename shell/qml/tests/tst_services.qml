@@ -16,6 +16,15 @@ TestCase {
         compare(S.parseBrightness("kbd_backlight,leds,255,100%,255").value, 1);
     }
 
+    // On the keys' -e4 curve, half the raw level is brightnessctl's 84%.
+    function test_brightnessExponent() {
+        var b = S.parseBrightness("apple-panel-bl,backlight,250,84%,500", 4);
+        compare(Math.round(b.value * 100), 84);
+        compare(S.parseBrightness("a,backlight,250,50%,500", 1).value, 0.5);
+        compare(S.parseBrightness("a,backlight,500,100%,500", 4).value, 1);
+        compare(S.parseBrightness("a,backlight,0,0%,500", 4).value, 0);
+    }
+
     function test_brightnessEmptyOrMissing() {
         compare(S.parseBrightness(""), null);
         compare(S.parseBrightness(undefined), null);

@@ -12,6 +12,9 @@ Item {
     property string device: ""
     // Lowest percent a set will use (display: never fully dark).
     property int minPercent: 0
+    // brightnessctl's -e curve for `value` and sets: 1 = linear, or
+    // Tokens.displayExponent for the display, as the brightness keys use.
+    property real exponent: 1
     property bool active: false
 
     // False until the device answered: the card hides itself on missing device.
@@ -48,7 +51,7 @@ Item {
         }
         var p = S.brightnessPercent(root._pending, root.minPercent);
         root._pending = null;
-        setter.command = ["brightnessctl"].concat(S.brightnessSelector(root.device), ["set", p + "%"]);
+        setter.command = ["brightnessctl", "-e" + root.exponent].concat(S.brightnessSelector(root.device), ["set", p + "%"]);
         setter.running = true;
     }
 
@@ -74,10 +77,10 @@ Item {
 
     Process {
         id: reader
-        command: ["brightnessctl", "-m"].concat(S.brightnessSelector(root.device), ["info"])
+        command: ["brightnessctl", "-m", "-e" + root.exponent].concat(S.brightnessSelector(root.device), ["info"])
         stdout: StdioCollector {
             onStreamFinished: {
-                var b = S.parseBrightness(text);
+                var b = S.parseBrightness(text, root.exponent);
                 root._available = b !== null;
                 // Don't fight a drag or an in-flight set.
                 if (b !== null && root._pending === null && !setter.running)

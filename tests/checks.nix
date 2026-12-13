@@ -167,6 +167,9 @@ in
         has ${hyprDefault} 'local cmd  = "SUPER"'
         has ${hyprDefault} '"SUPER + SHIFT + TAB"'
         has ${hyprDefault} '"SUPER + RETURN"'
+        # The brightness keys and the shell's display sliders share one curve.
+        has ${hyprDefault} 'brightnessctl -e4 '
+        grep -qF 'displayExponent: 4' ${../shell/qml/Tokens.qml} || { echo "Tokens.displayExponent differs from the keys' -e4"; exit 1; }
         # Super+Up is Cmd+Up in `super` mode; only Toshy's Ctrl+Up uses it.
         hasnt ${hyprDefault} '"SUPER + UP"'
         has ${hyprMacbook} '"SUPER + UP"'

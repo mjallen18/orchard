@@ -45,6 +45,10 @@ QtObject {
     // Keep in step with the "macos" curve in hypr/base.lua.
     readonly property var easing: [0.25, 0.1, 0.25, 1]
 
+    // Display brightness is perceptual: brightnessctl's -e curve, as the
+    // brightness keys in hypr/base.lua use (-e4), so sliders and keys agree.
+    readonly property int displayExponent: 4
+
     // Spacing.
     // Bar item spacing and highlight capsule measured against the macOS 27
     // menu bar (Apple Mac User Guide, Control Center page).

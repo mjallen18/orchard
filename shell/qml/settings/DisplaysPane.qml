@@ -51,6 +51,7 @@ Column {
     Brightness {
         id: display
         minPercent: 1
+        exponent: Tokens.displayExponent
         active: root.active
     }
     Brightness {

@@ -62,6 +62,7 @@ Item {
     onWantSensorChanged: syncSensor()
     Component.onCompleted: syncSensor()
 
+    // Linear (no exponent): the curve here works on raw sysfs levels.
     Brightness {
         id: display
         minPercent: 1

@@ -173,6 +173,7 @@ PanelWindow {
         id: display
         // No name: the first backlight-class device, so any laptop panel.
         minPercent: 1
+        exponent: Tokens.displayExponent
         active: root.open
     }
     Brightness {

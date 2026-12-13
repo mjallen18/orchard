@@ -65,6 +65,7 @@ PanelWindow {
     Brightness {
         id: display
         minPercent: 1
+        exponent: Tokens.displayExponent
         active: root.shown && root.kind === "display"
     }
     Brightness {

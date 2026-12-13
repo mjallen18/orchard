@@ -11,7 +11,9 @@ function brightnessSelector(device) {
 // `brightnessctl -m -d <dev> info` prints one CSV line:
 //   apple-panel-bl,backlight,250,49%,500   (name,class,current,percent,max)
 // -> {value: 0..1, max} or null when the device is missing / output unusable.
-function parseBrightness(text) {
+// `value` is on brightnessctl's -e<exponent> curve (current/max)^(1/exponent),
+// so a slider and `brightnessctl -e<exponent> set N%` agree; default linear.
+function parseBrightness(text, exponent) {
     if (!text)
         return null;
     var f = String(text).split("\n")[0].trim().split(",");
@@ -21,7 +23,8 @@ function parseBrightness(text) {
     var max = Number(f[4]);
     if (!(isFinite(cur) && isFinite(max)) || max <= 0 || f[2].trim() === "")
         return null;
-    return {value: Math.max(0, Math.min(1, cur / max)), max: max};
+    var e = exponent > 0 ? exponent : 1;
+    return {value: Math.pow(Math.max(0, Math.min(1, cur / max)), 1 / e), max: max};
 }
 
 // 0..1 -> integer percent for `brightnessctl set N%`, never below minPercent
