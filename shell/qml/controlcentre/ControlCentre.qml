@@ -4,11 +4,9 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Networking
-import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import "../services"
 import ".."
-import "../bar"
 import "../lib/icons.js" as Icons
 import "../lib/ccmodel.js" as Model
 import "../lib/menu.js" as Menu
@@ -61,26 +59,9 @@ PanelWindow {
     // The Wi-Fi list is on screen: shell.qml has the service scan for it.
     readonly property bool wifiListShown: wifiPicker.visible
 
-    // Bluetooth state, derived from the default adapter.
-    readonly property var adapter: Bluetooth.defaultAdapter
-    property var btConnected: []
-
-    function refreshBluetooth() {
-        var names = [];
-        if (root.adapter) {
-            // qmllint disable missing-property
-            var devs = root.adapter.devices.values;
-            // qmllint enable missing-property
-            for (var i = 0; i < devs.length; i++) {
-                if (devs[i].connected)
-                    names.push(devs[i].name);
-            }
-        }
-        btConnected = names;
-    }
-
-    onAdapterChanged: refreshBluetooth()
-    Component.onCompleted: refreshBluetooth()
+    // services/BluetoothDevices (shell.qml).
+    property var bt: null
+    readonly property var adapter: root.bt ? root.bt.adapter : null
 
     readonly property var wifiState: Model.wifiTile(root.wifi && root.wifi.present ? {
         enabled: Networking.wifiEnabled,
@@ -88,26 +69,10 @@ PanelWindow {
         connectedName: root.wifi.connected ? root.wifi.connectedName : null
     } : null)
     readonly property var btState: Model.bluetoothTile({
-        present: root.adapter !== null,
-        enabled: root.adapter ? root.adapter.enabled : false,
-        connected: root.btConnected
+        present: root.bt !== null && root.bt.present,
+        enabled: root.bt !== null && root.bt.on,
+        connected: root.bt ? root.bt.connectedNames : []
     })
-
-    Connections {
-        target: root.adapter ? root.adapter.devices : null
-        function onValuesChanged() { root.refreshBluetooth(); }
-    }
-    Instantiator {
-        model: root.adapter ? root.adapter.devices : null
-        delegate: QtObject {
-            id: btWatcher
-            required property var modelData
-            readonly property bool c: modelData.connected
-            readonly property string n: modelData.name
-            onCChanged: root.refreshBluetooth()
-            onNChanged: root.refreshBluetooth()
-        }
-    }
 
     onOpenChanged: if (!open) {
         closedAt = Date.now();
@@ -231,7 +196,7 @@ PanelWindow {
                         Tile {
                             title: "Bluetooth"
                             subtitle: root.btState.subtitle
-                            iconName: Icons.bluetoothIcon(root.adapter !== null, root.btState.on, root.btConnected.length > 0)
+                            iconName: Icons.bluetoothIcon(root.adapter !== null, root.btState.on, root.bt !== null && root.bt.connectedNames.length > 0)
                             on: root.btState.on
                             tileEnabled: root.btState.enabled
                             expanded: root.picker === "bluetooth"
@@ -336,7 +301,7 @@ PanelWindow {
                         BluetoothPicker {
                             visible: root.shownPicker === "bluetooth"
                             height: visible ? implicitHeight : 0
-                            adapter: root.adapter
+                            bt: root.bt
                             onSettingsRequested: {
                                 Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "bluetooth"]);
                                 root.open = false;

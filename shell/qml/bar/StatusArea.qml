@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Networking
-import Quickshell.Bluetooth
 import ".."
 import "../lib/icons.js" as Icons
 import "../lib/menu.js" as M
@@ -62,38 +61,11 @@ Item {
         battery ? (battery.state === UPowerDeviceState.Charging
                    || battery.state === UPowerDeviceState.FullyCharged) : false)
 
-    // Bluetooth: the default adapter and whether anything is connected.
-    readonly property var adapter: Bluetooth.defaultAdapter
-    property bool btAnyConnected: false
-    function refreshBluetooth() {
-        var any = false;
-        if (root.adapter) {
-            // qmllint disable missing-property
-            var devs = root.adapter.devices.values;
-            // qmllint enable missing-property
-            for (var i = 0; i < devs.length; i++)
-                any = any || devs[i].connected;
-        }
-        btAnyConnected = any;
-    }
-    onAdapterChanged: refreshBluetooth()
-    Connections {
-        target: root.adapter ? root.adapter.devices : null
-        function onValuesChanged() { root.refreshBluetooth(); }
-    }
-    Instantiator {
-        model: root.adapter ? root.adapter.devices : null
-        delegate: QtObject {
-            required property var modelData
-            readonly property bool c: modelData.connected
-            onCChanged: root.refreshBluetooth()
-        }
-    }
+    // services/BluetoothDevices (shell.qml).
+    property var bt: null
 
     // services/Wifi (shell.qml).
     property var wifi: null
-
-    Component.onCompleted: refreshBluetooth()
 
     implicitWidth: row.implicitWidth
     implicitHeight: Tokens.barHeight
@@ -161,8 +133,9 @@ Item {
         }
 
         Glyph {
-            visible: root.adapter !== null
-            name: Icons.bluetoothIcon(true, root.adapter ? root.adapter.enabled : false, root.btAnyConnected)
+            visible: root.bt !== null && root.bt.present
+            name: Icons.bluetoothIcon(true, root.bt !== null && root.bt.on,
+                root.bt !== null && root.bt.connectedNames.length > 0)
             color: root.fg
             MouseArea {
                 anchors.fill: parent

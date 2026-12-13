@@ -78,6 +78,12 @@ ShellRoot {
         scanning: Object.keys(root.wifiListShown).length > 0 || settingsWindow.wifiShown
     }
 
+    // The Bluetooth adapter for the bar, the Control Centre and the pane.
+    BluetoothDevices {
+        id: btService
+        discovering: settingsWindow.bluetoothShown
+    }
+
     AutoBrightness {
         id: autoBrightnessService
         desktopState: desktopStateService
@@ -228,6 +234,7 @@ ShellRoot {
         autoBrightness: autoBrightnessService
         vpn: vpnService
         wifi: wifiService
+        bt: btService
         btAgent: btAgentService
     }
 
@@ -308,6 +315,7 @@ ShellRoot {
                 focusOn: focusService.on
                 vpn: vpnService
                 wifi: wifiService
+                bt: btService
                 textDark: wallpaper.barTextDark
                 notificationCentreOpen: nc.open
                 onPickerRequested: name => {
@@ -344,6 +352,7 @@ ShellRoot {
                 focus: focusService
                 vpn: vpnService
                 wifi: wifiService
+                bt: btService
                 onOpenChanged: root.setCcOpen(scope.modelData.name, cc.open)
                 onWifiListShownChanged: root.wifiListShown = root.withScreen(root.wifiListShown, scope.modelData.name, cc.wifiListShown)
                 Component.onDestruction: {

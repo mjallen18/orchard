@@ -1,7 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
-import Quickshell.Bluetooth
 import ".."
 import "../lib/ccmodel.js" as Model
 
@@ -10,22 +8,15 @@ import "../lib/ccmodel.js" as Model
 Column {
     id: root
 
-    property var adapter: null
+    // services/BluetoothDevices (shell.qml).
+    property var bt: null
+    readonly property var adapter: root.bt ? root.bt.adapter : null
     property var rows: []
     // address -> click time of a connect not yet resolved, and addresses
     // whose last connect failed (shown until the next click or close).
     property var pending: ({})
     property var failed: ({})
     signal settingsRequested
-
-    function stateName(dev) {
-        switch (dev.state) {
-        case BluetoothDeviceState.Connecting: return "connecting";
-        case BluetoothDeviceState.Disconnecting: return "disconnecting";
-        case BluetoothDeviceState.Connected: return "connected";
-        default: return "disconnected";
-        }
-    }
 
     function click(r) {
         var f = Object.assign({}, root.failed);
@@ -45,13 +36,11 @@ Column {
     // Settles pending connects: connected, or failed (BlueZ gave up, e.g. the
     // device is off or out of range).
     function settle() {
-        // qmllint disable missing-property
-        var devs = root.adapter ? root.adapter.devices.values : [];
-        // qmllint enable missing-property
+        var devs = root.bt ? root.bt.devices : [];
         var p = Object.assign({}, root.pending), f = Object.assign({}, root.failed), now = Date.now();
         Object.keys(p).forEach(function (addr) {
             var d = devs.find(function (x) { return x.address === addr; });
-            var out = d ? Model.resolvePending(d.connected, root.stateName(d), now - p[addr], 1500, 40000) : "failed";
+            var out = d ? Model.resolvePending(d.connected, d.state, now - p[addr], 1500, 40000) : "failed";
             if (out === "wait")
                 return;
             delete p[addr];
@@ -67,17 +56,14 @@ Column {
 
     function refresh() {
         var out = [];
-        if (root.adapter) {
-            // qmllint disable missing-property
-            var devs = root.adapter.devices.values;
-            // qmllint enable missing-property
-            for (var i = 0; i < devs.length; i++) {
-                if (devs[i].paired) {
-                    var st = Model.rowStatus(root.stateName(devs[i]), root.pending[devs[i].address] !== undefined,
-                        root.failed[devs[i].address] === true);
-                    out.push({name: devs[i].name, address: devs[i].address, connected: devs[i].connected,
-                              status: st.status, subtitle: st.subtitle, dev: devs[i]});
-                }
+        var devs = root.bt ? root.bt.devices : [];
+        for (var i = 0; i < devs.length; i++) {
+            var d = devs[i];
+            if (d.paired) {
+                var st = Model.rowStatus(d.state, root.pending[d.address] !== undefined,
+                    root.failed[d.address] === true);
+                out.push({name: d.name, address: d.address, connected: d.connected,
+                          status: st.status, subtitle: st.subtitle, dev: d.dev});
             }
         }
         out.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
@@ -86,7 +72,7 @@ Column {
     }
 
     Component.onCompleted: refresh()
-    onAdapterChanged: refresh()
+    onBtChanged: refresh()
     onVisibleChanged: if (!visible) {
         failed = {};
         refresh();
@@ -99,28 +85,13 @@ Column {
         onTriggered: root.settle()
     }
 
+    // Any device change may settle a pending connect; settle() refreshes.
     Connections {
-        target: root.adapter ? root.adapter.devices : null
-        function onValuesChanged() { root.refresh(); }
+        target: root.bt
+        function onDevicesChanged() { root.settle(); }
     }
 
-    Instantiator {
-        model: root.adapter ? root.adapter.devices : null
-        delegate: QtObject {
-            id: watcher
-            required property var modelData
-            readonly property bool c: modelData.connected
-            readonly property bool p: modelData.paired
-            readonly property string n: modelData.name
-            readonly property int s: modelData.state
-            onSChanged: root.settle()
-            onCChanged: root.settle()
-            onPChanged: root.refresh()
-            onNChanged: root.refresh()
-        }
-    }
-
-    readonly property bool on: root.adapter !== null && root.adapter.enabled
+    readonly property bool on: root.bt !== null && root.bt.on
 
     PickerHeader {
         title: "Bluetooth"

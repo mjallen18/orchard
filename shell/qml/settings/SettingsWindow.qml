@@ -19,11 +19,14 @@ FloatingWindow {
     property var autoBrightness: null
     property var vpn: null
     property var wifi: null
+    property var bt: null
     property var btAgent: null
     // The VPN pane is on screen: the VPN service polls for it.
     readonly property bool vpnShown: root.visible && root.pane === "vpn"
     // The Wi-Fi pane is on screen: the Wi-Fi service lists and scans for it.
     readonly property bool wifiShown: root.visible && root.pane === "wifi"
+    // The Bluetooth pane is on screen: the adapter scans and is discoverable.
+    readonly property bool bluetoothShown: root.visible && root.pane === "bluetooth"
 
     function show(name) {
         root.pane = St.pane(name, root.pane);
@@ -218,6 +221,7 @@ FloatingWindow {
             id: bluetoothPane
             BluetoothPane {
                 active: true
+                bt: root.bt
                 sheetHost: sheets
                 agent: root.btAgent
             }

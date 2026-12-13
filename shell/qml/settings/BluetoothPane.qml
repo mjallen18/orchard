@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 import "../bar"
 import "../controlcentre"
 import ".."
@@ -20,54 +19,18 @@ Column {
     property var sheetHost: null
     // services/BluetoothAgent (shell.qml passes it in through SettingsWindow).
     property var agent: null
-    // qmllint disable missing-property
-    readonly property var adapter: Bluetooth.defaultAdapter
-    // qmllint enable missing-property
-    readonly property bool on: root.adapter !== null && root.adapter.enabled
-    property var devices: []
+    // services/BluetoothDevices (shell.qml), discovering while this pane
+    // is shown.
+    property var bt: null
+    readonly property var adapter: root.bt ? root.bt.adapter : null
+    readonly property bool on: root.bt !== null && root.bt.on
+    readonly property var devices: root.bt ? root.bt.devices : []
     // Addresses being paired from here: once paired, trust and connect.
     property var pairingFrom: ({})
     property string menuFor: ""
     readonly property var sections: St.btSections(root.devices)
 
     spacing: Tokens.setSectionGap
-
-    function stateName(d) {
-        switch (d.state) {
-        case BluetoothDeviceState.Connecting:
-            return "connecting";
-        case BluetoothDeviceState.Disconnecting:
-            return "disconnecting";
-        case BluetoothDeviceState.Connected:
-            return "connected";
-        default:
-            return "disconnected";
-        }
-    }
-
-    function refresh() {
-        var out = [];
-        if (root.adapter) {
-            // qmllint disable missing-property
-            var ds = root.adapter.devices.values;
-            // qmllint enable missing-property
-            for (var i = 0; i < ds.length; i++) {
-                var d = ds[i];
-                out.push({
-                    name: d.name || d.deviceName || "",
-                    address: d.address,
-                    paired: d.paired,
-                    connected: d.connected,
-                    pairing: d.pairing,
-                    state: root.stateName(d),
-                    battery: d.batteryAvailable ? d.battery : -1,
-                    icon: d.icon,
-                    dev: d
-                });
-            }
-        }
-        root.devices = out;
-    }
 
     function pair(r) {
         var p = Object.assign({}, root.pairingFrom);
@@ -86,52 +49,12 @@ Column {
         dev.connect();
     }
 
-    onAdapterChanged: refresh()
-    Component.onCompleted: refresh()
     onActiveChanged: if (!active)
         root.menuFor = ""
 
-    Binding {
-        target: root.adapter
-        property: "discovering"
-        value: root.active && root.on
-        when: root.adapter !== null
-    }
-    Binding {
-        target: root.adapter
-        property: "discoverable"
-        value: root.active && root.on
-        when: root.adapter !== null
-    }
-
     Connections {
-        target: root.adapter ? root.adapter.devices : null
-        function onValuesChanged() {
-            root.refresh();
-        }
-    }
-
-    Instantiator {
-        model: root.adapter ? root.adapter.devices : null
-        delegate: QtObject {
-            required property var modelData
-            readonly property bool p: modelData.paired
-            readonly property bool c: modelData.connected
-            readonly property bool pr: modelData.pairing
-            readonly property int st: modelData.state
-            readonly property string n: modelData.name
-            readonly property real b: modelData.battery
-            onPChanged: {
-                if (p)
-                    root.afterPair(modelData);
-                root.refresh();
-            }
-            onCChanged: root.refresh()
-            onPrChanged: root.refresh()
-            onStChanged: root.refresh()
-            onNChanged: root.refresh()
-            onBChanged: root.refresh()
-        }
+        target: root.bt
+        function onPaired(dev) { root.afterPair(dev); }
     }
 
     component DeviceIcon: Item {

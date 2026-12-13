@@ -18,6 +18,8 @@ PanelWindow {
     property var vpn: null
     // The shared Wi-Fi service (services/Wifi.qml), for the status icon.
     property var wifi: null
+    // The shared Bluetooth service (services/BluetoothDevices.qml).
+    property var bt: null
     // Set from the wallpaper's brightness under the bar.
     property bool textDark: false
     readonly property color fg: textDark ? Tokens.barTextDarkColor : Tokens.textPrimary
@@ -128,6 +130,7 @@ PanelWindow {
             focusOn: bar.focusOn
             vpn: bar.vpn
             wifi: bar.wifi
+            bt: bar.bt
             fg: bar.fg
             hover: bar.hover
             onPickerRequested: name => bar.pickerRequested(name)
