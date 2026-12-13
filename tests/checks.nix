@@ -311,9 +311,6 @@ in
       touch $out
     '';
 
-  # The Toshy splice inserts the block once, replaces a block written under
-  # the pre-rename markers (an existing config must not end up with two),
-  # and is idempotent.
   # The Hyprland patch the NixOS module applies still applies to nixpkgs'
   # Hyprland source (a dry run: Hyprland itself is not built).
   hyprland-patch-applies =
@@ -323,6 +320,9 @@ in
         touch $out
       '';
 
+  # The Toshy splice inserts the block once, replaces a block written under
+  # the pre-rename markers (an existing config must not end up with two),
+  # and is idempotent.
   toshy-splice = pkgs.runCommand "toshy-splice" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     splice=${../shell/toshy/splice.py}
     printf '%s\n' '# chords v1' > snippet.py
@@ -355,8 +355,6 @@ in
     touch $out
   '';
 
-  # Status icons are resolved from an icon theme at build time. Parity
-  # hashes pin that Adwaita 51 gives the same files the shell used to vendor.
   # The pairing agent builds (flake8) and its pure helpers pass.
   bt-agent =
     let
@@ -367,6 +365,8 @@ in
       touch $out
     '';
 
+  # Status icons are resolved from an icon theme at build time. Parity
+  # hashes pin that Adwaita 51 gives the same files the shell used to vendor.
   icons-adwaita =
     let
       icons = import ../lib/icons.nix { inherit (pkgs) lib; };
@@ -378,7 +378,7 @@ in
       };
     in
     pkgs.runCommand "icons-adwaita" { } ''
-      for s in ${lib.concatStringsSep " " (lib.attrNames icons.slots)} apple-logo control-centre lock screenshot; do
+      for s in ${lib.concatStringsSep " " (lib.attrNames icons.slots)} apple-logo control-centre lock screenshot gear dock; do
         [ -s ${resolved}/$s.svg ] || { echo "missing icon: $s"; exit 1; }
       done
       check() { echo "$2  ${resolved}/$1.svg" | sha256sum -c -; }
