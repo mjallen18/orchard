@@ -355,8 +355,11 @@ hl.bind("XF86AudioLowerVolume",  osd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
 hl.bind("XF86AudioMute",         osd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "volume"),      { locked = true })
 hl.bind("XF86MonBrightnessUp",   osd("brightnessctl -e4 -n2 set 5%+", "display"),                  { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", osd("brightnessctl -e4 -n2 set 5%-", "display"),                  { locked = true, repeating = true })
-hl.bind("XF86KbdBrightnessUp",   osd("brightnessctl -d kbd_backlight set 10%+", "keyboard"),       { locked = true, repeating = true })
-hl.bind("XF86KbdBrightnessDown", osd("brightnessctl -d kbd_backlight set 10%-", "keyboard"),       { locked = true, repeating = true })
+-- The keyboard backlight is `kbd_backlight` on Apple laptops but carries a
+-- vendor prefix elsewhere (tpacpi::, asus::); keep the glob in step with
+-- Tokens.keyboardBacklight.
+hl.bind("XF86KbdBrightnessUp",   osd("brightnessctl -d '*kbd_backlight*' set 10%+", "keyboard"),   { locked = true, repeating = true })
+hl.bind("XF86KbdBrightnessDown", osd("brightnessctl -d '*kbd_backlight*' set 10%-", "keyboard"),   { locked = true, repeating = true })
 
 -- Mission Control: the F3 key on Apple keyboards (XF86LaunchA), and Ctrl+Up
 -- (binds-toshy.lua adds the chord physical Ctrl becomes under Toshy).

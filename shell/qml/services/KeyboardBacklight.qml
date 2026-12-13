@@ -83,12 +83,12 @@ Item {
 
     Brightness {
         id: kbd
-        device: "kbd_backlight"
+        device: Tokens.keyboardBacklight
     }
 
     FileView {
         id: maxFile
-        path: "/sys/class/leds/kbd_backlight/max_brightness"
+        path: kbd.name !== "" ? "/sys/class/leds/" + kbd.name + "/max_brightness" : ""
         blockLoading: true
         printErrors: false
         onLoaded: {
@@ -98,7 +98,7 @@ Item {
     }
     FileView {
         id: actual
-        path: "/sys/class/leds/kbd_backlight/brightness"
+        path: kbd.name !== "" ? "/sys/class/leds/" + kbd.name + "/brightness" : ""
         // Read synchronously on reload(); sysfs files don't notify.
         blockLoading: true
         printErrors: false

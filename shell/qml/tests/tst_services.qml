@@ -10,6 +10,12 @@ TestCase {
         verify(b !== null);
         compare(b.value, 0.5);
         compare(b.max, 500);
+        compare(b.name, "apple-panel-bl");
+    }
+
+    // The name brightnessctl resolved a glob to (KeyboardBacklight's sysfs paths).
+    function test_brightnessName() {
+        compare(S.parseBrightness("tpacpi::kbd_backlight,leds,1,50%,2").name, "tpacpi::kbd_backlight");
     }
 
     function test_brightnessFull() {

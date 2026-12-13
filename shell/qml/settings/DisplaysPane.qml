@@ -56,7 +56,7 @@ Column {
     }
     Brightness {
         id: keyboard
-        device: "kbd_backlight"
+        device: Tokens.keyboardBacklight
         active: root.active
     }
 

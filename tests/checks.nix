@@ -170,6 +170,10 @@ in
         # The brightness keys and the shell's display sliders share one curve.
         has ${hyprDefault} 'brightnessctl -e4 '
         grep -qF 'displayExponent: 4' ${../shell/qml/Tokens.qml} || { echo "Tokens.displayExponent differs from the keys' -e4"; exit 1; }
+        # Any vendor's keyboard backlight, the same glob as the shell's.
+        has ${hyprDefault} "brightnessctl -d '*kbd_backlight*' set"
+        grep -qF 'keyboardBacklight: "*kbd_backlight*"' ${../shell/qml/Tokens.qml} || { echo "Tokens.keyboardBacklight differs from the keys' glob"; exit 1; }
+        ! grep -rqF '"kbd_backlight"' ${../shell/qml} --exclude-dir=tests || { echo "a hard-coded kbd_backlight device is left in the shell"; exit 1; }
         # Super+Up is Cmd+Up in `super` mode; only Toshy's Ctrl+Up uses it.
         hasnt ${hyprDefault} '"SUPER + UP"'
         has ${hyprMacbook} '"SUPER + UP"'

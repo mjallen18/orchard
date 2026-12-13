@@ -70,7 +70,7 @@ PanelWindow {
     }
     Brightness {
         id: keyboard
-        device: "kbd_backlight"
+        device: Tokens.keyboardBacklight
         active: root.shown && root.kind === "keyboard"
     }
 

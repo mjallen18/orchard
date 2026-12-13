@@ -8,7 +8,7 @@ import "../lib/services.js" as S
 Item {
     id: root
 
-    // brightnessctl device name; "" = the first backlight-class device.
+    // brightnessctl device name or glob; "" = the first backlight-class device.
     property string device: ""
     // Lowest percent a set will use (display: never fully dark).
     property int minPercent: 0
@@ -20,7 +20,10 @@ Item {
     // False until the device answered: the card hides itself on missing device.
     readonly property bool available: root._available
     readonly property real value: root._value
+    // The device brightnessctl picked (resolves a glob); "" until it answered.
+    readonly property string name: root._name
     property bool _available: false
+    property string _name: ""
     property real _value: 0
     property var _pending: null
 
@@ -82,6 +85,7 @@ Item {
             onStreamFinished: {
                 var b = S.parseBrightness(text, root.exponent);
                 root._available = b !== null;
+                root._name = b !== null ? b.name : "";
                 // Don't fight a drag or an in-flight set.
                 if (b !== null && root._pending === null && !setter.running)
                     root._value = b.value;

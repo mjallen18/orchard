@@ -48,6 +48,10 @@ QtObject {
     // Display brightness is perceptual: brightnessctl's -e curve, as the
     // brightness keys in hypr/base.lua use (-e4), so sliders and keys agree.
     readonly property int displayExponent: 4
+    // brightnessctl device glob for the keyboard backlight: `kbd_backlight`
+    // on Apple laptops, with a vendor prefix elsewhere (tpacpi::, asus::).
+    // The keyboard backlight keys in hypr/base.lua use the same glob.
+    readonly property string keyboardBacklight: "*kbd_backlight*"
 
     // Spacing.
     // Bar item spacing and highlight capsule measured against the macOS 27

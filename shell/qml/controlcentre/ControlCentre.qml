@@ -168,7 +168,7 @@ PanelWindow {
     }
 
     // Brightness devices: the display uses the first backlight-class device
-    // (no name); the keyboard backlight is `kbd_backlight`.
+    // (no name); the keyboard backlight is Tokens.keyboardBacklight.
     Brightness {
         id: display
         // No name: the first backlight-class device, so any laptop panel.
@@ -178,7 +178,7 @@ PanelWindow {
     }
     Brightness {
         id: keyboard
-        device: "kbd_backlight"
+        device: Tokens.keyboardBacklight
         active: root.open
     }
 
