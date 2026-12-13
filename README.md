@@ -122,6 +122,7 @@ NixOS (`programs.orchard.*`):
 | `wallpaper` | `null` | Local image for the login screen and the default for the home-manager `wallpaper`; when set, nothing is fetched from Bing. Use a Nix path literal (copied to the store) or a world-readable file: the login screen runs as greetd's `greeter` user. |
 | `greeter.enable` | `true` | Run the Quickshell login screen under greetd. |
 | `localsearch.enable` | `true` | Spotlight/Nautilus file index (localsearch), started at login. |
+| `hyprlandMinimizePatch` | `true` | Patch Hyprland so an app's own minimise button parks the window like Cmd+M (stock Hyprland ignores the request). Hyprland is then built locally rather than fetched from the binary cache. The patch is tested only against Orchard's own nixpkgs pin: if a newer Hyprland in your nixpkgs fails to build with it, set this to `false`. Applies only to the default `programs.hyprland.package`. |
 | `quickshellPackage` | `pkgs.quickshell` | Quickshell package (>= 0.3). |
 | `statusIcons.package` | `pkgs.adwaita-icon-theme` | Icon theme the status icons are resolved from. |
 | `statusIcons.name` | `"Adwaita"` | Icon theme name inside the package. `Inherits=` is not followed; use `overrides` for slots only a parent theme has. |
