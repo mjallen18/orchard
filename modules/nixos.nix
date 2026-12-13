@@ -127,8 +127,8 @@ in
       default = true;
       description = ''
         Patch Hyprland so an app's own minimize request (e.g. a title-bar
-        minimize button) is reported as the `minimized` IPC event; stock
-        Hyprland drops it, and the shell parks the window on reporting.
+        minimize button) is reported as the `window.minimize` event; stock
+        Hyprland drops it, and the generated config parks the window on it.
         Hyprland is then built locally instead of coming from the binary
         cache. Applies to the default `programs.hyprland.package` only: a
         package set elsewhere is used as given.

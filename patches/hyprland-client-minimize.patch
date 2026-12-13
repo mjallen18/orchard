@@ -2,7 +2,7 @@ Report a client's own minimize request (xdg_toplevel.set_minimized, or an
 XWayland iconify) as the `minimized` IPC event and the `window.minimize`
 Lua event, as foreign-toplevel minimize requests already are. Stock
 Hyprland drops it in CWindow::onUpdateState, so a title-bar minimize button
-does nothing; Orchard's shell parks the window on the event.
+does nothing; Orchard's config (hypr/base.lua) parks the window on the event.
 Applied by modules/nixos.nix (programs.orchard.hyprlandMinimizePatch).
 
 --- a/src/desktop/view/window/Window.cpp
