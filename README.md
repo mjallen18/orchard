@@ -108,6 +108,10 @@ NixOS module warns if its user has not enabled the home-manager half.
 Settings are machine-wide: the login and lock screens and "Log Out …" show
 `programs.orchard.user` (multiple users are out of scope).
 
+The keyboard layout of the session and the login screen comes from NixOS's
+`services.xserver.xkb` (`layout`, `variant`, `options`), so a password typed at
+the greeter uses the same layout as the desktop.
+
 ## Options
 
 NixOS (`programs.orchard.*`):
