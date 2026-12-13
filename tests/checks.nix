@@ -233,9 +233,6 @@ in
             grep -qE "[[:space:]]$b\$" "$d/qmldir" || { echo "not in $d/qmldir: $b"; exit 1; }
           done
         done
-        # The lock command is pinned: see the comment above it in modules/home.nix.
-        grep -q '^ *lock_cmd = "quickshell -p ' ${../modules/home.nix} || { echo "lock_cmd is not the pinned plain quickshell -p form"; exit 1; }
-        if grep '^ *lock_cmd = ' ${../modules/home.nix} | grep -q -- '--no-duplicate'; then echo "lock_cmd must not use --no-duplicate"; exit 1; fi
         # Run the tests and lint on the source tree and on a generated one
         # (rendered Settings.qml, resolved icons, no tests/).
         for tree in $qml ${shellConfig}; do
@@ -265,6 +262,53 @@ in
         [ -s ${shellConfig}/icons/wifi-2.svg ] || { echo "generated tree lacks resolved icons"; exit 1; }
         touch $out
       '';
+
+  # The lock wrapper restarts a crashed lock screen, and only a crashed one:
+  # an unlock (exit 0) or a newer instance's SIGTERM ends it, and a lock
+  # that crashes every time is given up on.
+  lock-restart =
+    let
+      # Stands in for quickshell: each run is logged, and $behaviour lists
+      # how successive runs end.
+      fake = pkgs.writeShellScript "fake-quickshell" ''
+        echo "$*" >> "$TMPDIR/runs"
+        n=$(wc -l < "$TMPDIR/runs")
+        set -- $behaviour
+        shift $((n - 1)) 2>/dev/null || true
+        case ''${1:-segv} in
+          segv) kill -SEGV $$ ;;
+          abrt) kill -ABRT $$ ;;
+          term) kill -TERM $$ ;;
+          ok) exit 0 ;;
+        esac
+      '';
+      lock = shellLib.lockCmd {
+        inherit pkgs;
+        quickshell = fake;
+        lockQml = "/lock.qml";
+        maxRestarts = 2;
+      };
+    in
+    pkgs.runCommand "lock-restart" { } ''
+      runs() { wc -l < "$TMPDIR/runs"; }
+      try() { rm -f "$TMPDIR/runs"; export behaviour="$1"; rc=0; ${lock} 2>/dev/null || rc=$?; }
+
+      try "segv abrt ok"
+      [ "$(runs)" = 3 ] && [ "$rc" = 0 ] || { echo "crashes: $(runs) runs, rc $rc (want 3, 0)"; exit 1; }
+      # Exactly these: --no-duplicate would make a lock request while a
+      # windowless (failed) lock.qml runs a silent no-op (lib/lockCmd.nix).
+      grep -qx -- '-p /lock.qml' "$TMPDIR/runs" || { echo "wrong arguments: $(cat "$TMPDIR/runs")"; exit 1; }
+
+      try "ok"
+      [ "$(runs)" = 1 ] || { echo "unlock: restarted ($(runs) runs)"; exit 1; }
+
+      try "term"
+      [ "$(runs)" = 1 ] || { echo "SIGTERM (taken over): restarted ($(runs) runs)"; exit 1; }
+
+      try "segv segv segv segv"
+      [ "$(runs)" = 3 ] && [ "$rc" = 139 ] || { echo "crash loop: $(runs) runs, rc $rc (want 3, 139)"; exit 1; }
+      touch $out
+    '';
 
   # The Toshy splice inserts the block once, replaces a block written under
   # the pre-rename markers (an existing config must not end up with two),

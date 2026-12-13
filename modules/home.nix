@@ -217,8 +217,15 @@ in
                 # (misc.allow_session_lock_restore) lets it replace the held
                 # lock without telling the old client. lock.qml therefore kills
                 # every other lock.qml once it is secure, and quits itself if
-                # it is not secure within 15 s (request ignored).
-                lock_cmd = "quickshell -p ${config.xdg.configHome}/quickshell/lock.qml";
+                # it is not secure within 15 s (request ignored). The
+                # wrapper (lib/lockCmd.nix) starts it again if it crashes.
+                lock_cmd = "${
+                  shellLib.lockCmd {
+                    inherit pkgs;
+                    quickshell = "${sysCfg.quickshellPackage}/bin/quickshell";
+                    lockQml = "${config.xdg.configHome}/quickshell/lock.qml";
+                  }
+                }";
                 # 3 = hold sleep until the compositor reports the session
                 # locked (hypridle 0.1.8, src/core/Hypridle.cpp: "case 3: wait
                 # until locked", via hyprland-lock-notify-v1). The default 2

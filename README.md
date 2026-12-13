@@ -186,7 +186,9 @@ After 4½ minutes without input the display dims, at 5 minutes the screen
 locks, and a few seconds later the display turns off; any input brings it
 back on the lock screen. The screen also locks before the computer sleeps.
 Apps that hold an idle inhibitor (video playback, presentations) postpone
-all three. Change or disable each step with the `idle.*` options.
+all three. Change or disable each step with the `idle.*` options. If the
+lock screen crashes, it starts again and takes the lock back (up to five
+times in a row); the session stays locked meanwhile.
 
 ## Toshy
 
