@@ -274,6 +274,14 @@ in
 
         services.upower.enable = true;
 
+        # Services the shell talks to: Quickshell.Networking and nmcli
+        # (Wi-Fi, Network, VPN), Quickshell's PipeWire service and wpctl
+        # (Sound, volume keys), monitor-sensor (automatic brightness).
+        # Defaults, as GNOME and Plasma set theirs.
+        networking.networkmanager.enable = lib.mkDefault true;
+        services.pipewire.enable = lib.mkDefault true;
+        hardware.sensor.iio.enable = lib.mkDefault true;
+
         hardware.bluetooth.enable = true;
 
         environment.systemPackages = [

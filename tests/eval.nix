@@ -58,6 +58,18 @@ let
       enableShell
     ]).config;
 
+  # Every service the module turns on, turned off again without mkForce.
+  servicesOff =
+    (mkSystem [
+      self.nixosModules.default
+      enableShell
+      {
+        networking.networkmanager.enable = false;
+        services.pipewire.enable = false;
+        hardware.sensor.iio.enable = false;
+      }
+    ]).config;
+
   full =
     (mkSystem (
       [
@@ -201,6 +213,19 @@ in
     assert lib.assertMsg (
       nixosOnly.services.greetd.enable && nixosOnly.programs.hyprland.enable
     ) "greetd/hyprland not enabled";
+    # The services the shell talks to are on by default, and plain
+    # (non-mkForce) settings turn them off.
+    assert lib.assertMsg (
+      nixosOnly.networking.networkmanager.enable
+      && nixosOnly.services.pipewire.enable
+      && nixosOnly.services.pipewire.wireplumber.enable
+      && nixosOnly.hardware.sensor.iio.enable
+    ) "NetworkManager, PipeWire or iio-sensor-proxy is not enabled";
+    assert lib.assertMsg (
+      !servicesOff.networking.networkmanager.enable
+      && !servicesOff.services.pipewire.enable
+      && !servicesOff.hardware.sensor.iio.enable
+    ) "a plain `false` did not turn a default service off";
     pkgs.runCommand "eval-nixos-only" { } ''
       echo ${drvPathOf nixosOnly} > $out
     '';

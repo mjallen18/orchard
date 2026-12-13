@@ -39,6 +39,9 @@ them. By default Orchard shows Bing's picture of the day; set
 - nixpkgs-unstable (Hyprland >= 0.57 for the Lua config, Quickshell >= 0.3).
   The NixOS module asserts both versions.
 - home-manager, with its NixOS module (`home-manager.nixosModules.home-manager`).
+- NetworkManager, PipeWire and iio-sensor-proxy. The NixOS module enables
+  them with `mkDefault`; the Wi-Fi, Network, VPN and Sound panes and
+  automatic brightness need them.
 - The default cursor, apple-cursor, is unfree. Allow it, even with
   `appearance.enable = false`: the NixOS module installs it for the login
   screen.
