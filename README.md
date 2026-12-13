@@ -164,6 +164,7 @@ Toshy keymap rewrites each shortcut into a chord only the generated
 | App switcher, next | Super+Tab | Cmd+Tab |
 | App switcher, previous | Super+Shift+Tab, Super+Ctrl+Tab | Cmd+Shift+Tab |
 | Spotlight | Super+Space | Cmd+Space |
+| Mission Control | F3, Ctrl+Up, three-finger swipe up | F3, Ctrl+Up, three-finger swipe up |
 | Screenshot, full screen | Super+Shift+3 | Cmd+Shift+3 |
 | Screenshot, region | Super+Shift+4 | Cmd+Shift+4, Cmd+Shift+5 |
 | Terminal | Super+Return | Ctrl+Return in GUI windows (see below) |

@@ -22,6 +22,11 @@ hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(settings.terminal))
 hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
 hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
 
+-- Mission Control on Ctrl+Up: physical Ctrl reaches Hyprland as SUPER in
+-- GUI windows. Only here: in `super` mode Super+Up is Cmd+Up, which
+-- belongs to the app.
+hl.bind("SUPER + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
+
 -- Cmd+Shift+` steps the front app's windows backwards (the slice sends
 -- it as the Ctrl+Cmd+` chord).
 hl.bind(ccmd .. " + grave", cycle_app_windows(-1))

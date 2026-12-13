@@ -358,9 +358,7 @@ hl.bind("XF86MonBrightnessDown", osd("brightnessctl -e4 -n2 set 5%-", "display")
 hl.bind("XF86KbdBrightnessUp",   osd("brightnessctl -d kbd_backlight set 10%+", "keyboard"),       { locked = true, repeating = true })
 hl.bind("XF86KbdBrightnessDown", osd("brightnessctl -d kbd_backlight set 10%-", "keyboard"),       { locked = true, repeating = true })
 
--- Mission Control: the F3 key on Apple keyboards (XF86LaunchA), and Ctrl+Up.
--- Under Toshy physical Ctrl reaches Hyprland as SUPER in GUI windows, so
--- both chords are bound.
+-- Mission Control: the F3 key on Apple keyboards (XF86LaunchA), and Ctrl+Up
+-- (binds-toshy.lua adds the chord physical Ctrl becomes under Toshy).
 hl.bind("XF86LaunchA", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
 hl.bind("CTRL + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
-hl.bind("SUPER + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))

@@ -167,6 +167,9 @@ in
         has ${hyprDefault} 'local cmd  = "SUPER"'
         has ${hyprDefault} '"SUPER + SHIFT + TAB"'
         has ${hyprDefault} '"SUPER + RETURN"'
+        # Super+Up is Cmd+Up in `super` mode; only Toshy's Ctrl+Up uses it.
+        hasnt ${hyprDefault} '"SUPER + UP"'
+        has ${hyprMacbook} '"SUPER + UP"'
         has ${hyprMacbook} '"eDP-1"'
         has ${hyprMacbook} 'scale = 2'
         has ${hyprMacbook} 'SUPER + ALT + CTRL'
