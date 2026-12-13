@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import Quickshell.Networking
 import ".."
 import "../lib/icons.js" as Icons
@@ -11,7 +10,8 @@ import "../lib/ccmodel.js" as Model
 Column {
     id: root
 
-    property var device: null
+    // services/Wifi (shell.qml), listing while a Control Centre is open.
+    property var wifi: null
     property var rows: []
     property string expandedName: ""
     property string failedName: ""
@@ -21,36 +21,10 @@ Column {
 
     width: parent ? parent.width : 0
 
-    function refresh() {
-        var out = [];
-        if (root.device) {
-            // The linter cannot resolve ObjectModel.values on this model type.
-            // qmllint disable missing-property
-            var nets = root.device.networks.values;
-            // qmllint enable missing-property
-            for (var i = 0; i < nets.length; i++) {
-                var n = nets[i];
-                var st = Model.rowStatus(
-                    n.state === ConnectionState.Connecting ? "connecting"
-                        : n.state === ConnectionState.Disconnecting ? "disconnecting"
-                        : n.connected ? "connected" : "disconnected",
-                    false, false);
-                out.push({
-                    status: st.status,
-                    subtitle: st.subtitle,
-                    name: n.name,
-                    known: n.known,
-                    connected: n.connected,
-                    strength: n.signalStrength,
-                    secured: n.security !== WifiSecurityType.Open && n.security !== WifiSecurityType.Owe,
-                    net: n
-                });
-            }
-        }
-        var next = Model.sortNetworks(out);
-        // Replacing the model would destroy an open password field.
-        if (Model.rowsNeedRebuild(rows, next, expandedName))
-            rows = next;
+    // Take the service's rows unless an open password field must survive.
+    function sync() {
+        if (root.wifi && Model.rowsNeedRebuild(root.rows, root.wifi.rows, root.expandedName))
+            root.rows = root.wifi.rows;
     }
 
     function noteFailure(name) {
@@ -59,10 +33,10 @@ Column {
         clearSecrets();
     }
 
-    Component.onCompleted: refresh()
-    onDeviceChanged: refresh()
+    Component.onCompleted: sync()
+    onWifiChanged: sync()
     // Catch up on changes skipped while a password field was open.
-    onExpandedNameChanged: refresh()
+    onExpandedNameChanged: sync()
     onVisibleChanged: if (!visible) {
         showOther = false;
         expandedName = "";
@@ -70,46 +44,15 @@ Column {
         clearSecrets();
     }
 
-    // Only scan while the list is on screen.
-    Binding {
-        target: root.device
-        property: "scannerEnabled"
-        value: root.visible
-        when: root.device !== null
-    }
-
     Connections {
-        target: root.device ? root.device.networks : null
-        function onValuesChanged() { root.refresh(); }
-    }
-
-    Instantiator {
-        model: root.device ? root.device.networks : null
-        delegate: QtObject {
-            id: watcher
-            required property var modelData
-            readonly property bool c: modelData.connected
-            readonly property bool k: modelData.known
-            readonly property real s: modelData.signalStrength
-            readonly property string n: modelData.name
-            onCChanged: {
-                if (c) {
-                    root.failedName = "";
-                    root.expandedName = "";
-                    root.clearSecrets();
-                }
-                root.refresh();
-            }
-            onKChanged: root.refresh()
-            onSChanged: root.refresh()
-            onNChanged: root.refresh()
-            readonly property int st: modelData.state
-            onStChanged: root.refresh()
-            property Connections failures: Connections {
-                target: watcher.modelData
-                function onConnectionFailed(reason) { root.noteFailure(watcher.modelData.name); }
-            }
+        target: root.wifi
+        function onRowsChanged() { root.sync(); }
+        function onJoined(name) {
+            root.failedName = "";
+            root.expandedName = "";
+            root.clearSecrets();
         }
+        function onFailed(name) { root.noteFailure(name); }
     }
 
     readonly property var sections: Model.splitNetworks(rows)

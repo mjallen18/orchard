@@ -4,6 +4,7 @@ import Quickshell.Services.UPower
 import Quickshell.Networking
 import ".."
 import "../bar"
+import "../services"
 import "../lib/icons.js" as Icons
 
 // Battery percentage and Wi-Fi glyph for the lock and login screens, using the
@@ -25,54 +26,9 @@ Row {
                                                 || battery.state === UPowerDeviceState.FullyCharged) : false
     readonly property var batteryName: Icons.batteryIcon(batteryFraction < 0 ? null : batteryFraction, charging)
 
-    property var wifiDevice: null
-    property bool wifiConnected: false
-    property real wifiStrength: 0
-
-    function refreshWifi() {
-        var dev = null;
-        // The linter cannot resolve ObjectModel.values on this model type.
-        // qmllint disable missing-property
-        var devs = Networking.devices.values;
-        for (var i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi) {
-                dev = devs[i];
-                break;
-            }
-        }
-        wifiDevice = dev;
-        var strength = 0;
-        var connected = false;
-        if (dev) {
-            var nets = dev.networks.values;
-            // qmllint enable missing-property
-            for (var j = 0; j < nets.length; j++) {
-                if (nets[j].connected) {
-                    connected = true;
-                    strength = Math.max(strength, nets[j].signalStrength);
-                }
-            }
-        }
-        wifiConnected = connected;
-        wifiStrength = strength;
-    }
-
-    Component.onCompleted: refreshWifi()
-
-    Connections {
-        target: Networking.devices
-        function onValuesChanged() { root.refreshWifi(); }
-    }
-
-    Instantiator {
-        model: root.wifiDevice ? root.wifiDevice.networks : null
-        delegate: QtObject {
-            required property var modelData
-            readonly property bool c: modelData.connected
-            readonly property real s: modelData.signalStrength
-            onCChanged: root.refreshWifi()
-            onSChanged: root.refreshWifi()
-        }
+    // The lock screen is its own process, so it has its own Wi-Fi service.
+    Wifi {
+        id: wifi
     }
 
     Text {
@@ -95,8 +51,8 @@ Row {
 
     Glyph {
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.wifiDevice !== null
-        name: Icons.wifiIcon(Networking.wifiEnabled, root.wifiConnected, root.wifiStrength)
+        visible: wifi.present
+        name: Icons.wifiIcon(Networking.wifiEnabled, wifi.connected, wifi.strength)
         color: root.fg
     }
 }

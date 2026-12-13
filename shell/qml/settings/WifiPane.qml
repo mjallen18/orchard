@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import "../bar"
@@ -17,15 +16,9 @@ Column {
     id: root
 
     property bool active: false
-    // qmllint disable missing-property
-    readonly property var device: {
-        var ds = Networking.devices.values;
-        for (var i = 0; i < ds.length; i++)
-            if (ds[i].type === DeviceType.Wifi)
-                return ds[i];
-        return null;
-    }
-    // qmllint enable missing-property
+    // services/Wifi (shell.qml), listing while this pane is shown.
+    property var wifi: null
+    readonly property var device: root.wifi ? root.wifi.device : null
     property var rows: []
     property string joining: ""
     property string failedName: ""
@@ -35,28 +28,11 @@ Column {
 
     spacing: Tokens.setSectionGap
 
-    function refresh() {
-        var out = [];
-        if (root.device) {
-            // qmllint disable missing-property
-            var nets = root.device.networks.values;
-            // qmllint enable missing-property
-            for (var i = 0; i < nets.length; i++) {
-                var n = nets[i];
-                out.push({
-                    name: n.name,
-                    known: n.known,
-                    connected: n.connected,
-                    connecting: n.state === ConnectionState.Connecting,
-                    strength: n.signalStrength,
-                    secured: n.security !== WifiSecurityType.Open && n.security !== WifiSecurityType.Owe,
-                    net: n
-                });
-            }
-        }
-        var next = Model.sortNetworks(out);
-        if (Model.rowsNeedRebuild(root.rows, next, root.joining))
-            root.rows = next;
+    // Take the service's rows unless the network being joined (its
+    // password field) must survive.
+    function sync() {
+        if (root.wifi && Model.rowsNeedRebuild(root.rows, root.wifi.rows, root.joining))
+            root.rows = root.wifi.rows;
     }
 
     function connectRow(r) {
@@ -70,53 +46,24 @@ Column {
         }
     }
 
-    onDeviceChanged: refresh()
+    onWifiChanged: sync()
+    onJoiningChanged: sync()
     onActiveChanged: if (!active) {
         root.joining = "";
         root.menuFor = "";
         details.open = false;
         hidden.open = false;
     }
-    Component.onCompleted: refresh()
-
-    Binding {
-        target: root.device
-        property: "scannerEnabled"
-        value: root.active
-        when: root.device !== null
-    }
+    Component.onCompleted: sync()
 
     Connections {
-        target: root.device ? root.device.networks : null
-        function onValuesChanged() {
-            root.refresh();
+        target: root.wifi
+        function onRowsChanged() { root.sync(); }
+        function onJoined(name) {
+            if (root.joining === name)
+                root.joining = "";
         }
-    }
-
-    Instantiator {
-        model: root.device ? root.device.networks : null
-        delegate: QtObject {
-            id: watcher
-            required property var modelData
-            readonly property bool c: modelData.connected
-            readonly property bool k: modelData.known
-            readonly property real s: modelData.signalStrength
-            readonly property int st: modelData.state
-            onCChanged: {
-                if (c && root.joining === modelData.name)
-                    root.joining = "";
-                root.refresh();
-            }
-            onKChanged: root.refresh()
-            onSChanged: root.refresh()
-            onStChanged: root.refresh()
-            property Connections failures: Connections {
-                target: watcher.modelData
-                function onConnectionFailed(reason) {
-                    root.failedName = watcher.modelData.name;
-                }
-            }
-        }
+        function onFailed(name) { root.failedName = name; }
     }
 
     component SignalGlyphs: Row {

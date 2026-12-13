@@ -56,38 +56,10 @@ PanelWindow {
         picker = name;
     }
 
-    // Wi-Fi state, derived from the first Wi-Fi device.
-    property var wifiDevice: null
-    property string wifiConnectedName: ""
-    property real wifiStrength: 0
-
-    function refreshWifi() {
-        var dev = null;
-        // The linter cannot resolve ObjectModel.values on this model type.
-        // qmllint disable missing-property
-        var devs = Networking.devices.values;
-        for (var i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi) {
-                dev = devs[i];
-                break;
-            }
-        }
-        var name = "";
-        var strength = 0;
-        if (dev) {
-            var nets = dev.networks.values;
-            // qmllint enable missing-property
-            for (var j = 0; j < nets.length; j++) {
-                if (nets[j].connected) {
-                    name = nets[j].name;
-                    strength = Math.max(strength, nets[j].signalStrength);
-                }
-            }
-        }
-        wifiDevice = dev;
-        wifiConnectedName = name;
-        wifiStrength = strength;
-    }
+    // services/Wifi (shell.qml).
+    property var wifi: null
+    // The Wi-Fi list is on screen: shell.qml has the service scan for it.
+    readonly property bool wifiListShown: wifiPicker.visible
 
     // Bluetooth state, derived from the default adapter.
     readonly property var adapter: Bluetooth.defaultAdapter
@@ -108,15 +80,12 @@ PanelWindow {
     }
 
     onAdapterChanged: refreshBluetooth()
-    Component.onCompleted: {
-        refreshWifi();
-        refreshBluetooth();
-    }
+    Component.onCompleted: refreshBluetooth()
 
-    readonly property var wifiState: Model.wifiTile(root.wifiDevice ? {
+    readonly property var wifiState: Model.wifiTile(root.wifi && root.wifi.present ? {
         enabled: Networking.wifiEnabled,
         hardwareEnabled: Networking.wifiHardwareEnabled,
-        connectedName: root.wifiConnectedName !== "" ? root.wifiConnectedName : null
+        connectedName: root.wifi.connected ? root.wifi.connectedName : null
     } : null)
     readonly property var btState: Model.bluetoothTile({
         present: root.adapter !== null,
@@ -124,21 +93,6 @@ PanelWindow {
         connected: root.btConnected
     })
 
-    Connections {
-        target: Networking.devices
-        function onValuesChanged() { root.refreshWifi(); }
-    }
-    Instantiator {
-        model: root.wifiDevice ? root.wifiDevice.networks : null
-        delegate: QtObject {
-            id: wifiWatcher
-            required property var modelData
-            readonly property bool c: modelData.connected
-            readonly property real s: modelData.signalStrength
-            onCChanged: root.refreshWifi()
-            onSChanged: root.refreshWifi()
-        }
-    }
     Connections {
         target: root.adapter ? root.adapter.devices : null
         function onValuesChanged() { root.refreshBluetooth(); }
@@ -267,7 +221,7 @@ PanelWindow {
                         Tile {
                             title: "Wi-Fi"
                             subtitle: root.wifiState.subtitle
-                            iconName: Icons.wifiIcon(root.wifiState.on, root.wifiConnectedName !== "", root.wifiStrength)
+                            iconName: Icons.wifiIcon(root.wifiState.on, root.wifi !== null && root.wifi.connected, root.wifi ? root.wifi.strength : 0)
                             on: root.wifiState.on
                             tileEnabled: root.wifiState.enabled
                             expanded: root.picker === "wifi"
@@ -370,9 +324,10 @@ PanelWindow {
                         width: parent.width - Tokens.ccPadding
 
                         WifiPicker {
+                            id: wifiPicker
                             visible: root.shownPicker === "wifi"
                             height: visible ? implicitHeight : 0
-                            device: root.wifiDevice
+                            wifi: root.wifi
                             onSettingsRequested: {
                                 Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "wifi"]);
                                 root.open = false;

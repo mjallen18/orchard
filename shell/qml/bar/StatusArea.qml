@@ -90,61 +90,10 @@ Item {
         }
     }
 
-    // Wi-Fi: first Wi-Fi device; strength of its connected network.
-    property var wifiDevice: null
-    property bool wifiConnected: false
-    property real wifiStrength: 0
+    // services/Wifi (shell.qml).
+    property var wifi: null
 
-    function refreshWifi() {
-        var dev = null;
-        // The linter cannot resolve ObjectModel.values on this model type.
-        // qmllint disable missing-property
-        var devs = Networking.devices.values;
-        for (var i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi) {
-                dev = devs[i];
-                break;
-            }
-        }
-        wifiDevice = dev;
-        var strength = 0;
-        var connected = false;
-        if (dev) {
-            var nets = dev.networks.values;
-            // qmllint enable missing-property
-            for (var j = 0; j < nets.length; j++) {
-                if (nets[j].connected) {
-                    connected = true;
-                    strength = Math.max(strength, nets[j].signalStrength);
-                }
-            }
-        }
-        wifiConnected = connected;
-        wifiStrength = strength;
-    }
-
-    Component.onCompleted: {
-        refreshWifi();
-        refreshBluetooth();
-    }
-
-    Connections {
-        target: Networking.devices
-        function onValuesChanged() { root.refreshWifi(); }
-    }
-
-    // One watcher per network of the Wi-Fi device so state changes refresh.
-    Instantiator {
-        model: root.wifiDevice ? root.wifiDevice.networks : null
-        delegate: QtObject {
-            id: watcher
-            required property var modelData
-            readonly property bool c: modelData.connected
-            readonly property real s: modelData.signalStrength
-            onCChanged: root.refreshWifi()
-            onSChanged: root.refreshWifi()
-        }
-    }
+    Component.onCompleted: refreshBluetooth()
 
     implicitWidth: row.implicitWidth
     implicitHeight: Tokens.barHeight
@@ -250,8 +199,8 @@ Item {
         }
 
         Glyph {
-            visible: root.wifiDevice !== null
-            name: Icons.wifiIcon(Networking.wifiEnabled, root.wifiConnected, root.wifiStrength)
+            visible: root.wifi !== null && root.wifi.present
+            name: Icons.wifiIcon(Networking.wifiEnabled, root.wifi !== null && root.wifi.connected, root.wifi ? root.wifi.strength : 0)
             color: root.fg
             MouseArea {
                 anchors.fill: parent

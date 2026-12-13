@@ -31,13 +31,21 @@ ShellRoot {
     property var ccOpen: ({})
     readonly property bool anyCcOpen: Object.keys(root.ccOpen).length > 0
 
-    function setCcOpen(name, open) {
-        var m = Object.assign({}, root.ccOpen);
-        if (open)
-            m[name] = true;
+    // screen name -> true while that screen's Control Centre shows the
+    // Wi-Fi list.
+    property var wifiListShown: ({})
+
+    // A copy of map `m` with screen `name` set (on) or removed.
+    function withScreen(m, name, on) {
+        var c = Object.assign({}, m);
+        if (on)
+            c[name] = true;
         else
-            delete m[name];
-        root.ccOpen = m;
+            delete c[name];
+        return c;
+    }
+    function setCcOpen(name, open) {
+        root.ccOpen = root.withScreen(root.ccOpen, name, open);
     }
 
     Windows {
@@ -61,6 +69,13 @@ ShellRoot {
     Vpn {
         id: vpnService
         detailed: root.anyCcOpen || settingsWindow.vpnShown
+    }
+
+    // The Wi-Fi device for the bar, the Control Centre and the Wi-Fi pane.
+    Wifi {
+        id: wifiService
+        listing: root.anyCcOpen || settingsWindow.wifiShown
+        scanning: Object.keys(root.wifiListShown).length > 0 || settingsWindow.wifiShown
     }
 
     AutoBrightness {
@@ -212,6 +227,7 @@ ShellRoot {
         desktopState: desktopStateService
         autoBrightness: autoBrightnessService
         vpn: vpnService
+        wifi: wifiService
         btAgent: btAgentService
     }
 
@@ -291,6 +307,7 @@ ShellRoot {
                 controlCentreOpen: cc.open
                 focusOn: focusService.on
                 vpn: vpnService
+                wifi: wifiService
                 textDark: wallpaper.barTextDark
                 notificationCentreOpen: nc.open
                 onPickerRequested: name => {
@@ -326,8 +343,13 @@ ShellRoot {
                 screen: scope.modelData
                 focus: focusService
                 vpn: vpnService
+                wifi: wifiService
                 onOpenChanged: root.setCcOpen(scope.modelData.name, cc.open)
-                Component.onDestruction: root.setCcOpen(scope.modelData.name, false)
+                onWifiListShownChanged: root.wifiListShown = root.withScreen(root.wifiListShown, scope.modelData.name, cc.wifiListShown)
+                Component.onDestruction: {
+                    root.setCcOpen(scope.modelData.name, false);
+                    root.wifiListShown = root.withScreen(root.wifiListShown, scope.modelData.name, false);
+                }
             }
 
             Connections {
