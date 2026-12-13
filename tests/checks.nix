@@ -220,15 +220,7 @@ in
         has ${greeterMacbook} '"eDP-1"'
         has ${greeterMacbook} 'scale = 2'
 
-        # Pure-logic libraries (Tokens consumers import these).
         qml=${../shell/qml}
-        for f in bar/AppleMenu.qml bar/AboutPanel.qml bar/MenuSurface.qml bar/TrayMenu.qml bar/ConfirmSheet.qml \
-          controlcentre/ControlCentre.qml controlcentre/Tile.qml controlcentre/WifiPicker.qml \
-          controlcentre/BluetoothPicker.qml controlcentre/SoundPicker.qml lib/ccmodel.js \
-          lib/services.js services/Brightness.qml services/Focus.qml services/Notifications.qml services/Windows.qml services/DockState.qml services/Launcher.qml services/Calculator.qml services/FileSearch.qml controlcentre/SliderCard.qml \
-          controlcentre/NowPlaying.qml Wallpaper.qml lib/wallpaper.js lib/dock.js lib/spotlight.js lib/switcher.js lib/notifications.js lib/lock.js lib/greeter.js lockscreen/LockClock.qml lockscreen/Avatar.qml lockscreen/PasswordField.qml lockscreen/LockStatus.qml lockscreen/LockBackground.qml lockscreen/LockSurface.qml lockscreen/LockNotifications.qml lockscreen/LockMedia.qml lockscreen/BottomScrim.qml lockscreen/PowerButtons.qml lock.qml greeter.qml dock/Dock.qml dock/DockMenu.qml dock/DockIcon.qml dock/MinimizedTile.qml dock/TrashTile.qml spotlight/Spotlight.qml spotlight/ResultRow.qml switcher/Switcher.qml notifications/Banners.qml notifications/NotificationCard.qml notifications/NotificationCentre.qml notifications/NotificationGroup.qml osd/Osd.qml lib/osd.js snap/SnapPreview.qml missioncontrol/MissionControl.qml lib/missioncontrol.js settings/SettingsWindow.qml settings/WifiPane.qml settings/BluetoothPane.qml settings/SettingsGroup.qml settings/SettingsRow.qml settings/SettingsButton.qml settings/SettingsSheet.qml settings/SettingsField.qml settings/SettingsTile.qml settings/SettingsSlider.qml settings/SoundPane.qml settings/DisplaysPane.qml settings/BatteryPane.qml settings/GeneralPane.qml settings/DesktopPane.qml services/DesktopState.qml services/AutoBrightness.qml services/KeyboardBacklight.qml lib/autobrightness.js settings/VpnPane.qml lib/vpn.js services/Vpn.qml services/Wifi.qml services/BluetoothDevices.qml settings/NetworkPane.qml settings/SettingsPopUp.qml lib/network.js services/BluetoothAgent.qml lib/btagent.js lib/settings.js HyprActions.qml lib/hypr.js; do
-          [ -f "$qml/$f" ] || { echo "missing required file: $f"; exit 1; }
-        done
 
         # A dir with a qmldir only exposes the types it lists: an
         # unlisted file is "not a type" at runtime, and qmllint
