@@ -7,9 +7,9 @@ hl.bind(cmd .. " + H", function()
     if active then orchard.hide(active.class) end
 end)
 
--- Stopgap until the dock exists: Cmd+Option+H brings every minimised/hidden
--- window back to the active workspace (toshy: Cmd+Option+H, sent as the
--- Ctrl+Cmd+H chord; super: Super+Ctrl+H).
+-- Cmd+Option+H brings every minimised/hidden window, of all apps, back to
+-- the active workspace; the Dock does it per app (toshy: Cmd+Option+H, sent
+-- as the Ctrl+Cmd+H chord; super: Super+Ctrl+H).
 hl.bind(ccmd .. " + H", function()
     local ws = hl.get_active_workspace()
     if not ws or ws.special then return end
