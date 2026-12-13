@@ -57,23 +57,20 @@ Item {
             return;
         }
         var live = mine.some(w => w.workspace !== "special:minimized" && w.workspace !== "special:hidden");
-        var lua, ws, fw;
         if (live) {
-            lua = D.focusLua(D.nextWindow(all, key, root.windows.focusedAddress));
-        } else {
-            ws = workspaceId;
-            if (ws === undefined || ws === null) {
-                // qmllint disable missing-property
-                fw = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.activeWorkspace : null;
-                // qmllint enable missing-property
-                ws = fw ? fw.id : null;
-            }
-            if (ws === null)
-                return;
-            lua = mine.map(w => D.restoreLua(w.address, ws)).join(" ") + " " + D.focusLua(D.nextWindow(all, key, ""));
+            HyprActions.run([["focus", D.nextWindow(all, key, root.windows.focusedAddress)]]);
+            return;
         }
-        if (lua.trim() !== "")
-            Quickshell.execDetached(["hyprctl", "eval", lua]);
+        var ws = workspaceId;
+        if (ws === undefined || ws === null) {
+            // qmllint disable missing-property
+            var fw = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.activeWorkspace : null;
+            // qmllint enable missing-property
+            ws = fw ? fw.id : null;
+        }
+        if (ws === null)
+            return;
+        HyprActions.run(mine.map(w => ["move", w.address, ws]).concat([["focus", D.nextWindow(all, key, "")]]));
     }
 
     function _record(key, now) {
@@ -88,20 +85,6 @@ Item {
     Connections {
         target: root.windows
         function onWindowsChanged() { root.pruneLaunches(); }
-    }
-
-    // An app's own minimize button (e.g. the yellow traffic light) sends
-    // xdg_toplevel.set_minimized; Hyprland only reports it, so park the
-    // window here the same way Cmd+M does.
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name !== "minimized")
-                return;
-            var lua = D.minimizeLua(D.minimizeRequest(event.data));
-            if (lua !== "")
-                Quickshell.execDetached(["hyprctl", "eval", lua]);
-        }
     }
 
     // Wakes up to expire launches that never produced a window.

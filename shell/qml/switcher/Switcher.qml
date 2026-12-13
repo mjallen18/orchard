@@ -90,9 +90,7 @@ PanelWindow {
         root.snapshot = [];
         if (!commit || !entry || !root.windows)
             return;
-        var lua = W.commitLua(entry, root.focusedWorkspaceId(), root.windows.windows);
-        if (lua !== "")
-            Quickshell.execDetached(["hyprctl", "eval", lua]);
+        HyprActions.run(W.commitCalls(entry, root.focusedWorkspaceId(), root.windows.windows));
     }
 
     function step(event) {

@@ -32,7 +32,7 @@ FloatingWindow {
         root.pane = St.pane(name, root.pane);
         if (root.visible) {
             // Already open: bring it forward.
-            Quickshell.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.focus({ window = "title:^System Settings$" }))']);
+            HyprActions.run([["focus", "title:^System Settings$"]]);
         }
         root.visible = true;
     }

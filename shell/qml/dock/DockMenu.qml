@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import "../bar"
 import ".."
 import "../lib/dock.js" as D
@@ -34,11 +33,6 @@ MenuSurface {
         root.open = true;
     }
 
-    function run(lua) {
-        if (lua)
-            Quickshell.execDetached(["hyprctl", "eval", lua]);
-    }
-
     onActivated: action => {
         var key = root.app ? root.app.key : "";
         var all = root.windows ? root.windows.windows : [];
@@ -47,20 +41,20 @@ MenuSurface {
         if (kind === "focus") {
             var parked = all.filter(w => w.address === action.focus && (w.workspace === "special:minimized" || w.workspace === "special:hidden"));
             if (parked.length && ws !== null)
-                root.run(D.restoreLua(action.focus, ws));
+                HyprActions.run([["restore", action.focus, ws]]);
             else
-                root.run(D.focusLua(action.focus));
+                HyprActions.run([["focus", action.focus]]);
         } else if (kind === "pin") {
             root.dockState.setPins(D.pin(root.dockState.pins, action.pin));
         } else if (kind === "unpin") {
             root.dockState.setPins(D.unpin(root.dockState.pins, action.unpin));
         } else if (kind === "showAll") {
             if (ws !== null)
-                root.run(D.showAllLua(all, key, ws));
+                HyprActions.run(D.showAllCalls(all, key, ws));
         } else if (kind === "hide" || kind === "quit") {
             var cls = D.appClass(all, key);
             if (cls !== "")
-                root.run(AppMenuLib.actionLua(kind, cls));
+                HyprActions.run(AppMenuLib.actionCalls(kind, cls));
         } else if (kind === "open") {
             root.launchRequested(action.open);
         }

@@ -121,10 +121,8 @@ function miniRect(win, mon, thumb) {
     };
 }
 
-// Lua that switches the focused monitor to a workspace (an existing one or a
-// new id: Hyprland creates it).
-function switchLua(id) {
-    if (!isNormal(id))
-        return "";
-    return 'hl.dispatch(hl.dsp.focus({ workspace = "' + id + '" }))';
+// Window-action calls (lib/hypr.js) that switch the focused monitor to a
+// workspace (an existing one or a new id: Hyprland creates it).
+function switchCalls(id) {
+    return isNormal(id) ? [["workspace", id]] : [];
 }

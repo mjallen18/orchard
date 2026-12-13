@@ -108,25 +108,6 @@ TestCase {
         compare(D.magnify(10, 1.6, 3), 1);
         fuzzyCompare(D.magnify(1.5, 1.6, 3), 1.3, 1e-9);
     }
-    function test_minimizeRequest() {
-        compare(D.minimizeRequest("b2c9353fb510,1"), "0xb2c9353fb510");
-        compare(D.minimizeRequest("0xabc,1"), "0xabc");
-        compare(D.minimizeRequest("abc,0"), "");
-        compare(D.minimizeRequest("abc"), "");
-        compare(D.minimizeRequest('1" }) os.execute("x,1'), "");
-        compare(D.minimizeRequest(undefined), "");
-        compare(D.minimizeLua("0xabc"),
-                'hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:0xabc" }))');
-        compare(D.minimizeLua("nope"), "");
-    }
-    function test_luaRejectsBadAddress() {
-        compare(D.focusLua("0xabc"), 'hl.dispatch(hl.dsp.focus({ window = "address:0xabc" })) '
-                + 'hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = "address:0xabc" }))');
-        compare(D.focusLua('0x1" }) os.execute("x'), "");
-        verify(D.restoreLua("0xabc", 3).indexOf('workspace = 3') !== -1);
-        verify(D.restoreLua("0xabc", "special:x").indexOf('workspace = "special:x"') !== -1);
-        compare(D.restoreLua("nope", 3), "");
-    }
     function test_menuModel() {
         var m = D.menuModel({key: "firefox", pinned: true, running: true, windows: ["0x1"]}, {"0x1": "Tab"});
         compare(m[0].label, "Tab");
@@ -145,11 +126,9 @@ TestCase {
         compare(D.titleMap(w)["0x2"], "U");
         compare(D.appClass(w, "ff"), "firefox");
         compare(D.appClass(w, "zz"), "");
-        var lua = D.showAllLua(w, "ff", 3);
-        verify(lua.indexOf("address:0x2") >= 0);
-        verify(lua.indexOf("workspace = 3") >= 0);
-        verify(lua.indexOf("workspace = 1") < 0);
-        compare(D.showAllLua(w, "zz", 3), "");
+        // Only the parked window moves to 3; then the next window is focused.
+        compare(D.showAllCalls(w, "ff", 3), [["move", "0x2", 3], ["focus", "0x1"]]);
+        compare(D.showAllCalls(w, "zz", 3), []);
     }
     function test_layoutItems() {
         var sec = {pinned: [{key: "a"}], running: [], minimized: []};

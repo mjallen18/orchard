@@ -68,9 +68,9 @@ TestCase {
         compare(MC.miniRect({ x: 1728, y: 10, w: 1, h: 1 }, { x: 1728, y: 0, w: 1728, h: 1117 }, { w: 172, h: 111 }).x, 0);
     }
 
-    function test_switchLua() {
-        compare(MC.switchLua(3), 'hl.dispatch(hl.dsp.focus({ workspace = "3" }))');
-        compare(MC.switchLua(-98), "");
-        compare(MC.switchLua("1; os.execute"), "");
+    function test_switchCalls() {
+        compare(MC.switchCalls(3), [["workspace", 3]]);
+        compare(MC.switchCalls(-98), []);
+        compare(MC.switchCalls("1; os.execute"), []);
     }
 }

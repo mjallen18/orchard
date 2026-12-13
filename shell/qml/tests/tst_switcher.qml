@@ -104,26 +104,25 @@ TestCase {
         compare(o[0].address, "0x2");
         verify(o[0].parked);
     }
-    function test_commitLua() {
-        var focus = (a) => 'hl.dispatch(hl.dsp.focus({ window = "address:' + a + '" })) '
-            + 'hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = "address:' + a + '" }))';
-        var restore = (a) => 'hl.dispatch(hl.dsp.window.move({ workspace = 1, follow = false, window = "address:' + a + '" })) ' + focus(a);
+    function test_commitCalls() {
+        var focus = (a) => ["focus", a];
+        var move = (a) => ["move", a, 1];
         // Visible: focus only, even with a minimised sibling.
-        compare(S.commitLua({key: "a", address: "0x3", parked: false}, 1,
-                            [w("0x1", "a", "special:minimized", 0), w("0x3", "a", "1", 1)]), focus("0x3"));
-        compare(S.commitLua({key: "a", address: "0x3", parked: false}, 1, []), focus("0x3"));
+        compare(S.commitCalls({key: "a", address: "0x3", parked: false}, 1,
+                              [w("0x1", "a", "special:minimized", 0), w("0x3", "a", "1", 1)]), [focus("0x3")]);
+        compare(S.commitCalls({key: "a", address: "0x3", parked: false}, 1, []), [focus("0x3")]);
         // Minimised only: restore just entry.address.
-        compare(S.commitLua({key: "a", address: "0x1", parked: true}, 1,
-                            [w("0x1", "a", "special:minimized", 0), w("0x2", "a", "special:minimized", 1)]),
-                restore("0x1") + " " + focus("0x1"));
+        compare(S.commitCalls({key: "a", address: "0x1", parked: true}, 1,
+                              [w("0x1", "a", "special:minimized", 0), w("0x2", "a", "special:minimized", 1)]),
+                [move("0x1"), focus("0x1")]);
         // Any hidden window: restore every hidden window of the app (not other apps, not minimised).
-        compare(S.commitLua({key: "a", address: "0x1", parked: true}, 1,
-                            [w("0x1", "a", "special:hidden", 0), w("0x2", "a", "special:hidden", 1),
-                             w("0x3", "a", "special:minimized", 2), w("0x4", "b", "special:hidden", 3)]),
-                restore("0x1") + " " + restore("0x2") + " " + focus("0x1"));
+        compare(S.commitCalls({key: "a", address: "0x1", parked: true}, 1,
+                              [w("0x1", "a", "special:hidden", 0), w("0x2", "a", "special:hidden", 1),
+                               w("0x3", "a", "special:minimized", 2), w("0x4", "b", "special:hidden", 3)]),
+                [move("0x1"), move("0x2"), focus("0x1")]);
         // Null workspace: no restore, focus only.
-        compare(S.commitLua({key: "a", address: "0x1", parked: true}, null,
-                            [w("0x1", "a", "special:hidden", 0)]), focus("0x1"));
-        compare(S.commitLua(null, 1, []), "");
+        compare(S.commitCalls({key: "a", address: "0x1", parked: true}, null,
+                              [w("0x1", "a", "special:hidden", 0)]), [focus("0x1")]);
+        compare(S.commitCalls(null, 1, []), []);
     }
 }

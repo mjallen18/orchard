@@ -1,4 +1,3 @@
-import Quickshell
 import ".."
 import "../lib/appmenu.js" as AppMenuLib
 
@@ -13,9 +12,7 @@ MenuSurface {
 
     function run(action) {
         open = false;
-        var lua = AppMenuLib.actionLua(action, appClass);
-        if (lua)
-            Quickshell.execDetached(["hyprctl", "eval", lua]);
+        HyprActions.run(AppMenuLib.actionCalls(action, appClass));
     }
 
     onActivated: action => run(action)

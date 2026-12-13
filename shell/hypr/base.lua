@@ -154,6 +154,69 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-----------------------
+---- WINDOW ACTIONS ----
+-----------------------
+
+-- Named actions shared by the binds and the shell. The shell calls them
+-- with Quickshell's Hyprland.dispatch (shell/qml/HyprActions.qml): a
+-- dispatch request runs `hl.dispatch(<code>)` in this config's Lua state,
+-- which sees its globals but not its locals, hence a global table.
+-- Windows are selectors ("address:0x...") or window objects.
+orchard = {}
+
+-- Park a window on special:minimized (Cmd+M) or special:hidden (Cmd+H).
+function orchard.park(window, where)
+    if not window then return end
+    hl.dispatch(hl.dsp.window.move({ workspace = "special:" .. where, follow = false, window = window }))
+end
+
+-- Move a window to a workspace without following it.
+function orchard.move(window, workspace)
+    hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = window }))
+end
+
+-- Focus and raise: every window floats, and focus alone leaves the stacking
+-- order as it is, so the window would take the keyboard while staying behind.
+function orchard.focus(window)
+    hl.dispatch(hl.dsp.focus({ window = window }))
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = window }))
+end
+
+-- Bring a parked window to a workspace and focus it.
+function orchard.restore(window, workspace)
+    orchard.move(window, workspace)
+    orchard.focus(window)
+end
+
+-- Every window of `class` (others = false), or of every other class.
+local function each_of(class, others, fn)
+    for _, w in ipairs(hl.get_windows({})) do
+        if (w.class == class) ~= others then fn(w) end
+    end
+end
+function orchard.hide(class)
+    each_of(class, false, function(w) orchard.park(w, "hidden") end)
+end
+function orchard.hide_others(class)
+    each_of(class, true, function(w) orchard.park(w, "hidden") end)
+end
+function orchard.quit(class)
+    each_of(class, false, function(w) hl.dispatch(hl.dsp.window.close({ window = w })) end)
+end
+
+-- Switch the focused monitor to a workspace (Hyprland creates a new id).
+function orchard.workspace(id)
+    hl.dispatch(hl.dsp.focus({ workspace = tostring(id) }))
+end
+
+-- An app's own minimise button parks the window as Cmd+M does, also with
+-- the shell down. Stock Hyprland raises this event only for
+-- foreign-toplevel requests; hyprlandMinimizePatch adds the app's own.
+hl.on("window.minimize", function(w, minimized)
+    if minimized then orchard.park(w, "minimized") end
+end)
+
 -- Drag / resize with Option + mouse (physical Ctrl reaches Hyprland as SUPER
 -- in GUI windows under Toshy, and Ctrl-click must stay a right click).
 hl.bind("ALT + mouse:272", hl.dsp.window.drag(),   { mouse = true })

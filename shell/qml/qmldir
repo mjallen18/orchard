@@ -1,3 +1,4 @@
 singleton Tokens 1.0 Tokens.qml
 Wallpaper 1.0 Wallpaper.qml
 singleton Settings 1.0 Settings.qml
+singleton HyprActions 1.0 HyprActions.qml

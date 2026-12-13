@@ -64,11 +64,6 @@ PanelWindow {
     onSecChanged: refreshItems()
     Component.onCompleted: refreshItems()
 
-    function run(lua) {
-        if (lua)
-            Quickshell.execDetached(["hyprctl", "eval", lua]);
-    }
-
     // Hyprland's Wayland toplevel for a window address, or null.
     function toplevelFor(address) {
         // qmllint disable missing-property
@@ -97,7 +92,7 @@ PanelWindow {
         var ws = root.currentWorkspaceId();
         if (ws === null)
             return;
-        root.run(D.restoreLua(address, ws));
+        HyprActions.run([["restore", address, ws]]);
     }
 
     // Trash/files under the XDG data dir. FolderListModel doesn't watch a

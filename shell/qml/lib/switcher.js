@@ -1,5 +1,4 @@
 .pragma library
-.import "dock.js" as D
 
 // Pure logic for the Cmd+Tab app switcher: app order and the key state
 // machine. No QML types, so it is unit-tested.
@@ -95,24 +94,24 @@ function step(state, event, count) {
     return { state: s, action: null, index: s.index };
 }
 
-// Lua to bring the chosen app forward (`windows` = all windows). Visible
-// entry: focus only. Any window on special:hidden: restore every hidden
-// window of the app to workspaceId (Cmd+H semantics, as the Dock does).
-// Minimized only: restore just entry.address. A null workspaceId restores
-// nothing.
-function commitLua(entry, workspaceId, windows) {
+// Window-action calls (lib/hypr.js) to bring the chosen app forward
+// (`windows` = all windows). Visible entry: focus only. Any window on
+// special:hidden: move every hidden window of the app to workspaceId (Cmd+H
+// semantics, as the Dock does). Minimized only: move just entry.address. A
+// null workspaceId moves nothing.
+function commitCalls(entry, workspaceId, windows) {
     if (!entry)
-        return "";
-    var parts = [];
+        return [];
+    var calls = [];
     if (entry.parked && workspaceId !== null && workspaceId !== undefined) {
         var hidden = (windows || []).filter(function (w) {
             return w.appKey === entry.key && w.workspace === "special:hidden";
         });
         if (hidden.length)
-            parts = hidden.map(function (w) { return D.restoreLua(w.address, workspaceId); });
+            calls = hidden.map(function (w) { return ["move", w.address, workspaceId]; });
         else
-            parts.push(D.restoreLua(entry.address, workspaceId));
+            calls.push(["move", entry.address, workspaceId]);
     }
-    parts.push(D.focusLua(entry.address));
-    return parts.filter(function (p) { return p !== ""; }).join(" ");
+    calls.push(["focus", entry.address]);
+    return calls;
 }

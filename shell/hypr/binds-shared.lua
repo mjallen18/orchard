@@ -1,13 +1,10 @@
 -- Minimise (Cmd+M): park the window on a hidden special workspace.
-hl.bind(cmd .. " + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+hl.bind(cmd .. " + M", function() orchard.park(hl.get_active_window(), "minimized") end)
 
 -- Hide (Cmd+H): park every window of the active window's class.
 hl.bind(cmd .. " + H", function()
     local active = hl.get_active_window()
-    if not active then return end
-    for _, w in ipairs(hl.get_windows({ class = active.class })) do
-        hl.dispatch(hl.dsp.window.move({ workspace = "special:hidden", follow = false, window = w }))
-    end
+    if active then orchard.hide(active.class) end
 end)
 
 -- Stopgap until the dock exists: Cmd+Option+H brings every minimised/hidden
@@ -19,7 +16,7 @@ hl.bind(ccmd .. " + H", function()
     for _, w in ipairs(hl.get_windows({})) do
         local wws = w.workspace
         if wws and wws.special then
-            hl.dispatch(hl.dsp.window.move({ workspace = ws.id, follow = false, window = w }))
+            orchard.move(w, ws.id)
         end
     end
 end)

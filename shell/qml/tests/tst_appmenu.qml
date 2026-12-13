@@ -27,12 +27,10 @@ TestCase {
         compare(A.displayName("firefox"), "Firefox");
     }
 
-    function test_actionLua() {
-        verify(A.actionLua("hide", "firefox").indexOf("special:hidden") >= 0);
-        verify(A.actionLua("hideOthers", "firefox").indexOf("~=") >= 0);
-        verify(A.actionLua("quit", "firefox").indexOf("window.close") >= 0);
-        compare(A.actionLua(null, "firefox"), null);
-        // Hostile class names must never reach the Lua source.
-        compare(A.actionLua("quit", 'x"]]; os.execute("id") --'), null);
+    function test_actionCalls() {
+        compare(A.actionCalls("hide", "firefox"), [["hide", "firefox"]]);
+        compare(A.actionCalls("hideOthers", "firefox"), [["hide_others", "firefox"]]);
+        compare(A.actionCalls("quit", "firefox"), [["quit", "firefox"]]);
+        compare(A.actionCalls(null, "firefox"), []);
     }
 }

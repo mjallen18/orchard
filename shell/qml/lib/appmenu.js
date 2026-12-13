@@ -31,20 +31,9 @@ function appMenuModel(appClass, appTitle) {
     ];
 }
 
-// Lua for `hyprctl eval` (Hyprland 0.57 is Lua-configured). Returns null for
-// an unknown action or a class name that is not a plain identifier, so
-// nothing untrusted is ever spliced into the Lua source.
-function actionLua(action, appClass) {
-    if (!appClass || !/^[A-Za-z0-9_.+\-]+$/.test(appClass))
-        return null;
-    var cls = '"' + appClass + '"';
-    var each = "for _, w in ipairs(hl.get_windows({})) do if w.class %OP% " + cls + " then %BODY% end end";
-    var hide = 'hl.dispatch(hl.dsp.window.move({ workspace = "special:hidden", follow = false, window = w }))';
-    if (action === "hide")
-        return each.replace("%OP%", "==").replace("%BODY%", hide);
-    if (action === "hideOthers")
-        return each.replace("%OP%", "~=").replace("%BODY%", hide);
-    if (action === "quit")
-        return each.replace("%OP%", "==").replace("%BODY%", "hl.dispatch(hl.dsp.window.close({ window = w }))");
-    return null;
+// Window-action calls (lib/hypr.js) for a menu action on an app's
+// windows; [] for an unknown action.
+function actionCalls(action, appClass) {
+    var fn = { hide: "hide", hideOthers: "hide_others", quit: "quit" }[action];
+    return fn ? [[fn, appClass]] : [];
 }

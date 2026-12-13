@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import ".."
 import "../lib/missioncontrol.js" as MC
-import "../lib/dock.js" as D
 
 // Mission Control for one screen: the current desktop's windows spread into a
 // grid, and a Spaces bar of every desktop on this monitor along the top.
@@ -21,7 +20,7 @@ PanelWindow {
     property bool expanded: false
     // Fade everything out instead of flying back (leaving for another desktop).
     property bool leaving: false
-    property string pendingLua: ""
+    property var pendingCalls: []
 
     // Snapshot taken on open.
     property var mon: ({ x: 0, y: 0, w: 1, h: 1 })
@@ -150,18 +149,19 @@ PanelWindow {
         root.hovered = "";
         root.leaving = false;
         root.expanded = false;
-        root.pendingLua = "";
+        root.pendingCalls = [];
         root.open = true;
         // One frame at the windows' real places first, so the move animates.
         expandTimer.restart();
     }
 
-    // Closes, then runs lua once the thumbnails are back (or faded out).
-    function dismiss(lua, fade) {
+    // Closes, then runs the window-action calls (lib/hypr.js) once the
+    // thumbnails are back (or faded out).
+    function dismiss(calls, fade) {
         if (!root.open || closeTimer.running)
             return;
         expandTimer.stop();
-        root.pendingLua = lua || "";
+        root.pendingCalls = calls || [];
         root.leaving = fade === true;
         root.expanded = false;
         closeTimer.restart();
@@ -169,21 +169,21 @@ PanelWindow {
 
     function toggle() {
         if (root.open)
-            root.dismiss("", false);
+            root.dismiss([], false);
         else
             root.show();
     }
 
     function pick(key) {
-        root.dismiss(D.focusLua(key), false);
+        root.dismiss([["focus", key]], false);
     }
 
     function switchTo(id) {
         if (id === root.currentWs) {
-            root.dismiss("", false);
+            root.dismiss([], false);
             return;
         }
-        root.dismiss(MC.switchLua(id), true);
+        root.dismiss(MC.switchCalls(id), true);
     }
 
     Timer {
@@ -196,13 +196,12 @@ PanelWindow {
         id: closeTimer
         interval: Tokens.animMed
         onTriggered: {
-            var lua = root.pendingLua;
-            root.pendingLua = "";
+            var calls = root.pendingCalls;
+            root.pendingCalls = [];
             root.open = false;
             root.wins = [];
             root.spaces = [];
-            if (lua !== "")
-                Quickshell.execDetached(["hyprctl", "eval", lua]);
+            HyprActions.run(calls);
         }
     }
 
@@ -216,7 +215,7 @@ PanelWindow {
         id: keys
         anchors.fill: parent
         focus: root.open
-        Keys.onEscapePressed: root.dismiss("", false)
+        Keys.onEscapePressed: root.dismiss([], false)
         Keys.onReturnPressed: if (root.hovered !== "")
             root.pick(root.hovered)
 
@@ -250,7 +249,7 @@ PanelWindow {
         // A click on empty space closes.
         MouseArea {
             anchors.fill: parent
-            onClicked: root.dismiss("", false)
+            onClicked: root.dismiss([], false)
         }
 
         // Spaces bar.
