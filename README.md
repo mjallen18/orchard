@@ -3,8 +3,8 @@
 A macOS-inspired desktop shell for NixOS; today's compositor backend is
 Hyprland. It is a
 Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
-Mission Control, a System Settings window (Wi-Fi, Bluetooth, Battery, General,
-Desktop & Dock, Displays, Sound),
+Mission Control, a System Settings window (Wi-Fi, Bluetooth, Network, VPN,
+Battery, General, Desktop & Dock, Displays, Sound),
 notifications, lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
 home-manager module (Hyprland config, the shell, theming).
@@ -121,6 +121,8 @@ NixOS (`programs.orchard.*`):
 | `notch` | `null` | Notch geometry for the menu bar, or null: `output`, and `left` / `right`, the x-coordinates (logical px from the output's left edge) where the notch starts and ends. |
 | `wallpaper` | `null` | Local image for the login screen and the default for the home-manager `wallpaper`; when set, nothing is fetched from Bing. Use a Nix path literal (copied to the store) or a world-readable file: the login screen runs as greetd's `greeter` user. |
 | `greeter.enable` | `true` | Run the Quickshell login screen under greetd. |
+| `vpn.nebula.withoutPassword` | `true` | Let `user`, in the active local session, start and stop the configured `services.nebula.networks` from System Settings > VPN without a password. When false, each toggle asks for an administrator password. |
+| `bluetooth.pairingAgent` | `true` | Install the shell's BlueZ pairing agent, so devices that need a PIN or passkey pair from System Settings > Bluetooth. It replaces blueman-applet's own agent. |
 | `localsearch.enable` | `true` | Spotlight/Nautilus file index (localsearch), started at login. |
 | `hyprlandMinimizePatch` | `true` | Patch Hyprland so an app's own minimise button parks the window like Cmd+M (stock Hyprland ignores the request). Hyprland is then built locally rather than fetched from the binary cache. The patch is tested only against Orchard's own nixpkgs pin: if a newer Hyprland in your nixpkgs fails to build with it, set this to `false`. Applies only to the default `programs.hyprland.package`. |
 | `quickshellPackage` | `pkgs.quickshell` | Quickshell package (>= 0.3). |
@@ -167,11 +169,13 @@ Toshy keymap rewrites each shortcut into a chord only the generated
 | Snap window to left / right half | Super+Ctrl+Left / Right | Ctrl+Cmd+Left / Right |
 | App switcher, next | Super+Tab | Cmd+Tab |
 | App switcher, previous | Super+Shift+Tab, Super+Ctrl+Tab | Cmd+Shift+Tab |
+| Next / previous window of the front app | Super+\` / Super+Shift+\` | Cmd+\` / Cmd+Shift+\` |
 | Spotlight | Super+Space | Cmd+Space |
 | Mission Control | F3, Ctrl+Up, three-finger swipe up | F3, Ctrl+Up, three-finger swipe up |
 | Screenshot, full screen | Super+Shift+3 | Cmd+Shift+3 |
 | Screenshot, region | Super+Shift+4 | Cmd+Shift+4, Cmd+Shift+5 |
 | Terminal | Super+Return | Ctrl+Return in GUI windows (see below) |
+| Move / resize a window | Alt+drag / Alt+right-drag | Option+drag / Option+right-drag |
 
 In `toshy` mode, Super+Space, Super+Return, Super+Shift+3 and Super+Shift+4
 are also bound so Spotlight, a terminal and screenshots work when Toshy is not
@@ -179,6 +183,9 @@ running. While Toshy runs, those chords come from physical Ctrl in GUI
 windows (Toshy turns Ctrl into Super there), so the terminal is Ctrl+Return.
 
 Screenshots go to `~/Pictures/Screenshots` and the clipboard.
+
+The volume, display brightness and keyboard backlight keys work in both
+modes, also on the lock screen, and show an overlay.
 
 ## Idle
 
@@ -210,8 +217,9 @@ home-manager `wallpaper` leaves the login screen fetching from Bing.
 
 Status and app icons come from the icon theme you configure (Adwaita by
 default, WhiteSur for apps) and are resolved at build time; none are vendored,
-and each theme keeps its own licence. Three icons shipped here are CC0:
-`control-centre.svg`, `lock.svg` and `screenshot.svg`.
+and each theme keeps its own licence. Five icons shipped here are CC0:
+`control-centre.svg`, `lock.svg`, `screenshot.svg`, `gear.svg` and
+`dock.svg`.
 
 ## Disclaimer
 
