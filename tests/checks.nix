@@ -49,6 +49,10 @@ let
     terminal = "foot --app-id \"x\"";
     extraConfig = "-- extra";
     xkb = macbookXkb;
+    cursor = {
+      name = "macOS";
+      size = 24;
+    };
   });
   macbookXkb = {
     layout = "de";
@@ -156,7 +160,7 @@ in
           for lit in 'float = true' 'special:minimized' \
             'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
             'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'orchard-missioncontrol' 'ipc call spotlight' 'ipc call osd flash ' 'ipc call missioncontrol toggle' 'XF86LaunchA' \
-            'allow_session_lock_restore' 'loginctl lock-session' 'snap_to(' 'cycle_app_windows(-1)' 'ipc call switcher release' 'direction = "up"' 'ipc call missioncontrol close' 'ipc call snap preview' 'ipc call snap clear' 'XCURSOR_THEME' '"SUPER + SHIFT + 3"'; do
+            'allow_session_lock_restore' 'loginctl lock-session' 'snap_to(' 'cycle_app_windows(-1)' 'ipc call switcher release' 'direction = "up"' 'ipc call missioncontrol close' 'ipc call snap preview' 'ipc call snap clear' '"SUPER + SHIFT + 3"'; do
             has "$lua" "$lit"
           done
           # Apps' own maximize (title-bar button, double-click) must work.
@@ -191,6 +195,9 @@ in
           has "$lua" 'kb_layout'
           hasnt "$lua" 'kb_layout = "us"'
         done
+        # The cursor is set only when given (appearance.enable).
+        has ${hyprMacbook} 'cursor = { name = "macOS", size = 24 }'
+        hasnt ${hyprDefault} 'cursor = {'
 
         # The login compositor config, with real store paths filled in.
         for lua in ${greeterDefault} ${greeterMacbook}; do

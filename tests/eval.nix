@@ -143,8 +143,9 @@ let
     )).config;
   xkbLua = ''xkb = { layout = "fr", options = "terminate:ctrl_alt_bksp", variant = "azerty" }'';
 
-  # appearance.enable = false leaves Ghostty's theme and font to the user.
-  plainGhostty =
+  # appearance.enable = false leaves Ghostty's theme and font, and the
+  # cursor, to the user.
+  plainHm =
     (mkSystem (
       [
         self.nixosModules.default
@@ -162,7 +163,8 @@ let
           };
         }
       ]
-    )).config.home-manager.users.alice.programs.ghostty.settings;
+    )).config.home-manager.users.alice;
+  plainGhostty = plainHm.programs.ghostty.settings;
 
   # The home-manager module is on but the NixOS module is not imported at
   # all (a), or is imported but disabled (b).
@@ -260,6 +262,12 @@ in
     assert lib.assertMsg (
       plainGhostty == { window-decoration = [ "client" ]; }
     ) "appearance.enable = false still sets Ghostty settings: ${builtins.toJSON plainGhostty}";
+    assert lib.assertMsg (lib.hasInfix ''cursor = { name = "macOS", size = 24 }''
+      full.home-manager.users.alice.xdg.configFile."hypr/hyprland.lua".text
+    ) "hyprland.lua lacks the Apple cursor with appearance on";
+    assert lib.assertMsg (
+      !lib.hasInfix "cursor = {" plainHm.xdg.configFile."hypr/hyprland.lua".text
+    ) "appearance.enable = false still sets the cursor in hyprland.lua";
     # Idle defaults: dim, lock, then display off, each with its own listener.
     assert lib.assertMsg (
       map (l: l.timeout) full.home-manager.users.alice.services.hypridle.settings.listener == [

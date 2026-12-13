@@ -157,6 +157,8 @@ in
               inherit (sysCfg) monitors;
               inherit (cfg) keybindings terminal;
               xkb = { inherit (osConfig.services.xserver.xkb) layout variant options; };
+              cursor =
+                if cfg.appearance.enable then { inherit (config.home.pointerCursor) name size; } else null;
               extraConfig = cfg.hyprland.extraConfig;
             };
             xdg.configFile."quickshell" = {

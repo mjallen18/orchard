@@ -2,10 +2,13 @@
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
 
--- Apple cursor (apple-cursor, appearance in modules/home.nix).
-hl.env("XCURSOR_THEME", "macOS")
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
+-- The Apple cursor, only with appearance.enable (modules/home.nix):
+-- otherwise the user's own cursor applies.
+if settings.cursor then
+    hl.env("XCURSOR_THEME", settings.cursor.name)
+    hl.env("XCURSOR_SIZE", tostring(settings.cursor.size))
+    hl.env("HYPRCURSOR_SIZE", tostring(settings.cursor.size))
+end
 
 -----------------------
 ---- LOOK AND FEEL ----

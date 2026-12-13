@@ -44,6 +44,8 @@ in
       terminal,
       extraConfig,
       xkb ? defaultXkb,
+      # { name, size } of the cursor to set, or null to leave it alone.
+      cursor ? null,
     }:
     assert lib.assertOneOf "keybindings" keybindings [
       "super"
@@ -57,7 +59,7 @@ in
         -- The shell itself (bar, Control Centre, menus) is started by
         -- quickshell.service, so nothing is autostarted here.
 
-        local settings = ${toLua { inherit terminal xkb; }}
+        local settings = ${toLua { inherit terminal xkb cursor; }}
 
         ------------------
         ---- MONITORS ----
