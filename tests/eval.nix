@@ -67,6 +67,8 @@ let
         networking.networkmanager.enable = false;
         services.pipewire.enable = false;
         hardware.sensor.iio.enable = false;
+        hardware.bluetooth.enable = false;
+        services.upower.enable = false;
       }
     ]).config;
 
@@ -225,6 +227,8 @@ in
       !servicesOff.networking.networkmanager.enable
       && !servicesOff.services.pipewire.enable
       && !servicesOff.hardware.sensor.iio.enable
+      && !servicesOff.hardware.bluetooth.enable
+      && !servicesOff.services.upower.enable
     ) "a plain `false` did not turn a default service off";
     pkgs.runCommand "eval-nixos-only" { } ''
       echo ${drvPathOf nixosOnly} > $out

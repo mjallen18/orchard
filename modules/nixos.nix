@@ -264,15 +264,14 @@ in
           };
         };
 
+        # programs.hyprland enables xdg.portal and adds its own portal.
         xdg.portal = {
-          enable = true;
           extraPortals = [
-            # xdg-desktop-portal-hyprland comes from programs.hyprland.
             pkgs.xdg-desktop-portal-gtk
           ];
         };
 
-        services.upower.enable = true;
+        services.upower.enable = lib.mkDefault true;
 
         # Services the shell talks to: Quickshell.Networking and nmcli
         # (Wi-Fi, Network, VPN), Quickshell's PipeWire service and wpctl
@@ -282,7 +281,7 @@ in
         services.pipewire.enable = lib.mkDefault true;
         hardware.sensor.iio.enable = lib.mkDefault true;
 
-        hardware.bluetooth.enable = true;
+        hardware.bluetooth.enable = lib.mkDefault true;
 
         environment.systemPackages = [
           cfg.quickshellPackage
