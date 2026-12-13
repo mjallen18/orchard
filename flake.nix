@@ -43,7 +43,12 @@
       );
       checks = forAllSystems (
         _: pkgs:
-        import ./tests/checks.nix { inherit pkgs; } // import ./tests/eval.nix { inherit pkgs self; }
+        import ./tests/checks.nix { inherit pkgs; }
+        // import ./tests/eval.nix { inherit pkgs self; }
+        # Only built and run on x86_64 so far.
+        // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
+          vm-session = import ./tests/vm.nix { inherit pkgs self; };
+        }
       );
     };
 }

@@ -1,0 +1,117 @@
+{ pkgs, self }:
+# Boots the whole thing in a VM: greetd's greeter, a typed login, the UWSM
+# session with the shell, the window actions over Hyprland's socket, and the
+# lock screen. Hyprland renders through Mesa's kms_swrast on a virtio GPU,
+# so this runs without a host GPU (and without KVM, slowly).
+pkgs.testers.runNixOSTest {
+  name = "orchard-session";
+
+  # apple-cursor (the greeter's cursor) is unfree, so the node evaluates its
+  # own nixpkgs instead of the test's read-only one.
+  node.pkgs = null;
+  node.pkgsReadOnly = false;
+
+  nodes.machine =
+    { lib, ... }:
+    {
+      imports = [
+        self.nixosModules.default
+        self.inputs.home-manager.nixosModules.home-manager
+      ];
+      nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system;
+      nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "apple_cursor";
+
+      virtualisation = {
+        qemu.options = [
+          "-vga none"
+          "-device virtio-gpu-pci"
+        ];
+        memorySize = 4096;
+        cores = 2;
+      };
+
+      users.users.alice = {
+        isNormalUser = true;
+        password = "alice";
+      };
+      programs.orchard = {
+        enable = true;
+        user = "alice";
+        # A patched Hyprland is a local build; `hyprland-patch-applies`
+        # covers the patch.
+        hyprlandMinimizePatch = false;
+      };
+      home-manager = {
+        useGlobalPkgs = true;
+        sharedModules = [ self.homeManagerModules.default ];
+        users.alice = {
+          home.stateVersion = "25.05";
+          programs.orchard = {
+            enable = true;
+            terminal = "foot";
+          };
+        };
+      };
+      environment.systemPackages = [
+        pkgs.foot
+        pkgs.jq
+      ];
+    };
+
+  testScript = ''
+    import json, shlex
+
+    def as_user(user, cmd):
+        uid = machine.succeed(f"id -u {user}").strip()
+        env = f"XDG_RUNTIME_DIR=/run/user/{uid}"
+        # hyprctl needs the instance; the user runs exactly one.
+        sig = f"HYPRLAND_INSTANCE_SIGNATURE=$(ls /run/user/{uid}/hypr | head -1)"
+        return f"su {user} -s /bin/sh -c {shlex.quote(f'{env} {sig} {cmd}')}"
+
+    def clients():
+        return json.loads(machine.succeed(as_user("alice", "hyprctl clients -j")))
+
+    def dispatch(lua):
+        out = machine.succeed(as_user("alice", f"hyprctl dispatch {shlex.quote(lua)}"))
+        assert out.strip() == "ok", out
+
+    machine.wait_for_unit("greetd.service")
+
+    with subtest("greeter shows its layer"):
+        machine.wait_until_succeeds(as_user("greeter", "hyprctl layers") + " | grep -q orchard-greeter", timeout=180)
+        machine.sleep(5)
+        machine.screenshot("greeter")
+
+    with subtest("a typed password starts the session and its shell"):
+        machine.send_chars("alice\n")
+        machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-bar", timeout=240)
+        layers = machine.succeed(as_user("alice", "hyprctl layers"))
+        for ns in ["orchard-bar", "orchard-dock"]:
+            assert ns in layers, f"{ns} missing:\n{layers}"
+        # su's environment has no WAYLAND_DISPLAY to match the shell by.
+        ipc = machine.succeed(as_user("alice", "qs ipc --any-display show"))
+        assert "spotlight" in ipc, ipc
+        assert "spotlight" in ipc, ipc
+        machine.screenshot("session")
+
+    with subtest("window actions run over dispatch"):
+        dispatch('hl.dsp.exec_cmd("foot")')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"foot\")'", timeout=60)
+        addr = next(c["address"] for c in clients() if c["class"] == "foot")
+        # The same shape lib/hypr.js builds: one function, calls in order.
+        dispatch(f'function() orchard.park("address:{addr}", "minimized") end')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + f" | jq -e 'any(.[]; .address == \"{addr}\" and .workspace.name == \"special:minimized\")'", timeout=30)
+        dispatch(f'function() orchard.restore("address:{addr}", 1) end')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + f" | jq -e 'any(.[]; .address == \"{addr}\" and .workspace.id == 1)'", timeout=30)
+
+    with subtest("lock and unlock"):
+        machine.succeed("loginctl lock-sessions")
+        machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)
+        machine.sleep(5)
+        machine.screenshot("locked")
+        machine.send_chars("alice\n")
+        # Unlocked through PAM, not gone by a crash.
+        machine.wait_until_succeeds("journalctl -b | grep -q 'Wayland session got unlocked'", timeout=120)
+        machine.wait_until_fails("pgrep -u alice -f 'quickshell/lock.qml'", timeout=30)
+  '';
+}
