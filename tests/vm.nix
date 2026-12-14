@@ -77,6 +77,10 @@ pkgs.testers.runNixOSTest {
     def clients():
         return json.loads(machine.succeed(as_user("alice", "hyprctl clients -j")))
 
+    def settings_close():
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings close"))
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .title != \"System Settings\")'", timeout=30)
+
     def dispatch(lua):
         out = machine.succeed(as_user("alice", f"hyprctl dispatch {shlex.quote(lua)}"))
         assert out.strip() == "ok", out
@@ -320,7 +324,7 @@ pkgs.testers.runNixOSTest {
             machine.send_monitor_command("mouse_move 0 0 -5")
         machine.sleep(2)
         machine.screenshot("general-export")
-        machine.succeed(as_user("alice", "qs ipc --any-display call settings close"))
+        settings_close()
         # Setting the default removes the override.
         pref("reset dock.pins")
         machine.wait_until_succeeds(f"! grep -q dock.pins {conf}/overrides.json", timeout=30)
@@ -379,7 +383,7 @@ pkgs.testers.runNixOSTest {
             machine.succeed(as_user("alice", f"qs ipc --any-display call settings open {pane}"))
             machine.sleep(3)
             machine.screenshot(f"settings-{pane}")
-        machine.succeed(as_user("alice", "qs ipc --any-display call settings close"))
+        settings_close()
         pref("reset keyboard.repeatRate")
         wait_opt("repeat_rate", 25)
 
