@@ -1,19 +1,24 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import ".."
 import "../lib/about.js" as About
 import "../lib/settings.js" as St
 
 // System Settings > General: About (model, chip, memory, versions),
-// Storage, and Software Update (what this system was built from). All
-// read-only: NixOS updates come from rebuilding the configuration.
+// Storage, Software Update (what this system was built from; NixOS updates
+// come from rebuilding the configuration), and the export of settings
+// changed here back to Nix.
 Column {
     id: root
 
     property bool active: false
     property var sheetHost: null
     property var df: null
+    property var prefs: null
+    readonly property int changed: root.prefs ? Object.keys(root.prefs.overrides).length : 0
+    property string exported: ""
     property var nixos: St.parseNixosVersion("")
 
     spacing: Tokens.setSectionGap
@@ -205,6 +210,31 @@ Column {
         wrapMode: Text.Wrap
         leftPadding: 4
         text: "To update, run nixos-rebuild with an updated flake."
+        color: Tokens.textSecondary
+        font.family: Tokens.fontFamily
+        font.pixelSize: Tokens.setCaptionSize
+    }
+
+    SettingsGroup {
+        title: "Settings Changed Here"
+        SettingsRow {
+            first: true
+            height: Tokens.setRowHeight + 18
+            title: root.changed === 0 ? "None" : root.changed + (root.changed === 1 ? " setting differs" : " settings differ") + " from the configuration"
+            subtitle: root.exported !== "" ? "Copied, and saved to " + root.exported : ""
+            SettingsButton {
+                text: "Export to Nix"
+                enabled: root.changed > 0
+                onClicked: root.exported = root.prefs.saveExport().replace(Quickshell.env("HOME"), "~")
+            }
+        }
+    }
+
+    Text {
+        width: parent.width
+        wrapMode: Text.Wrap
+        leftPadding: 4
+        text: "Settings changed here win over the configuration until it changes them. Export to Nix turns them into programs.orchard options."
         color: Tokens.textSecondary
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.setCaptionSize

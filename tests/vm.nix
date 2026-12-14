@@ -307,6 +307,20 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds(as_user("alice", "hyprctl layers -j") + f" | jq -e '[.. | objects | select(.namespace? == \"orchard-dock\") | .h] | .[0] > {h40}'", timeout=30)
         exported = pref("exportNix")
         assert "dock.iconSize = 56;" in exported and "dock.pins = [ \"foot\" ];" in exported, exported
+        # System Settings > General's Export to Nix: saved and copied.
+        assert pref("saveExport") == f"{conf}/overrides.nix"
+        machine.wait_until_succeeds(f"grep -qx '  dock.iconSize = 56;' {conf}/overrides.nix", timeout=30)
+        machine.succeed("rm -f /tmp/paste")
+        dispatch('hl.dsp.exec_cmd("wl-paste > /tmp/paste")')
+        machine.wait_until_succeeds("grep -q 'dock.iconSize = 56;' /tmp/paste", timeout=30)
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings open general"))
+        machine.sleep(3)
+        # The group is at the bottom of the pane: scroll down to it.
+        for _ in range(6):
+            machine.send_monitor_command("mouse_move 0 0 -5")
+        machine.sleep(2)
+        machine.screenshot("general-export")
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings close"))
         # Setting the default removes the override.
         pref("reset dock.pins")
         machine.wait_until_succeeds(f"! grep -q dock.pins {conf}/overrides.json", timeout=30)

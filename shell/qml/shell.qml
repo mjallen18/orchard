@@ -174,6 +174,10 @@ ShellRoot {
         function exportNix(): string {
             return preferencesService.exportNix();
         }
+        // As System Settings > General's Export to Nix: saves and copies.
+        function saveExport(): string {
+            return preferencesService.saveExport();
+        }
     }
 
     IpcHandler {
@@ -279,6 +283,7 @@ ShellRoot {
 
     SettingsWindow {
         id: settingsWindow
+        prefs: preferencesService
         dockState: dockStateService
         desktopState: desktopStateService
         autoBrightness: autoBrightnessService

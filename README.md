@@ -254,7 +254,10 @@ From a terminal: `qs ipc call preferences get dock.magnify`,
 `qs ipc call preferences set dock.iconSize 56` (values are JSON),
 `qs ipc call preferences reset dock.iconSize`, and
 `qs ipc call preferences exportNix`, which prints the overrides as a
-`programs.orchard` block. The first start moves the old settings over from
+`programs.orchard` block. System Settings > General > Export to Nix (or
+`saveExport`) saves that block to `~/.config/orchard/overrides.nix` and
+copies it; once it is in your configuration and rebuilt, the overrides
+match the new defaults and are dropped. The first start moves the old settings over from
 `~/.local/state/orchard/desktop.json` and `dock.json`. See
 [docs/settings-model.md](docs/settings-model.md).
 

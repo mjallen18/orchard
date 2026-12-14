@@ -61,6 +61,17 @@ Item {
         return P.exportNix(root.overrides);
     }
 
+    // "Export to Nix": the overrides as Nix, saved to overrides.nix and
+    // copied. Returns the file's path, or "" when nothing is overridden.
+    function saveExport() {
+        var text = root.exportNix();
+        if (text === "" || !root.writable)
+            return "";
+        exportFile.setText(text);
+        Quickshell.execDetached(["wl-copy", text]);
+        return exportFile.path;
+    }
+
     // FileView.text() throws while the file doesn't exist.
     function _text(view) {
         try {
@@ -155,6 +166,13 @@ Item {
         onFileChanged: overridesFile.reload()
         onSaved: root._dirty = false
         onLoaded: root._reload()
+    }
+
+    FileView {
+        id: exportFile
+        path: root.configDir + "/overrides.nix"
+        printErrors: false
+        atomicWrites: true
     }
 
     // The files before the settings model, read once for the migration.
