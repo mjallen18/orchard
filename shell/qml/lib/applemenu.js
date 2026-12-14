@@ -15,6 +15,8 @@ function appleMenuModel(user) {
         // The shell's own System Settings window, at its last pane.
         cmd("System Settings…", ["qs", "ipc", "call", "settings", "open", "last"]),
         SEP,
+        cmd("Force Quit…", ["qs", "ipc", "call", "forcequit", "open"]),
+        SEP,
         cmd("Sleep", ["systemctl", "suspend"]),
         cmd("Restart…", ["systemctl", "reboot"],
             { title: "Are you sure you want to restart your computer now?", button: "Restart" }),

@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import "bar"
 import "controlcentre"
 import "dock"
+import "forcequit"
 import "missioncontrol"
 import "notifications"
 import "osd"
@@ -193,6 +194,19 @@ ShellRoot {
     // The media keys call this after changing the level: kind is "volume",
     // "display" or "keyboard". Not named `show`: `qs ipc call osd show …`
     // parses `show` as qs's own `ipc show` subcommand and fails.
+    ForceQuit {
+        id: forceQuit
+        windows: windowsService
+    }
+
+    IpcHandler {
+        target: "forcequit"
+        function open(): void {
+            spotlight.open = false;
+            forceQuit.show();
+        }
+    }
+
     IpcHandler {
         target: "osd"
         function flash(kind: string): void {

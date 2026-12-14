@@ -107,6 +107,12 @@ QtObject {
     readonly property int sheetButtonHeight: 26
     readonly property int sheetButtonGap: 6
     readonly property color sheetButtonFill: Qt.rgba(1, 1, 1, 0.10)
+    // Force Quit (Cmd+Option+Esc): a wider sheet with the app list.
+    readonly property int forceQuitWidth: 340 // tune
+    readonly property int forceQuitListHeight: 210 // tune
+    readonly property int forceQuitRowHeight: 26 // tune
+    readonly property int forceQuitIconSize: 18 // tune
+    readonly property color forceQuitListFill: Qt.rgba(0, 0, 0, 0.20) // tune
     // Push buttons (About panel, notifications): macOS 27 About This Mac
     // "More Info..." is 24 pt tall with 6 pt corners.
     readonly property int buttonHeight: 24

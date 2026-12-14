@@ -12,6 +12,9 @@ hl.bind("SUPER + SHIFT + grave", cycle_app_windows(-1))
 hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
 hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
 
+-- Force Quit (Cmd+Option+Esc).
+hl.bind("SUPER + ALT + Escape", hl.dsp.exec_cmd("qs ipc call forcequit open"))
+
 -- Terminal (Cmd+Return).
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(settings.terminal))
 

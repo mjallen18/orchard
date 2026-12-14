@@ -23,27 +23,34 @@ TestCase {
         compare(M.toggleExpanded("Sub", "Sub"), "");
     }
 
+    function item(m, label) {
+        return m.filter(function (i) { return i.label === label; })[0].action;
+    }
+
     function test_appleMenuItems() {
         var m = A.appleMenuModel("alice");
         compare(m.map(function (i) { return i.label; }),
-                ["About This Computer", "", "System Settings…", "",
+                ["About This Computer", "", "System Settings…", "", "Force Quit…", "",
                  "Sleep", "Restart…", "Shut Down…", "", "Lock Screen", "Log Out alice…"]);
-        compare(m[2].action.cmd, ["qs", "ipc", "call", "settings", "open", "last"]);
-        compare(m[4].action.cmd, ["systemctl", "suspend"]);
-        compare(m[5].action.cmd, ["systemctl", "reboot"]);
-        compare(m[6].action.cmd, ["systemctl", "poweroff"]);
-        compare(m[8].action.cmd, ["loginctl", "lock-session"]);
-        compare(m[9].action.cmd, ["uwsm", "stop"]);
-        compare(m[0].action.about, true);
+        compare(item(m, "System Settings…").cmd, ["qs", "ipc", "call", "settings", "open", "last"]);
+        compare(item(m, "Force Quit…").cmd, ["qs", "ipc", "call", "forcequit", "open"]);
+        compare(item(m, "Sleep").cmd, ["systemctl", "suspend"]);
+        compare(item(m, "Restart…").cmd, ["systemctl", "reboot"]);
+        compare(item(m, "Shut Down…").cmd, ["systemctl", "poweroff"]);
+        compare(item(m, "Lock Screen").cmd, ["loginctl", "lock-session"]);
+        compare(item(m, "Log Out alice…").cmd, ["uwsm", "stop"]);
+        compare(item(m, "About This Computer").about, true);
     }
 
     function test_confirmOnlyForDestructive() {
         var m = A.appleMenuModel("alice");
-        compare(m[4].action.confirm, null);
-        compare(m[8].action.confirm, null);
-        compare(m[5].action.confirm.button, "Restart");
-        compare(m[6].action.confirm.button, "Shut Down");
-        compare(m[9].action.confirm.button, "Log Out");
+        compare(item(m, "Sleep").confirm, null);
+        compare(item(m, "Lock Screen").confirm, null);
+        // Force Quit confirms inside its own sheet.
+        compare(item(m, "Force Quit…").confirm, null);
+        compare(item(m, "Restart…").confirm.button, "Restart");
+        compare(item(m, "Shut Down…").confirm.button, "Shut Down");
+        compare(item(m, "Log Out alice…").confirm.button, "Log Out");
     }
 
     function test_aboutParsing() {

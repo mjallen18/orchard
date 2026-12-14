@@ -27,6 +27,9 @@ hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
 -- belongs to the app.
 hl.bind("SUPER + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
 
+-- Force Quit (Cmd+Option+Esc; the slice sends it as the Ctrl+Cmd+Esc chord).
+hl.bind(ccmd .. " + Escape", hl.dsp.exec_cmd("qs ipc call forcequit open"))
+
 -- Cmd+Shift+` steps the front app's windows backwards (the slice sends
 -- it as the Ctrl+Cmd+` chord).
 hl.bind(ccmd .. " + grave", cycle_app_windows(-1))

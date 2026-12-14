@@ -176,6 +176,7 @@ Toshy keymap rewrites each shortcut into a chord only the generated
 | Fullscreen (bar hidden) | Super+Ctrl+F | Ctrl+Cmd+F |
 | Zoom (maximised, bar visible) | Super+Ctrl+Z | Ctrl+Cmd+Z |
 | Lock screen | Super+Ctrl+Q | Ctrl+Cmd+Q |
+| Force Quit Applications | Super+Alt+Esc | Cmd+Option+Esc |
 | Snap window to left / right half | Super+Ctrl+Left / Right | Ctrl+Cmd+Left / Right |
 | App switcher, next | Super+Tab | Cmd+Tab |
 | App switcher, previous | Super+Shift+Tab, Super+Ctrl+Tab | Cmd+Shift+Tab |
@@ -199,6 +200,10 @@ Screenshots go to `~/Pictures/Screenshots` and the clipboard.
 
 The volume, display brightness and keyboard backlight keys work in both
 modes, also on the lock screen, and show an overlay.
+
+Force Quit Applications is also in the Apple menu. It lists the running
+apps; after a confirmation the chosen app gets SIGTERM, and SIGKILL if its
+windows are still open 3 seconds later.
 
 ## Idle
 

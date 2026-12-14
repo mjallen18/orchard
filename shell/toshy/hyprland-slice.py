@@ -30,6 +30,8 @@ if DESKTOP_ENV == 'hyprland':
         C("Shift-RC-5"):        C("Super-Alt-C-4"),
         # Cmd+Option+H: restore every minimised/hidden window.
         C("RC-Alt-h"):          C("Super-Alt-C-Shift-h"),
+        # Cmd+Option+Esc: Force Quit.
+        C("RC-Alt-Esc"):        C("Super-Alt-C-Shift-Esc"),
         # Ctrl+Cmd: physical Ctrl is Super in GUI windows, LC in terminals.
         C("Super-RC-f"):        C("Super-Alt-C-Shift-f"),
         C("LC-RC-f"):           C("Super-Alt-C-Shift-f"),

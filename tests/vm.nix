@@ -136,6 +136,30 @@ pkgs.testers.runNixOSTest {
         machine.send_key("meta_l-q")
         wait_foots(0)
 
+    with subtest("Force Quit: Cmd+Option+Esc, then SIGTERM and SIGKILL"):
+        # Only the foot below: close any left from earlier subtests.
+        dispatch('function() orchard.quit("foot") end')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"foot\")'", timeout=30)
+        dispatch('hl.dsp.exec_cmd("foot")')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"foot\")'", timeout=60)
+        machine.send_key("meta_l-alt-esc")
+        machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-forcequit", timeout=30)
+        machine.sleep(2)
+        machine.screenshot("forcequit")
+        # The front app is picked; Return asks, Return again force-quits.
+        machine.send_key("ret")
+        machine.sleep(1)
+        machine.screenshot("forcequit-confirm")
+        # Hang it: a stopped process leaves SIGTERM pending, so only the
+        # SIGKILL escalation ends it.
+        machine.succeed("kill -STOP $(pgrep -u alice -x foot)")
+        machine.send_key("ret")
+        machine.wait_until_fails(as_user("alice", "hyprctl layers") + " | grep -q orchard-forcequit", timeout=30)
+        machine.sleep(1)
+        machine.succeed("pgrep -u alice -x foot")
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"foot\")'", timeout=30)
+        machine.fail("pgrep -u alice -x foot")
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

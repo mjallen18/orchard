@@ -137,7 +137,7 @@ hl.window_rule({
 
 -- Shell surfaces: blur the backdrop and let fully transparent pixels through.
 -- The shell must use exactly these layer namespaces.
-for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "orchard-dock", "orchard-spotlight", "orchard-switcher", "orchard-banners", "orchard-notifcentre", "orchard-osd" }) do
+for _, ns in ipairs({ "orchard-bar", "orchard-controlcentre", "orchard-menu", "orchard-dock", "orchard-spotlight", "orchard-switcher", "orchard-banners", "orchard-notifcentre", "orchard-osd", "orchard-forcequit" }) do
     hl.layer_rule({
         name         = ns .. "-blur",
         match        = { namespace = "^" .. ns .. "$" },
