@@ -156,6 +156,51 @@ in
       };
     };
 
+    # Settings System Settings can change (docs/settings-model.md). These
+    # become ~/.config/orchard/defaults.json; System Settings' changes
+    # override them until the value here changes. The defaults mirror
+    # shell/qml/lib/prefs.js (checked by prefs-defaults).
+    display.autoBrightness = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Automatic brightness from the ambient light sensor (System Settings > Displays).";
+    };
+    keyboard.autoBacklight = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Light the keyboard in low light (System Settings > Displays).";
+    };
+    dock = {
+      pins = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          "org.gnome.Nautilus"
+          "firefox"
+          "com.mitchellh.ghostty"
+          "codium"
+          "vesktop"
+          "claude-desktop"
+          "thunderbird"
+        ];
+        description = "Desktop entry ids (without .desktop) pinned to the Dock, left to right.";
+      };
+      magnify = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Magnify Dock icons under the pointer.";
+      };
+      autohide = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Hide the Dock until the pointer reaches the bottom edge.";
+      };
+      iconSize = lib.mkOption {
+        type = lib.types.ints.between 32 80;
+        default = 48;
+        description = "Dock icon size in logical pixels.";
+      };
+    };
+
     apps.enable = lib.mkEnableOption ''
       Orchard's app set: GNOME's image viewer (Loupe), PDF viewer (Papers),
       Text Editor, Calculator, system monitor (Resources), Disks and archive
@@ -311,6 +356,23 @@ in
             programs.ghostty = lib.mkIf ghosttyTerminal {
               enable = true;
               settings.window-decoration = lib.mkDefault "client";
+            };
+          }
+
+          # Settings defaults for the shell (services/Preferences.qml).
+          {
+            xdg.configFile."orchard/defaults.json".text = builtins.toJSON {
+              version = 1;
+              values = {
+                wallpaper = if cfg.wallpaper == null then "" else "${cfg.wallpaper}";
+                "display.autoBrightness" = cfg.display.autoBrightness;
+                "keyboard.autoBacklight" = cfg.keyboard.autoBacklight;
+                "dock.pins" = cfg.dock.pins;
+                "dock.magnify" = cfg.dock.magnify;
+                "dock.autohide" = cfg.dock.autohide;
+                "dock.iconSize" = cfg.dock.iconSize;
+              };
+              locked = [ ];
             };
           }
 

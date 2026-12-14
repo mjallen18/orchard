@@ -310,11 +310,15 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds(f"! grep -q dock.pins {conf}/overrides.json", timeout=30)
         # A new default for iconSize: the override (made over 48) is
         # dropped after a restart, and the value is the new default.
-        machine.succeed(as_user("alice", f"echo '{{\"version\": 1, \"values\": {{\"dock.iconSize\": 64}}}}' > {conf}/defaults.json"))
+        # home-manager's defaults.json is a store link: swap in a file with a
+        # new default (as a rebuild would), then put the link back.
+        nix_defaults = machine.succeed(f"readlink {conf}/defaults.json").strip()
+        assert json.loads(machine.succeed(f"cat {conf}/defaults.json"))["values"]["dock.iconSize"] == 48
+        machine.succeed(as_user("alice", f"rm {conf}/defaults.json && echo '{{\"version\": 1, \"values\": {{\"dock.iconSize\": 64}}}}' > {conf}/defaults.json"))
         machine.succeed(as_user("alice", "systemctl --user restart quickshell"))
         machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences get dock.iconSize") + " | grep -qx 64", timeout=60)
         machine.wait_until_succeeds(f"! grep -q dock.iconSize {conf}/overrides.json", timeout=30)
-        machine.succeed(f"rm {conf}/defaults.json")
+        machine.succeed(as_user("alice", f"ln -sf {nix_defaults} {conf}/defaults.json"))
         machine.succeed(as_user("alice", "systemctl --user restart quickshell"))
         machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences get dock.iconSize") + " | grep -qx 48", timeout=60)
         machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-dock", timeout=60)

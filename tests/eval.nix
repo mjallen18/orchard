@@ -515,6 +515,56 @@ in
       touch $out
     '';
 
+  # defaults.json: home-manager's defaults equal lib/prefs.js's schema
+  # (checked by the shell's own JS), and set options reach the file.
+  prefs-defaults =
+    let
+      defaultsOf = hm: builtins.fromJSON hm.xdg.configFile."orchard/defaults.json".text;
+      plain = defaultsOf full.home-manager.users.alice;
+      set = defaultsOf (nightHm {
+        dock.iconSize = 60;
+        dock.pins = [ "foot" ];
+        display.autoBrightness = true;
+      });
+      test = pkgs.writeText "tst_nixdefaults.qml" ''
+        import QtQuick
+        import QtTest
+        import "lib/prefs.js" as P
+
+        TestCase {
+            name: "NixDefaults"
+            function test_sameAsSchema() {
+                var nix = ${builtins.toJSON plain};
+                compare(nix.version, P.VERSION);
+                compare(Object.keys(nix.values).sort(), P.keys());
+                P.keys().forEach(function (k) {
+                    // The wallpaper's default depends on the configuration.
+                    if (k !== "wallpaper")
+                        compare(nix.values[k], P.SCHEMA[k].default, k);
+                });
+                compare(P.parseDefaults(JSON.stringify(nix)).values, nix.values);
+            }
+        }
+      '';
+    in
+    assert lib.assertMsg (
+      set.values."dock.iconSize" == 60
+      && set.values."dock.pins" == [ "foot" ]
+      && set.values."display.autoBrightness"
+    ) "set options missing from defaults.json: ${builtins.toJSON set.values}";
+    pkgs.runCommand "prefs-defaults"
+      {
+        nativeBuildInputs = [ pkgs.qt6.qtdeclarative ];
+        QT_QPA_PLATFORM = "offscreen";
+        QML_IMPORT_PATH = "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml";
+      }
+      ''
+        export HOME=$TMPDIR
+        mkdir t && cp -r ${../shell/qml/lib} t/lib && cp ${test} t/tst_nixdefaults.qml
+        qmltestrunner -input t/tst_nixdefaults.qml
+        touch $out
+      '';
+
   # The home-manager module without a working NixOS module reports the
   # friendly assertion rather than an obscure missing-attribute error.
   eval-hm-without-nixos =

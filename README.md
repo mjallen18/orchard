@@ -173,6 +173,12 @@ home-manager (`programs.orchard.*`):
 | `nightShift.enable` | `true` | Night Shift: runs hyprsunset and puts its button on Control Centre's Display card. |
 | `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. |
 | `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. |
+| `display.autoBrightness` | `false` | Automatic brightness from the ambient light sensor. A default: System Settings can override it (see Settings). |
+| `keyboard.autoBacklight` | `false` | Light the keyboard in low light. A default, like the next four. |
+| `dock.pins` | Nautilus, Firefox, Ghostty, VSCodium, Vesktop, Claude, Thunderbird | Desktop entry ids pinned to the Dock, left to right. |
+| `dock.magnify` | `false` | Magnify Dock icons under the pointer. |
+| `dock.autohide` | `false` | Hide the Dock until the pointer reaches the bottom edge. |
+| `dock.iconSize` | `48` | Dock icon size in logical pixels (32–80). |
 | `apps.enable` | `false` | Installs Orchard's app set (Loupe, Papers, Text Editor, Calculator, Resources, Disks, File Roller) and makes them and Nautilus the defaults for their file types. home-manager then owns `~/.config/mimeapps.list`: move an existing one aside first, or activation stops. Off, Orchard sets no file associations. |
 
 ## Keybindings
@@ -236,9 +242,10 @@ Settings changed in System Settings (wallpaper, automatic brightness, the
 keyboard backlight in low light, the Dock) are overrides on top of
 defaults:
 
-- `~/.config/orchard/defaults.json` holds the defaults, falling back to
-  `/etc/xdg/orchard/defaults.json`, then to the shell's built-in ones. It can
-  be written by hand.
+- `~/.config/orchard/defaults.json` holds the defaults. home-manager writes
+  it from the options below (`wallpaper`, `display.*`, `keyboard.*`,
+  `dock.*`); without home-manager, write it by hand. Missing keys fall back
+  to `/etc/xdg/orchard/defaults.json`, then to the shell's built-in ones.
 - `~/.config/orchard/overrides.json` holds what System Settings changed.
   An override is dropped once the default it replaced changes, so a new
   default always takes effect.
