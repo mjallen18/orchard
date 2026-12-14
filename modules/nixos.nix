@@ -290,6 +290,13 @@ in
 
         hardware.bluetooth.enable = lib.mkDefault true;
 
+        # Removable media in Nautilus: udisks2 mounts USB drives and SD cards
+        # for the active session (no password, polkit's defaults), gvfs adds
+        # its volume monitor, MTP phones, Trash and network shares. Both are
+        # off in NixOS unless a desktop manager turns them on.
+        services.udisks2.enable = lib.mkDefault true;
+        services.gvfs.enable = lib.mkDefault true;
+
         environment.systemPackages = [
           cfg.quickshellPackage
         ]

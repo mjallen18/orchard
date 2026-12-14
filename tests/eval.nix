@@ -70,6 +70,8 @@ let
         hardware.bluetooth.enable = false;
         services.upower.enable = false;
         services.gnome.gnome-keyring.enable = false;
+        services.udisks2.enable = false;
+        services.gvfs.enable = false;
       }
     ]).config;
   # Whether a PAM service unlocks the login keyring.
@@ -262,11 +264,16 @@ in
       !unlocksKeyring servicesOff "login" && !unlocksKeyring servicesOff "orchard-lock"
     ) "with the keyring off, login/orchard-lock still load pam_gnome_keyring";
     assert lib.assertMsg (
+      nixosOnly.services.udisks2.enable && nixosOnly.services.gvfs.enable
+    ) "udisks2 or gvfs is not enabled";
+    assert lib.assertMsg (
       !servicesOff.networking.networkmanager.enable
       && !servicesOff.services.pipewire.enable
       && !servicesOff.hardware.sensor.iio.enable
       && !servicesOff.hardware.bluetooth.enable
       && !servicesOff.services.upower.enable
+      && !servicesOff.services.udisks2.enable
+      && !servicesOff.services.gvfs.enable
     ) "a plain `false` did not turn a default service off";
     pkgs.runCommand "eval-nixos-only" { } ''
       echo ${drvPathOf nixosOnly} > $out

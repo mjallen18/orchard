@@ -46,6 +46,8 @@ them. By default Orchard shows Bing's picture of the day; set
   gnome-keyring with `mkDefault`. The login password unlocks it at the login
   screen, and the lock screen unlocks it again if something locked it. To use
   another provider (KeePassXC), set `services.gnome.gnome-keyring.enable = false`.
+- udisks2 and gvfs, for USB drives, phones (MTP), Trash and network shares
+  in Nautilus. The NixOS module enables them with `mkDefault`.
 - The default cursor, apple-cursor, is unfree. Allow it, even with
   `appearance.enable = false`: the NixOS module installs it for the login
   screen.

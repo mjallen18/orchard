@@ -25,6 +25,8 @@ pkgs.testers.runNixOSTest {
         qemu.options = [
           "-vga none"
           "-device virtio-gpu-pci"
+          # For the USB stick the removable-media subtest plugs in.
+          "-device qemu-xhci,id=xhci"
         ];
         memorySize = 4096;
         cores = 2;
@@ -60,7 +62,7 @@ pkgs.testers.runNixOSTest {
     };
 
   testScript = ''
-    import json, shlex
+    import json, shlex, subprocess
 
     def as_user(user, cmd):
         uid = machine.succeed(f"id -u {user}").strip()
@@ -159,6 +161,24 @@ pkgs.testers.runNixOSTest {
         machine.succeed("pgrep -u alice -x foot")
         machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"foot\")'", timeout=30)
         machine.fail("pgrep -u alice -x foot")
+
+    with subtest("a USB stick shows up in gio and mounts without a password"):
+        # A FAT image, hot-plugged as a removable USB disk.
+        img = machine.state_dir / "stick.img"
+        subprocess.run(["${pkgs.dosfstools}/bin/mkfs.vfat", "-n", "ORCHARD", "-C", str(img), "8192"], check=True)
+        machine.send_monitor_command(f"drive_add 0 if=none,id=stick,format=raw,file={img}")
+        machine.send_monitor_command("device_add usb-storage,bus=xhci.0,drive=stick,removable=on")
+        machine.wait_for_file("/dev/disk/by-label/ORCHARD")
+        # Run gio inside the session, so it gets the session's environment
+        # and bus, as Nautilus does. `gio mount -d` wants the device node,
+        # not a /dev/disk symlink.
+        dispatch('hl.dsp.exec_cmd("gio mount -l > /tmp/gio-list 2>&1")')
+        machine.wait_until_succeeds("grep -q ORCHARD /tmp/gio-list", timeout=60)
+        dispatch('hl.dsp.exec_cmd("gio mount -d $(readlink -f /dev/disk/by-label/ORCHARD) > /tmp/gio-mount 2>&1")')
+        try:
+            machine.wait_until_succeeds("findmnt /run/media/alice/ORCHARD", timeout=30)
+        finally:
+            print(machine.execute("cat /tmp/gio-list /tmp/gio-mount")[1])
 
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
