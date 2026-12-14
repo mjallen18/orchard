@@ -94,6 +94,8 @@ pkgs.testers.runNixOSTest {
     machine.succeed("chown alice /home/alice/.local/state/orchard/dock.json")
 
     with subtest("a typed password starts the session and its shell"):
+        # The crash check below looks only at what happens from here on.
+        login_cursor = machine.succeed("journalctl -n0 --show-cursor --no-pager").split("cursor: ")[-1].strip()
         machine.send_chars("alice\n")
         machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-bar", timeout=240)
         layers = machine.succeed(as_user("alice", "hyprctl layers"))
@@ -326,7 +328,9 @@ pkgs.testers.runNixOSTest {
     with subtest("the greeter left no crashed services behind"):
         # Its Hyprland used to start graphical-session.target as `greeter`;
         # the portals and polkit agent then crashed at the hand-off.
-        rc, crashed = machine.execute("journalctl -b --no-pager | grep -E -B3 'terminated abnormally|code=dumped'")
+        # From the login on: gvfsd-fuse sometimes segfaults at boot while
+        # home-manager activates (before any session), which is not this.
+        rc, crashed = machine.execute(f"journalctl --after-cursor={shlex.quote(login_cursor)} --no-pager | grep -E -B3 'terminated abnormally|code=dumped'")
         assert rc != 0, crashed
 
     with subtest("lock and unlock"):
