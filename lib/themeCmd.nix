@@ -38,10 +38,16 @@ pkgs.writeShellApplication {
       light) gtk=WhiteSur-Light icons=WhiteSur-light kvantum=WhiteSur scheme=prefer-light ;;
       *) gtk=WhiteSur-Dark icons=WhiteSur-dark kvantum=WhiteSurDark scheme=prefer-dark ;;
     esac
-    # WhiteSur's accent variants; its default is macOS blue.
+    # WhiteSur's accent variants (its default is macOS blue), and
+    # libadwaita's own accent, which it reads only through the settings
+    # portal (xdg-desktop-portal-gnome's, see modules/nixos.nix).
+    # WhiteSur icons the same way: WhiteSur-purple-light and so on.
+    adwAccent=$accent
     case $accent in
-      purple | pink | red | orange | yellow | green) gtk=$gtk-$accent ;;
-      graphite) gtk=$gtk-grey ;;
+      purple | pink | red | orange | yellow | green)
+        gtk=$gtk-$accent icons=WhiteSur-$accent-''${icons#WhiteSur-} ;;
+      graphite) gtk=$gtk-grey icons=WhiteSur-grey-''${icons#WhiteSur-} adwAccent=slate ;;
+      *) adwAccent=blue ;;
     esac
     case $cursor in
       white) cursorTheme=macOS-White ;;
@@ -60,6 +66,7 @@ pkgs.writeShellApplication {
     iface=/org/gnome/desktop/interface
     dconf write $iface/color-scheme "'$scheme'"
     dconf write $iface/gtk-theme "'$gtk'"
+    dconf write $iface/accent-color "'$adwAccent'"
     dconf write $iface/icon-theme "'$icons'"
     dconf write $iface/cursor-theme "'$cursorTheme'"
     dconf write $iface/cursor-size "$cursorSize"

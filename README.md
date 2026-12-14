@@ -48,6 +48,9 @@ them. By default Orchard shows Bing's picture of the day; set
   gnome-keyring as a default. The login password unlocks it at the login
   screen, and the lock screen unlocks it again if something locked it. To use
   another provider (KeePassXC), set `services.gnome.gnome-keyring.enable = false`.
+- The gtk, Hyprland and GNOME desktop portals. GNOME's answers only the
+  Settings portal (`xdg.portal.config.hyprland`), because it carries the
+  accent colour libadwaita apps read.
 - udisks2 and gvfs, for USB drives, phones (MTP), Trash and network shares
   in Nautilus. The NixOS module enables them as a default.
 - power-profiles-daemon, for Low Power Mode in Battery settings (the
@@ -170,7 +173,7 @@ home-manager (`programs.orchard.*`):
 | `appearance.mode` | `"dark"` | `"light"`, `"dark"` or `"auto"` (light from `auto.light` until `auto.dark`): the shell's own surfaces (menus, Control Centre, Spotlight, notifications, System Settings, the lock screen's notification and media cards; the login screen and what sits on the wallpaper stay as they are, as on macOS) and, with `enable`, WhiteSur GTK, Qt and icons and Ghostty's colours. The menu bar and Dock follow the wallpaper in either mode. Like the other `appearance` options but `enable` and the packages, a default System Settings > Appearance can override. |
 | `appearance.auto.light` | `"07:00"` | With `mode = "auto"`, when light mode starts (`HH:MM`, local time). |
 | `appearance.auto.dark` | `"19:00"` | With `mode = "auto"`, when dark mode starts. A light span may cross midnight; equal times mean always dark. |
-| `appearance.accent` | `"blue"` | Accent colour of the shell and, with `enable`, of WhiteSur GTK: `"blue"`, `"purple"`, `"pink"`, `"red"`, `"orange"`, `"yellow"`, `"green"` or `"graphite"`. |
+| `appearance.accent` | `"blue"` | Accent colour of the shell and, with `enable`, of apps: WhiteSur's matching GTK 3 and icon variants (the folders take it), and libadwaita's own accent (graphite is its slate) through GNOME's settings portal, since libadwaita apps such as Nautilus keep Adwaita's look. Choices: `"blue"`, `"purple"`, `"pink"`, `"red"`, `"orange"`, `"yellow"`, `"green"` or `"graphite"`. |
 | `appearance.cursor.style` | `"black"` | Apple cursor colour, `"black"` or `"white"`. |
 | `appearance.cursor.size` | `24` | Cursor size in pixels (16–64). |
 | `appearance.buttons` | `"left"` | Side of GTK title bars the window buttons sit on, `"left"` or `"right"`. |

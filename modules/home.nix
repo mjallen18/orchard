@@ -17,6 +17,17 @@ let
   wallpaperEnv = lib.optional (cfg.wallpaper != null) "ORCHARD_WALLPAPER=\"${cfg.wallpaper}\"";
   # The binds launch Ghostty: install and configure it.
   ghosttyTerminal = lib.head (lib.splitString " " cfg.terminal) == "ghostty";
+  # WhiteSur's accents (System Settings > Appearance > Accent colour).
+  accentVariants = [
+    "default"
+    "purple"
+    "pink"
+    "red"
+    "orange"
+    "yellow"
+    "green"
+    "grey"
+  ];
   # WhiteSur GTK in every accent, light and dark (not the solid variants).
   gtkTheme = pkgs.whitesur-gtk-theme.override {
     colorVariants = [
@@ -24,17 +35,37 @@ let
       "dark"
     ];
     opacityVariants = [ "normal" ];
-    themeVariants = [
-      "default"
-      "purple"
-      "pink"
-      "red"
-      "orange"
-      "yellow"
-      "green"
-      "grey"
-    ];
+    themeVariants = accentVariants;
   };
+  # WhiteSur's icon accents only recolour the folders, and building them
+  # with the theme (themeVariants) takes over half an hour. So each one is a
+  # small theme holding just its folders, inheriting WhiteSur, WhiteSur-light
+  # or WhiteSur-dark: WhiteSur-purple-light and so on.
+  iconAccents =
+    pkgs.runCommand "whitesur-icon-accents" { inherit (pkgs.whitesur-icon-theme) src; }
+      ''
+        for accent in ${lib.concatStringsSep " " (lib.remove "default" accentVariants)}; do
+          for variant in "" -light -dark; do
+            dir=$out/share/icons/WhiteSur-$accent$variant
+            mkdir -p $dir/places/scalable
+            cp $src/colors/color-$accent/*.svg $dir/places/scalable/
+            cat > $dir/index.theme <<EOF
+        [Icon Theme]
+        Name=WhiteSur-$accent$variant
+        Comment=WhiteSur$variant with $accent folders
+        Inherits=WhiteSur$variant
+        Directories=places/scalable
+
+        [places/scalable]
+        Size=64
+        Context=Places
+        MinSize=32
+        MaxSize=512
+        Type=Scalable
+        EOF
+          done
+        done
+      '';
   # System Settings > Appearance's applier (programs.orchard.appearance).
   themeCmd = shellLib.themeCmd {
     inherit pkgs gtkTheme;
@@ -628,6 +659,7 @@ in
                 # Both variants of each, for System Settings > Appearance.
                 gtkTheme
                 pkgs.whitesur-icon-theme
+                iconAccents
               ];
 
               # macOS look for apps: WhiteSur for GTK 3/4 and Qt (Kvantum),

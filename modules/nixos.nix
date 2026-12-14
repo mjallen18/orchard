@@ -278,10 +278,24 @@ in
         };
 
         # programs.hyprland enables xdg.portal and adds its own portal.
+        # GNOME's answers Settings only: the gtk one has no accent-color,
+        # the only place libadwaita reads the accent from. Hyprland's
+        # package ships the rest of this file (default=hyprland;gtk).
         xdg.portal = {
           extraPortals = [
             pkgs.xdg-desktop-portal-gtk
+            pkgs.xdg-desktop-portal-gnome
           ];
+          config.hyprland = {
+            default = [
+              "hyprland"
+              "gtk"
+            ];
+            "org.freedesktop.impl.portal.Settings" = [
+              "gnome"
+              "gtk"
+            ];
+          };
         };
 
         services.upower.enable = lib.mkDefault true;

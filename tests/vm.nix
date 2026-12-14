@@ -458,6 +458,22 @@ pkgs.testers.runNixOSTest {
         # Apps get the purple WhiteSur variant.
         wait_dconf("interface/gtk-theme", "'WhiteSur-Light-purple'")
         machine.wait_until_succeeds(f"grep -q 'WhiteSur-Light-purple/gtk-4.0' {cfg}/gtk-4.0/gtk.css", timeout=30)
+        # Folders: WhiteSur's icons in the accent.
+        wait_dconf("interface/icon-theme", "'WhiteSur-purple-light'")
+        machine.succeed(as_user("alice", "test -f $HOME/.nix-profile/share/icons/WhiteSur-purple-light/places/scalable/folder.svg"))
+        # libadwaita's own accent, which it reads only from the settings
+        # portal (GNOME's backend): an RGB triple.
+        wait_dconf("interface/accent-color", "'purple'")
+        machine.wait_until_succeeds(as_user("alice", "busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.Settings ReadOne ss org.freedesktop.appearance accent-color") + " | grep -q '^v (ddd) '", timeout=30)
+        # A GTK 4 entry, started as UWSM starts apps (a systemd user unit):
+        # its focus ring and selected text take the accent.
+        machine.succeed(as_user("alice", "systemd-run --user --unit=accent-probe zenity --entry --text=Accent --entry-text=purple"))
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"zenity\")'", timeout=60)
+        shot("light-app-accent")
+        machine.succeed(as_user("alice", "systemctl --user stop accent-probe"))
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"zenity\")'", timeout=30)
+        dispatch('hl.dsp.exec_cmd("pkill zenity")')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"zenity\")'", timeout=30)
         machine.succeed(as_user("alice", "notify-send -a Orchard 'Light mode' 'A banner and a Notification Centre card'"))
         shot("light-desktop")
         # An empty picker (the tiles); three quotes are two in Nix.
