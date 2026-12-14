@@ -205,6 +205,20 @@ function orchard.quit(class)
     each_of(class, false, function(w) hl.dispatch(hl.dsp.window.close({ window = w })) end)
 end
 
+-- Force Quit: SIGTERM (terminate) or SIGKILL (kill) to the client process of
+-- every window of `class`. The shell's own windows (System Settings) are
+-- never signalled: that would kill the shell, and the lock screen with it.
+local function signal_all(class, dsp)
+    if class == "org.quickshell" then return end
+    each_of(class, false, function(w) hl.dispatch(dsp(w)) end)
+end
+function orchard.terminate(class)
+    signal_all(class, function(w) return hl.dsp.window.signal({ signal = 15, window = w }) end)
+end
+function orchard.kill(class)
+    signal_all(class, function(w) return hl.dsp.window.kill({ window = w }) end)
+end
+
 -- Switch the focused monitor to a workspace (Hyprland creates a new id).
 function orchard.workspace(id)
     hl.dispatch(hl.dsp.focus({ workspace = tostring(id) }))

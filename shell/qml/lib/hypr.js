@@ -15,6 +15,8 @@ var ACTIONS = {
     hide: ["class"],
     hide_others: ["class"],
     quit: ["class"],
+    terminate: ["class"],
+    kill: ["class"],
     workspace: ["workspace"]
 };
 
