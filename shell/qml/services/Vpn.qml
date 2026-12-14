@@ -18,7 +18,7 @@ Item {
 
     visible: false
 
-    readonly property var networks: Settings.nebulaNetworks.filter(n => n && V.validName(n.name))
+    readonly property var networks: Machine.nebulaNetworks.filter(n => n && V.validName(n.name))
     readonly property var names: root.networks.map(n => n.name)
     readonly property bool present: root.networks.length > 0
     // A view lists the networks: status every vpnPollMs, and addresses.

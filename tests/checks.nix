@@ -24,7 +24,7 @@ let
   # A generated tree as the module would build it for a notched laptop.
   shellConfig = shellLib.mkShellConfig {
     inherit pkgs;
-    settings = {
+    machine = {
       loginUser = "alice";
       displayName = "Alice";
       notch = {
@@ -250,7 +250,7 @@ in
           done
         done
         # Run the tests and lint on the source tree and on a generated one
-        # (rendered Settings.qml, resolved icons, no tests/).
+        # (rendered Machine.qml, resolved icons, no tests/).
         for tree in $qml ${shellConfig}; do
           qmltestrunner -input $qml/tests -import $tree
 
@@ -274,8 +274,8 @@ in
           fi
         done
         [ ! -e ${shellConfig}/tests ] || { echo "generated tree still has tests/"; exit 1; }
-        grep -qF 'loginUser: "alice"' ${shellConfig}/Settings.qml || { echo "generated Settings.qml lacks loginUser"; exit 1; }
-        grep -qF 'wallpaper: "/nix/store/example-wallpaper.jpg"' ${shellConfig}/Settings.qml || { echo "generated Settings.qml lacks wallpaper"; exit 1; }
+        grep -qF 'loginUser: "alice"' ${shellConfig}/Machine.qml || { echo "generated Machine.qml lacks loginUser"; exit 1; }
+        grep -qF 'wallpaper: "/nix/store/example-wallpaper.jpg"' ${shellConfig}/Machine.qml || { echo "generated Machine.qml lacks wallpaper"; exit 1; }
         [ -s ${shellConfig}/icons/wifi-2.svg ] || { echo "generated tree lacks resolved icons"; exit 1; }
         touch $out
       '';

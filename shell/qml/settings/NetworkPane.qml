@@ -27,7 +27,7 @@ Column {
     // uuid -> true while `nmcli connection up/down` runs.
     property var busy: ({})
     property string _devText: ""
-    readonly property var nebulaDevices: Settings.nebulaNetworks.map(n => String(n.device || "")).filter(d => d !== "")
+    readonly property var nebulaDevices: Machine.nebulaNetworks.map(n => String(n.device || "")).filter(d => d !== "")
 
     spacing: Tokens.setSectionGap
 

@@ -13,12 +13,12 @@ import "lib/greeter.js" as G
 ShellRoot {
     id: root
 
-    readonly property string loginUser: Settings.loginUser
+    readonly property string loginUser: Machine.loginUser
 
     // The greeter user cannot read the login user's home, so it uses the
-    // configured file (Settings.wallpaper) or else fetches the picture
+    // configured file (Machine.wallpaper) or else fetches the picture
     // itself. Until it loads (or if the network is down) the fallback shows.
-    readonly property var wallpaper: G.wallpaperSource(Settings.wallpaper)
+    readonly property var wallpaper: G.wallpaperSource(Machine.wallpaper)
     property url imageUrl: root.wallpaper.url
     // The greetd conversation; every decision is in lib/greeter.js.
     property var g: G.initial()
@@ -153,7 +153,7 @@ ShellRoot {
 
                 Avatar {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    name: Settings.displayName !== "" ? Settings.displayName : Settings.loginUser
+                    name: Machine.displayName !== "" ? Machine.displayName : Machine.loginUser
                     fill: Tokens.lockControlTint
                 }
 

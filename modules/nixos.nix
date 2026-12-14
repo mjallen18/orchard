@@ -16,7 +16,7 @@ let
   inherit (shellLib) render icons mkShellConfig;
   shellConfig = mkShellConfig {
     inherit pkgs;
-    settings = {
+    machine = {
       loginUser = cfg.user;
       inherit (cfg) displayName notch wallpaper;
       inherit nebulaNetworks;

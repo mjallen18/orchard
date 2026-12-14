@@ -45,7 +45,7 @@ PanelWindow {
     // Only the configured output has a notch; other monitors use the full width.
     // qmllint disable missing-property
     readonly property var notch: Layout.notchFor(
-        screen ? screen.name : "", Settings.notchOutput, Settings.notchLeft, Settings.notchRight)
+        screen ? screen.name : "", Machine.notchOutput, Machine.notchLeft, Machine.notchRight)
     // qmllint enable missing-property
     readonly property bool hasNotch: notch !== null
     readonly property real notchL: hasNotch ? notch.left : width

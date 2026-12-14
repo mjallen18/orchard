@@ -7,7 +7,7 @@ MenuSurface {
     id: root
 
     // Account shown in "Log Out <user>…".
-    property string user: Settings.displayName !== "" ? Settings.displayName : Settings.loginUser
+    property string user: Machine.displayName !== "" ? Machine.displayName : Machine.loginUser
 
     anchorX: Tokens.barPaddingX
     model: AppleLib.appleMenuModel(user)

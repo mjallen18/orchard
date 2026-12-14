@@ -93,7 +93,7 @@ function step(state, ev) {
 }
 
 // Where the login screen's picture comes from. A configured local file
-// (Settings.wallpaper) is used as is and nothing is fetched; otherwise
+// (Machine.wallpaper) is used as is and nothing is fetched; otherwise
 // greeter.qml downloads Bing's picture of the day.
 function wallpaperSource(file) {
     if (file)

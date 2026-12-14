@@ -87,7 +87,7 @@ WlSessionLockSurface {
 
             Avatar {
                 anchors.horizontalCenter: parent.horizontalCenter
-                name: Settings.displayName !== "" ? Settings.displayName : Settings.loginUser
+                name: Machine.displayName !== "" ? Machine.displayName : Machine.loginUser
                 fill: Tokens.lockControlTint
             }
 

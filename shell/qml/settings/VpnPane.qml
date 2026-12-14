@@ -5,7 +5,7 @@ import ".."
 import "../lib/vpn.js" as V
 
 // System Settings > VPN: each Nebula network from services.nebula.networks
-// (Settings.nebulaNetworks), with its status and a switch that starts or
+// (Machine.nebulaNetworks), with its status and a switch that starts or
 // stops nebula@<name>.service. State and toggling live in the shared
 // services/Vpn.qml, which polls while this pane is shown.
 Column {
