@@ -247,6 +247,13 @@ pkgs.testers.runNixOSTest {
         machine.succeed("ss -Hltn 'sport = :631' | grep -qE '127.0.0.1|\\[::1\\]'")
         machine.fail("ss -Hltn 'sport = :631' | grep -vE '127.0.0.1|\\[::1\\]'")
 
+    with subtest("Notification Centre shows the Calendar widget"):
+        machine.succeed(as_user("alice", "qs ipc --any-display call notifications toggle"))
+        machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-notifcentre", timeout=30)
+        machine.sleep(2)
+        machine.screenshot("calendar")
+        machine.succeed(as_user("alice", "qs ipc --any-display call notifications toggle"))
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

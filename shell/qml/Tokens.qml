@@ -308,6 +308,14 @@ QtObject {
     readonly property int ncPadding: 0
     readonly property int ncGroupGap: 10
     readonly property int ncHeaderFont: 15
+    // Notification Centre's Calendar widget (macOS's month widget).
+    readonly property color calendarAccent: "#ff453a" // macOS dark-mode system red
+    readonly property int calendarPadding: 14
+    readonly property int calendarMonthFont: 13
+    readonly property int calendarWeekdayFont: 10
+    readonly property int calendarDayFont: 11
+    readonly property int calendarRowHeight: 22
+    readonly property int calendarTodaySize: 20
     readonly property int notifHistoryMax: 100
     readonly property int notifHistoryMaxAgeMs: 604800000
     readonly property int notifSaveDelayMs: 500

@@ -253,17 +253,6 @@ PanelWindow {
                 }
             }
 
-            Text {
-                visible: root.groupList.length === 0
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: header.y + header.height + Tokens.ncGroupGap
-                text: "No Notifications"
-                color: Tokens.textSecondary
-                font.family: Tokens.fontFamily
-                font.pixelSize: Tokens.ncHeaderFont
-                font.weight: Font.DemiBold
-            }
-
             Flickable {
                 x: Tokens.ncPadding
                 y: header.y + header.height + Tokens.ncGroupGap
@@ -278,6 +267,21 @@ PanelWindow {
                     id: list
                     width: parent.width
                     spacing: Tokens.ncGroupGap
+
+                    CalendarWidget {
+                        width: list.width
+                    }
+
+                    Text {
+                        visible: root.groupList.length === 0
+                        width: list.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "No Notifications"
+                        color: Tokens.textSecondary
+                        font.family: Tokens.fontFamily
+                        font.pixelSize: Tokens.ncHeaderFont
+                        font.weight: Font.DemiBold
+                    }
 
                     Repeater {
                         model: root.groupList
