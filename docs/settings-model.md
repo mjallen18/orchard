@@ -1,6 +1,6 @@
 # Settings model
 
-Status: design, agreed with Matt on 2026-12-13. Nothing here is built yet.
+Status: agreed with Matt on 2026-12-13. Version 1 steps 1–4 are built; the panes (step 5) and version 2 are not.
 
 Orchard has one store for user settings. Nix or a hand-written file sets the
 defaults. Changes made in System Settings override them. An export turns the
@@ -21,7 +21,7 @@ overrides back into Nix.
 | File | Written by | Holds |
 | --- | --- | --- |
 | `$XDG_CONFIG_HOME/orchard/defaults.json` | home-manager, or by hand | Default values (+ `locked`, later) |
-| `$XDG_CONFIG_DIRS/orchard/defaults.json` | the system, by hand | Fallback when the user has none |
+| `/etc/xdg/orchard/defaults.json` | the system, by hand | Keys the user's file doesn't set |
 | `$XDG_CONFIG_HOME/orchard/overrides.json` | the shell only | Values changed in System Settings |
 
 ```json
@@ -83,9 +83,10 @@ in sync.
 
 - `value(key)`, `set(key, v)`, `reset(key)`, `isOverridden(key)`,
   `isLocked(key)`
-- `changed(key)` signal
-- `exportNix()`, which returns the snippet below
-- IPC target `preferences`: `get`, `set`, `reset`, `export`
+- `settingChanged(key)` signal
+- `exportNix()`, which returns the snippet below, and `saveExport()`, which
+  saves and copies it
+- IPC target `preferences`: `get`, `set`, `reset`, `exportNix`, `saveExport`
 
 All logic that doesn't touch QML types goes in `lib/prefs.js` and is unit
 tested: merging, dropping stale overrides, type checks, migration and export.
