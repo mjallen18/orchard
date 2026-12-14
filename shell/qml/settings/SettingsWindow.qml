@@ -55,7 +55,7 @@ FloatingWindow {
         width: Tokens.setTrafficSize
         height: Tokens.setTrafficSize
         radius: width / 2
-        color: light.live ? light.tint : Qt.rgba(1, 1, 1, 0.18)
+        color: light.live ? light.tint : Tokens.setTrafficOff
         border.width: 0.5
         border.color: Qt.rgba(0, 0, 0, 0.25)
         MouseArea {
@@ -151,7 +151,7 @@ FloatingWindow {
                             x: 6 + Tokens.setSidebarTile + 8
                             anchors.verticalCenter: parent.verticalCenter
                             text: item.modelData.label
-                            color: Tokens.textPrimary
+                            color: item.selected ? Tokens.textOnAccent : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.setFontSize
                         }

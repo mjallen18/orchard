@@ -60,6 +60,7 @@ pkgs.testers.runNixOSTest {
         pkgs.libsecret
         # A GTK 4 app for the Appearance screenshot.
         pkgs.zenity
+        pkgs.libnotify
       ];
     };
 
@@ -445,6 +446,57 @@ pkgs.testers.runNixOSTest {
         wait_dconf("interface/color-scheme", "'prefer-dark'")
         wait_dconf("interface/font-name", "'Inter 11'")
         machine.succeed(f"grep -q 'WhiteSur-Dark/gtk-4.0' {cfg}/gtk-4.0/gtk.css")
+
+    with subtest("light mode: the shell's surfaces follow, with the accent"):
+        def ipc(args):
+            machine.succeed(as_user("alice", f"qs ipc --any-display call {args}"))
+        def shot(name):
+            machine.sleep(2)
+            machine.screenshot(name)
+        assert pref("set appearance.mode '\"light\"'") == "ok"
+        assert pref("set appearance.accent '\"purple\"'") == "ok"
+        # Apps get the purple WhiteSur variant.
+        wait_dconf("interface/gtk-theme", "'WhiteSur-Light-purple'")
+        machine.wait_until_succeeds(f"grep -q 'WhiteSur-Light-purple/gtk-4.0' {cfg}/gtk-4.0/gtk.css", timeout=30)
+        machine.succeed(as_user("alice", "notify-send -a Orchard 'Light mode' 'A banner and a Notification Centre card'"))
+        shot("light-desktop")
+        # An empty picker (the tiles); three quotes are two in Nix.
+        ipc("controlcentre open '''")
+        shot("light-controlcentre")
+        ipc("controlcentre close")
+        ipc("applemenu open")
+        shot("light-applemenu")
+        ipc("applemenu close")
+        ipc("spotlight toggle")
+        machine.sleep(1)
+        machine.send_chars("foo")
+        shot("light-spotlight")
+        machine.send_key("esc")
+        ipc("notifications toggle")
+        shot("light-notifications")
+        ipc("notifications toggle")
+        ipc("settings open appearance")
+        shot("light-settings")
+        settings_close()
+        ipc("forcequit open")
+        shot("light-forcequit")
+        machine.send_key("esc")
+        # Auto by the clock: light from just before now to just after.
+        now = machine.succeed("date +%H:%M").strip()
+        h, m = map(int, now.split(":"))
+        before = f"{(h * 60 + m - 1) // 60 % 24:02d}:{(h * 60 + m - 1) % 60:02d}"
+        after = f"{(h * 60 + m + 2) // 60 % 24:02d}:{(h * 60 + m + 2) % 60:02d}"
+        assert pref("set appearance.mode '\"dark\"'") == "ok"
+        wait_dconf("interface/color-scheme", "'prefer-dark'")
+        assert pref(f"set appearance.auto.light '\"{before}\"'") == "ok"
+        assert pref(f"set appearance.auto.dark '\"{after}\"'") == "ok"
+        assert pref("set appearance.mode '\"auto\"'") == "ok"
+        wait_dconf("interface/color-scheme", "'prefer-light'")
+        # ...and dark once the light span ends, without being touched.
+        machine.wait_until_succeeds(as_user("alice", "dconf read /org/gnome/desktop/interface/color-scheme") + " | grep -qxF \"'prefer-dark'\"", timeout=240)
+        # Light for the lock screen below.
+        assert pref("set appearance.mode '\"light\"'") == "ok"
+        wait_dconf("interface/color-scheme", "'prefer-light'")
 
     with subtest("the greeter left no crashed services behind"):
         # Its Hyprland used to start graphical-session.target as `greeter`;

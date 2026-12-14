@@ -18,7 +18,7 @@ Item {
         anchors.fill: parent
         radius: Tokens.menuItemRadius
         visible: root.collapsible && mouse.containsMouse
-        color: Qt.rgba(1, 1, 1, 0.08)
+        color: Tokens.subtleFill
     }
     Text {
         x: Tokens.menuItemPaddingX

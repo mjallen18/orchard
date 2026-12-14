@@ -1,11 +1,18 @@
 pragma Singleton
 import QtQuick
+import "lib/appearance.js" as A
 
 // Every look value of the shell lives here and nowhere else.
 // All numbers are logical px at the internal panel's scale 2 (1728x1117).
 // Values marked "tune" are from memory of macOS 26, not yet compared against
 // reference screenshots.
 QtObject {
+    // Light or dark mode and the accent (System Settings > Appearance; set
+    // by shell.qml and lock.qml from Preferences, and by the NixOS module
+    // for the login screen).
+    property bool dark: true
+    property string accentName: "blue"
+
     // Geometry of the top bar / notch strip.
     readonly property int barHeight: 37
 
@@ -26,11 +33,11 @@ QtObject {
     readonly property int tileRadius: 14 // tune
 
     // Colours.
-    readonly property color glassTint: Qt.rgba(30 / 255, 30 / 255, 30 / 255, 0.35) // tune
-    readonly property color glassTintLight: Qt.rgba(246 / 255, 246 / 255, 246 / 255, 0.55) // tune
-    readonly property color textPrimary: Qt.rgba(1, 1, 1, 0.92) // tune
-    readonly property color textSecondary: Qt.rgba(1, 1, 1, 0.55) // tune
-    readonly property color accent: "#0a84ff" // tune
+    readonly property color textPrimary: dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0, 0, 0, 0.85) // tune
+    readonly property color textSecondary: dark ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.50) // tune
+    readonly property color accent: A.accent(accentName, dark)
+    // Text and glyphs on an accent fill (selected rows, primary buttons).
+    readonly property color textOnAccent: "white"
 
     // Motion. Long enough that no single frame at 120 Hz jumps far: the old
     // 150 / 250 ms with a front-loaded curve moved half the distance in the
@@ -67,7 +74,10 @@ QtObject {
     readonly property int barItemRadius: 11 // capsule at the 22 px item height
     readonly property int barItemPaddingX: 11
     readonly property int barItemHeight: 22
-    // Over a bright wallpaper macOS turns the clear bar's contents dark.
+    // The clear bar's contents follow the wallpaper, not the mode: light
+    // over a dark wallpaper, dark over a bright one, as on macOS.
+    readonly property color barTextLightColor: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color barHoverLight: Qt.rgba(1, 1, 1, 0.22)
     readonly property color barTextDarkColor: Qt.rgba(0, 0, 0, 0.85)
     readonly property color barHoverDark: Qt.rgba(0, 0, 0, 0.12)
     readonly property int menuMinWidth: 220
@@ -85,11 +95,11 @@ QtObject {
     readonly property int buttonPaddingX: 10
     readonly property int menuSlide: 4
     readonly property int menuTopGap: 2
-    readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.22)
-    readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color hoverFill: dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.10)
+    readonly property color separatorColor: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.10)
     // Menus have a fainter rim than Control Centre modules (ccRim).
-    readonly property color menuRim: Qt.rgba(1, 1, 1, 0.25)
-    readonly property color menuTint: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.55) // tune
+    readonly property color menuRim: dark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(1, 1, 1, 0.70)
+    readonly property color menuTint: dark ? Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.55) : Qt.rgba(246 / 255, 246 / 255, 246 / 255, 0.88) // tune
 
     // Apple menu submenu, confirm sheet and About panel (all "tune").
     readonly property int submenuIndent: 14 // tune
@@ -106,19 +116,19 @@ QtObject {
     readonly property int sheetTitleSize: 13
     readonly property int sheetButtonHeight: 26
     readonly property int sheetButtonGap: 6
-    readonly property color sheetButtonFill: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color sheetButtonFill: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
     // Force Quit (Cmd+Option+Esc): a wider sheet with the app list.
     readonly property int forceQuitWidth: 340 // tune
     readonly property int forceQuitListHeight: 210 // tune
     readonly property int forceQuitRowHeight: 26 // tune
     readonly property int forceQuitIconSize: 18 // tune
-    readonly property color forceQuitListFill: Qt.rgba(0, 0, 0, 0.20) // tune
+    readonly property color forceQuitListFill: dark ? Qt.rgba(0, 0, 0, 0.20) : Qt.rgba(1, 1, 1, 0.60) // tune
     // Push buttons (About panel, notifications): macOS 27 About This Mac
     // "More Info..." is 24 pt tall with 6 pt corners.
     readonly property int buttonHeight: 24
     readonly property int buttonRadius: 6
     readonly property int buttonMinWidth: 84
-    readonly property color buttonFill: Qt.rgba(1, 1, 1, 0.18) // tune
+    readonly property color buttonFill: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.08) // tune
     // About panel: macOS 27 About This Mac (Apple Support screenshot, 2x).
     readonly property int aboutWidth: 280
     readonly property int aboutPaddingY: 26
@@ -160,7 +170,7 @@ QtObject {
     readonly property int setDetailsSheetWidth: 620 // tune
     readonly property int setDetailsSidebarWidth: 132 // tune
     // Pop-up button menus in System Settings.
-    readonly property color setPopUpFill: "#323234" // tune
+    readonly property color setPopUpFill: dark ? "#323234" : "#f6f6f6" // tune
     // System Settings > Network: nmcli re-read while the pane shows.
     readonly property int networkPollMs: 3000
     readonly property int ccTileHeight: ccCell
@@ -172,13 +182,16 @@ QtObject {
     readonly property int ccModuleRadius: 30 // non-capsule modules (sliders, Now Playing)
     // Liquid-glass module: faint white fill over the blur, a bright rim, and a
     // top sheen.
-    readonly property color ccCardFill: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color ccRim: Qt.rgba(1, 1, 1, 0.40)
-    readonly property color ccSheen: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color ccIconOffFill: Qt.rgba(1, 1, 1, 0.18)
-    readonly property color ccDiscOn: "white"
-    readonly property color ccFieldFill: Qt.rgba(0, 0, 0, 0.25)
-    readonly property color errorColor: "#ff6961"
+    readonly property color ccCardFill: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.80)
+    readonly property color ccRim: dark ? Qt.rgba(1, 1, 1, 0.40) : Qt.rgba(1, 1, 1, 0.75)
+    readonly property color ccSheen: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.35)
+    readonly property color ccIconOffFill: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.08)
+    // An "on" toggle: a white disc with an accent glyph in dark mode, an
+    // accent disc with a white glyph in light mode, as on macOS.
+    readonly property color ccDiscOn: dark ? "white" : accent
+    readonly property color ccGlyphOn: dark ? accent : "white"
+    readonly property color ccFieldFill: dark ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(0, 0, 0, 0.06)
+    readonly property color errorColor: dark ? "#ff6961" : "#ff3b30"
     // Menu-bar privacy dots (macOS's colours): microphone, camera, screen.
     readonly property color privacyMic: "#ff9f0a"
     readonly property color privacyCamera: "#30d158"
@@ -192,9 +205,9 @@ QtObject {
     readonly property int ccSliderPadY: 12
     readonly property int ccSliderTrackHeight: 5
     readonly property int ccSliderHitHeight: 16
-    readonly property color ccSliderTrack: Qt.rgba(1, 1, 1, 0.22)
-    readonly property color ccSliderFill: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color ccSliderGlyph: Qt.rgba(1, 1, 1, 0.85)
+    readonly property color ccSliderTrack: dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.12)
+    readonly property color ccSliderFill: dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.98)
+    readonly property color ccSliderGlyph: dark ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0, 0, 0, 0.55)
     readonly property int ccSliderGlyphSize: 14
     readonly property int ccActionSize: 26 // Sound's output button
     readonly property int ccArtSize: 44
@@ -220,7 +233,7 @@ QtObject {
     readonly property int dockThumbWidth: 64
     readonly property int dockThumbRadius: 6
     readonly property int dockThumbBadgeSize: 20
-    readonly property color dockThumbBorder: Qt.rgba(1, 1, 1, 0.25)
+    readonly property color dockThumbBorder: dark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(0, 0, 0, 0.15)
     readonly property int dockTooltipGap: 10
     readonly property int dockTooltipDelayMs: 500
     readonly property int dockTooltipHeight: 28
@@ -257,8 +270,7 @@ QtObject {
     readonly property int spotlightFileDebounceMs: 150
     readonly property int spotlightFileTimeoutMs: 1500
     readonly property int spotlightCalcTimeoutMs: 2000
-    // macOS accent blue.
-    readonly property color spotlightSelectionColor: Qt.rgba(0.0, 0.48, 1.0, 0.85)
+    readonly property color spotlightSelectionColor: Qt.alpha(accent, 0.85)
     readonly property color spotlightSelectedText: "white"
     readonly property int spotlightPadding: 10
     readonly property int spotlightRowRadius: 10
@@ -274,7 +286,7 @@ QtObject {
     readonly property int switcherSpacing: 12
     readonly property int switcherRadius: 28
     readonly property int switcherSelectRadius: 18
-    readonly property color switcherSelectColor: Qt.rgba(1, 1, 1, 0.18)
+    readonly property color switcherSelectColor: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.10)
     readonly property int switcherShowDelayMs: 140
     // Backstop only: a missed release must never leave an exclusive-focus
     // surface eating keys. Restarted on every Tab; expiry commits.
@@ -283,7 +295,7 @@ QtObject {
     readonly property int switcherLabelFont: 13
     readonly property int switcherMinIconSize: 32
     readonly property int switcherLabelGap: 8
-    readonly property color switcherLabelColor: "white"
+    readonly property color switcherLabelColor: dark ? "white" : Qt.rgba(0, 0, 0, 0.85)
 
     // Notifications
     readonly property int notifWidth: 344
@@ -315,7 +327,8 @@ QtObject {
     readonly property int ncGroupGap: 10
     readonly property int ncHeaderFont: 15
     // Notification Centre's Calendar widget (macOS's month widget).
-    readonly property color calendarAccent: "#ff453a" // macOS dark-mode system red
+    // macOS's system red.
+    readonly property color calendarAccent: dark ? "#ff453a" : "#ff3b30"
     readonly property int calendarPadding: 14
     readonly property int calendarMonthFont: 13
     readonly property int calendarWeekdayFont: 10
@@ -351,6 +364,12 @@ QtObject {
     readonly property color lockScrimColor: Qt.rgba(0, 0, 0, 0.35)
     readonly property int lockScrimHeight: 320
     readonly property color lockControlTint: Qt.rgba(0, 0, 0, 0.28)
+    // What sits on the wallpaper (name, monogram, field text, messages) is
+    // light in both modes, as on macOS; only the cards follow the mode.
+    readonly property color lockInk: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color lockInkSecondary: Qt.rgba(1, 1, 1, 0.60)
+    readonly property color lockSelection: Qt.rgba(1, 1, 1, 0.22)
+    readonly property color lockError: "#ff6961"
     readonly property int lockRowHeight: 52
     readonly property int lockRowRadius: 18
     readonly property int lockRowIconSize: 28
@@ -383,12 +402,12 @@ QtObject {
     // System Settings window (all "tune" until measured against macOS 27).
     readonly property int setWidth: 715 // tune
     readonly property int setHeight: 620 // tune
-    readonly property color setWindowFill: "#1e1e1e" // tune
+    readonly property color setWindowFill: dark ? "#1e1e1e" : "#f0f0f0" // tune
     readonly property int setSidebarWidth: 215 // tune
     // The macOS 27 sidebar floats inside the window, inset and rounded.
     readonly property int setSidebarInset: 8 // tune
     readonly property int setSidebarRadius: 16 // tune
-    readonly property color setSidebarFill: Qt.rgba(1, 1, 1, 0.06) // tune
+    readonly property color setSidebarFill: dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04) // tune
     readonly property int setSidebarRowHeight: 30 // tune
     readonly property int setSidebarTile: 22 // tune
     readonly property int setTrafficSize: 12 // tune
@@ -397,8 +416,8 @@ QtObject {
     readonly property int setTitleSize: 15 // tune
     readonly property int setPadding: 20 // tune
     readonly property int setGroupRadius: 12 // tune
-    readonly property color setGroupFill: Qt.rgba(1, 1, 1, 0.05) // tune
-    readonly property color setSeparator: Qt.rgba(1, 1, 1, 0.08) // tune
+    readonly property color setGroupFill: dark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(0, 0, 0, 0.035) // tune
+    readonly property color setSeparator: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08) // tune
     readonly property int setRowHeight: 40 // tune
     readonly property int setRowPadX: 12 // tune
     readonly property int setRowTile: 26 // tune
@@ -408,7 +427,14 @@ QtObject {
     readonly property int setCaptionSize: 11 // tune
     readonly property int setButtonHeight: 22 // tune
     readonly property int setButtonPadX: 10 // tune
-    readonly property color setButtonFill: Qt.rgba(1, 1, 1, 0.12) // tune
+    readonly property color setButtonFill: dark ? Qt.rgba(1, 1, 1, 0.12) : "#ffffff" // tune
+    // Progress and level tracks (storage, battery, input level, sliders),
+    // their tick marks, and a faint fill for hover and thumbnail frames.
+    readonly property color trackFill: dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)
+    readonly property color tickFill: dark ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(0, 0, 0, 0.25)
+    readonly property color subtleFill: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.05)
+    readonly property color setTrafficOff: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.15)
+    readonly property color setSheetFill: dark ? "#2a2a2c" : "#fafafa" // tune
     readonly property color setTileBlue: "#0a84ff" // tune
     readonly property color setConnectedDot: "#32d74b" // tune
     readonly property int setSheetWidth: 420 // tune

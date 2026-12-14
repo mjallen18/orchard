@@ -36,7 +36,7 @@ GlassModule {
         Glyph {
             anchors.centerIn: parent
             name: root.iconName
-            color: root.on ? Tokens.accent : Tokens.textPrimary
+            color: root.on ? Tokens.ccGlyphOn : Tokens.textPrimary
         }
 
         MouseArea {

@@ -33,7 +33,7 @@ Item {
         height: 4
         radius: 2
         anchors.verticalCenter: parent.verticalCenter
-        color: Qt.rgba(1, 1, 1, 0.16)
+        color: Tokens.trackFill
 
         Rectangle {
             width: track.width * root.shown
@@ -52,7 +52,7 @@ Item {
             width: 2
             height: 4
             radius: 1
-            color: Qt.rgba(1, 1, 1, 0.3)
+            color: Tokens.tickFill
         }
     }
 

@@ -61,8 +61,8 @@ Item {
             anchors.rightMargin: height / 2 + (caps.visible ? caps.width : 0)
             verticalAlignment: TextInput.AlignVCenter
             echoMode: TextInput.Password
-            color: Tokens.textPrimary
-            selectionColor: Tokens.hoverFill
+            color: Tokens.lockInk
+            selectionColor: Tokens.lockSelection
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.lockNameFont
             clip: true
@@ -88,7 +88,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 visible: input.text === ""
                 text: "Enter Password"
-                color: Tokens.textSecondary
+                color: Tokens.lockInkSecondary
                 font: input.font
             }
         }
@@ -100,7 +100,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.capsLock
             text: "⇪"
-            color: Tokens.textPrimary
+            color: Tokens.lockInk
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.lockNameFont
         }
@@ -116,7 +116,7 @@ Item {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
         text: root.message
-        color: root.messageIsError ? Tokens.errorColor : Tokens.textSecondary
+        color: root.messageIsError ? Tokens.lockError : Tokens.lockInkSecondary
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.lockMessageFont
     }

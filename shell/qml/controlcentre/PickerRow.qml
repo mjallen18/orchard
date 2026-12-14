@@ -24,7 +24,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.menuItemRadius
-        color: mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+        color: mouse.containsMouse ? Tokens.subtleFill : "transparent"
     }
 
     Rectangle {
@@ -49,7 +49,7 @@ Item {
             anchors.centerIn: parent
             implicitSize: 14
             name: root.iconName
-            color: "white"
+            color: root.checked ? "white" : Tokens.textPrimary
         }
     }
 

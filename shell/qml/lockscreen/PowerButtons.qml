@@ -53,7 +53,7 @@ Row {
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
                     text: entry.modelData.glyph
-                    color: Tokens.textPrimary
+                    color: Tokens.lockInk
                     font.family: Tokens.fontFamily
                     font.pixelSize: Math.round(Tokens.lockPowerButtonSize * Tokens.lockMonogramRatio)
                 }
@@ -70,7 +70,7 @@ Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 textFormat: Text.PlainText
                 text: entry.modelData.label
-                color: Tokens.textSecondary
+                color: Tokens.lockInkSecondary
                 font.family: Tokens.fontFamily
                 font.pixelSize: Tokens.lockMessageFont
             }

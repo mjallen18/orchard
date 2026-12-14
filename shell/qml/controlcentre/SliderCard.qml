@@ -82,7 +82,7 @@ GlassModule {
                 anchors.centerIn: parent
                 implicitSize: Tokens.ccSliderGlyphSize
                 name: root.actionIcon
-                color: root.actionOn ? Tokens.accent : Tokens.ccSliderGlyph
+                color: root.actionOn ? Tokens.ccGlyphOn : Tokens.ccSliderGlyph
             }
             MouseArea {
                 id: actionMouse

@@ -22,8 +22,8 @@ PanelWindow {
     property var bt: null
     // Set from the wallpaper's brightness under the bar.
     property bool textDark: false
-    readonly property color fg: textDark ? Tokens.barTextDarkColor : Tokens.textPrimary
-    readonly property color hover: textDark ? Tokens.barHoverDark : Tokens.hoverFill
+    readonly property color fg: textDark ? Tokens.barTextDarkColor : Tokens.barTextLightColor
+    readonly property color hover: textDark ? Tokens.barHoverDark : Tokens.barHoverLight
     signal pickerRequested(string name)
     signal appleMenuRequested
 

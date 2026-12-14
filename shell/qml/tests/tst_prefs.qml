@@ -164,6 +164,11 @@ TestCase {
     function test_enumAndFont() {
         compare(P.validate("appearance.mode", "light"), "light");
         compare(P.validate("appearance.mode", "sepia"), undefined);
+        compare(P.validate("appearance.mode", "auto"), "auto");
+        compare(P.validate("appearance.auto.light", "06:30"), "06:30");
+        compare(P.validate("appearance.auto.light", "6:30"), undefined);
+        compare(P.validate("appearance.auto.dark", "24:00"), undefined);
+        compare(P.validate("appearance.accent", "graphite"), "graphite");
         compare(P.validate("appearance.fonts.sans", "SF Pro Display"), "SF Pro Display");
         compare(P.validate("appearance.fonts.sans", "a'b"), undefined);
         compare(P.validate("appearance.fonts.sans", "a,b"), undefined);
@@ -176,7 +181,10 @@ TestCase {
 
     function test_themeArgs() {
         var v = P.defaultsOf([]);
-        compare(P.themeArgs(v), ["dark", "black", "24", "Inter", "JetBrainsMono NFM", "11", "left"]);
+        compare(P.themeArgs(v, true), ["dark", "black", "24", "Inter", "JetBrainsMono NFM", "11", "left", "blue"]);
+        // Auto passes what it currently is.
+        v["appearance.mode"] = "auto";
+        compare(P.themeArgs(v, false)[0], "light");
         // THEME_ARGS is exactly the theme-route keys.
         var theme = Object.keys(P.SCHEMA).filter(function (k) { return P.SCHEMA[k].route === "theme"; });
         compare(P.THEME_ARGS.slice().sort(), theme.sort());

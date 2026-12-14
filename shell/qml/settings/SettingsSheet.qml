@@ -34,7 +34,7 @@ Item {
         height: column.implicitHeight + Tokens.setPadding * 2
         anchors.centerIn: parent
         radius: Tokens.sheetRadius
-        color: "#2a2a2c"
+        color: Tokens.setSheetFill
         border.width: 1
         border.color: Tokens.setSeparator
 

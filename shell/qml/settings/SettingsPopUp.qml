@@ -152,7 +152,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: item.modelData.value === root.value
                             text: "✓"
-                            color: Tokens.textPrimary
+                            color: itemArea.containsMouse ? Tokens.textOnAccent : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.setCaptionSize
                         }
@@ -161,7 +161,7 @@ Rectangle {
                             x: 24
                             anchors.verticalCenter: parent.verticalCenter
                             text: item.modelData.label
-                            color: Tokens.textPrimary
+                            color: itemArea.containsMouse ? Tokens.textOnAccent : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.setFontSize
                         }

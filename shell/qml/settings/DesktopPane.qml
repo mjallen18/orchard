@@ -45,7 +45,7 @@ Column {
             width: parent.width
             height: 68
             radius: 8
-            color: Qt.rgba(1, 1, 1, 0.08)
+            color: Tokens.subtleFill
             border.width: thumb.selected ? 3 : 0
             border.color: Tokens.accent
 

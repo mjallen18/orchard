@@ -3,7 +3,9 @@
 # (shell/qml/lib/prefs.js THEME_ARGS) at start, when one changes and after
 # a Hyprland config reload:
 #
-#   orchard-theme MODE CURSOR-STYLE CURSOR-SIZE SANS MONOSPACE FONT-SIZE BUTTONS
+#   orchard-theme MODE CURSOR-STYLE CURSOR-SIZE SANS MONOSPACE FONT-SIZE BUTTONS ACCENT
+#
+# MODE is light or dark (the shell resolves Auto).
 #
 # It owns what home-manager's gtk/qt/cursor modules would otherwise write
 # (and rewrite at every activation, undoing the user's choice): the GNOME
@@ -15,6 +17,8 @@
 {
   pkgs,
   hyprctl,
+  # whitesur-gtk-theme with every accent (themeVariants), light and dark.
+  gtkTheme,
 }:
 pkgs.writeShellApplication {
   name = "orchard-theme";
@@ -24,15 +28,20 @@ pkgs.writeShellApplication {
     pkgs.systemd
   ];
   text = ''
-    if [ $# -ne 7 ]; then
-      echo "usage: orchard-theme MODE CURSOR-STYLE CURSOR-SIZE SANS MONOSPACE FONT-SIZE BUTTONS" >&2
+    if [ $# -ne 8 ]; then
+      echo "usage: orchard-theme MODE CURSOR-STYLE CURSOR-SIZE SANS MONOSPACE FONT-SIZE BUTTONS ACCENT" >&2
       exit 2
     fi
-    mode=$1 cursor=$2 cursorSize=$3 sans=$4 mono=$5 size=$6 buttons=$7
+    mode=$1 cursor=$2 cursorSize=$3 sans=$4 mono=$5 size=$6 buttons=$7 accent=$8
 
     case $mode in
       light) gtk=WhiteSur-Light icons=WhiteSur-light kvantum=WhiteSur scheme=prefer-light ;;
       *) gtk=WhiteSur-Dark icons=WhiteSur-dark kvantum=WhiteSurDark scheme=prefer-dark ;;
+    esac
+    # WhiteSur's accent variants; its default is macOS blue.
+    case $accent in
+      purple | pink | red | orange | yellow | green) gtk=$gtk-$accent ;;
+      graphite) gtk=$gtk-grey ;;
     esac
     case $cursor in
       white) cursorTheme=macOS-White ;;
@@ -68,7 +77,7 @@ pkgs.writeShellApplication {
 
     # libadwaita ignores gtk-theme and only reads gtk-4.0/gtk.css.
     put "$config/gtk-4.0/gtk.css" <<EOF
-    @import url("file://${pkgs.whitesur-gtk-theme}/share/themes/$gtk/gtk-4.0/gtk.css");
+    @import url("file://${gtkTheme}/share/themes/$gtk/gtk-4.0/gtk.css");
     EOF
 
     put "$config/Kvantum/kvantum.kvconfig" <<EOF

@@ -68,9 +68,21 @@ ShellRoot {
         prefs: preferencesService
     }
 
-    // System Settings > Appearance reaches apps through this.
+    // System Settings > Appearance: the shell's own look, and apps'
+    // through orchard-theme.
     ThemeSettings {
+        id: themeSettings
         prefs: preferencesService
+    }
+    Binding {
+        target: Tokens
+        property: "dark"
+        value: themeSettings.dark
+    }
+    Binding {
+        target: Tokens
+        property: "accentName"
+        value: themeSettings.accentName
     }
 
     DockState {
@@ -412,7 +424,8 @@ ShellRoot {
                 windows: windowsService
                 launcher: launcherService
                 dockState: dockStateService
-                inkDark: wallpaper.dockInkDark
+                // Light mode's Dock glass is light: dark ink on it.
+                inkDark: wallpaper.dockInkDark || !Tokens.dark
             }
 
             ControlCentre {

@@ -146,7 +146,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             x: Tokens.menuItemPaddingX + row.modelData.depth * Tokens.submenuIndent
                             text: "✓"
-                            color: row.inert ? Tokens.textSecondary : Tokens.textPrimary
+                            color: row.inert ? Tokens.textSecondary : mouse.containsMouse ? Tokens.textOnAccent : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.panelFontSize
                         }
@@ -157,7 +157,7 @@ PanelWindow {
                             width: row.width - x - Tokens.menuItemPaddingX * (row.modelData.hasChildren ? 3 : 1)
                             elide: Text.ElideRight
                             text: row.item.label
-                            color: row.inert ? Tokens.textSecondary : Tokens.textPrimary
+                            color: row.inert ? Tokens.textSecondary : mouse.containsMouse ? Tokens.textOnAccent : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.panelFontSize
                         }
@@ -168,7 +168,7 @@ PanelWindow {
                             anchors.right: parent.right
                             anchors.rightMargin: Tokens.menuItemPaddingX
                             text: row.modelData.expanded ? "⌄" : "›"
-                            color: Tokens.textPrimary
+                            color: mouse.containsMouse && !row.inert ? Tokens.textOnAccent : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.panelFontSize
                         }

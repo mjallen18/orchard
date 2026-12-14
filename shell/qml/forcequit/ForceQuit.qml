@@ -121,7 +121,7 @@ PanelWindow {
         Text {
             anchors.centerIn: parent
             text: btn.text
-            color: Tokens.textPrimary
+            color: btn.primary ? Tokens.textOnAccent : Tokens.textPrimary
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.panelFontSize
             font.weight: Font.Medium
@@ -216,7 +216,7 @@ PanelWindow {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: row.modelData.name
-                                    color: Tokens.textPrimary
+                                    color: row.modelData.appClass === root.selected ? Tokens.textOnAccent : Tokens.textPrimary
                                     font.family: Tokens.fontFamily
                                     font.pixelSize: Tokens.panelFontSize
                                 }

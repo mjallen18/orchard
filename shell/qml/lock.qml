@@ -19,6 +19,23 @@ ShellRoot {
         writable: false
     }
 
+    // Light or dark and the accent, as the session's shell has them.
+    ThemeSettings {
+        id: theme
+        prefs: preferences
+        appliesToApps: false
+    }
+    Binding {
+        target: Tokens
+        property: "dark"
+        value: theme.dark
+    }
+    Binding {
+        target: Tokens
+        property: "accentName"
+        value: theme.accentName
+    }
+
     // Only notifications received after this point are listed.
     readonly property double lockStart: Date.now()
 

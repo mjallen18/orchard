@@ -167,7 +167,10 @@ home-manager (`programs.orchard.*`):
 | `idle.displayOffAfter` | `305` | Seconds idle before the display turns off (on again at the next input); null for never. |
 | `wallpaper` | the NixOS `wallpaper` | Wallpaper file. When null, the Bing picture of the day is fetched. Use a Nix path literal (copied to the store) or a world-readable file; the login screen runs as greetd's `greeter` user. |
 | `appearance.enable` | `true` | macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts. The shell applies it (see Settings), so home-manager's GTK theme, icon, cursor and font settings, `gtk-4.0/gtk.css`, the qtct and Kvantum configs, and Stylix's GTK, GNOME, Qt and KDE targets are switched off. |
-| `appearance.mode` | `"dark"` | `"light"` or `"dark"`: WhiteSur GTK, Qt and icons, and Ghostty's colours. Like the other `appearance` options but `enable` and the packages, a default System Settings > Appearance can override. |
+| `appearance.mode` | `"dark"` | `"light"`, `"dark"` or `"auto"` (light from `auto.light` until `auto.dark`): the shell's own surfaces (menus, Control Centre, Spotlight, notifications, System Settings, the lock screen's notification and media cards; the login screen and what sits on the wallpaper stay as they are, as on macOS) and, with `enable`, WhiteSur GTK, Qt and icons and Ghostty's colours. The menu bar and Dock follow the wallpaper in either mode. Like the other `appearance` options but `enable` and the packages, a default System Settings > Appearance can override. |
+| `appearance.auto.light` | `"07:00"` | With `mode = "auto"`, when light mode starts (`HH:MM`, local time). |
+| `appearance.auto.dark` | `"19:00"` | With `mode = "auto"`, when dark mode starts. A light span may cross midnight; equal times mean always dark. |
+| `appearance.accent` | `"blue"` | Accent colour of the shell and, with `enable`, of WhiteSur GTK: `"blue"`, `"purple"`, `"pink"`, `"red"`, `"orange"`, `"yellow"`, `"green"` or `"graphite"`. |
 | `appearance.cursor.style` | `"black"` | Apple cursor colour, `"black"` or `"white"`. |
 | `appearance.cursor.size` | `24` | Cursor size in pixels (16–64). |
 | `appearance.buttons` | `"left"` | Side of GTK title bars the window buttons sit on, `"left"` or `"right"`. |
@@ -254,7 +257,7 @@ windows are still open 3 seconds later.
 
 Settings changed in System Settings (wallpaper, automatic brightness, the
 keyboard backlight in low light, the Dock, key repeat, tracking speed,
-scrolling and the app appearance) are overrides on top of defaults:
+scrolling, light/dark mode, the accent and the app appearance) are overrides on top of defaults:
 
 - `~/.config/orchard/defaults.json` holds the defaults. home-manager writes
   it from the options below (`wallpaper`, `display.*`, `keyboard.*`,
@@ -274,7 +277,7 @@ From a terminal: `qs ipc call preferences get dock.magnify`,
 copies it; once it is in your configuration and rebuilt, the overrides
 match the new defaults and are dropped. Key repeat, tracking speed and scrolling are
 Hyprland input options: the shell applies them at start, on change and
-after `hyprctl reload`. The appearance keys are applied by `orchard-theme`,
+after `hyprctl reload`. The shell follows light, dark and Auto itself. The appearance keys are applied to apps by `orchard-theme`,
 which writes the GNOME interface keys in dconf, `gtk-4.0/gtk.css`, the
 qtct and Kvantum configs, Ghostty's font include and the cursor; GTK apps,
 libadwaita and Ghostty follow at once, Qt apps when they next start. The first start moves the old settings over from

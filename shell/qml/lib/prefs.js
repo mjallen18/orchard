@@ -9,13 +9,14 @@ var VERSION = 1;
 
 // key -> {type, default, nix (option under programs.orchard, "" = none),
 // route}. `type`: "bool", "int" (+ min/max), "number" (+ min/max, two
-// decimals), "enum" (one of `values`), "font" (a family name: no quotes,
+// decimals), "enum" (one of `values`), "time" ("HH:MM", 24-hour), "font" (a family name: no quotes,
 // commas, backslashes or control characters, which the theme files and
 // dconf can't carry), "strings" (unique non-empty strings) or "wallpaper"
 // ("" = the configured one, "bing", or an absolute path). Route
 // "compositor" keys carry `hypr`, the input option orchard.set_input
 // (hypr/base.lua) sets; route "theme" keys are applied together by
-// orchard-theme (lib/themeCmd.nix), in THEME_ARGS order. The home-manager options mirror these defaults; the
+// orchard-theme (lib/themeCmd.nix), in THEME_ARGS order, with
+// appearance.mode resolved to light or dark (Auto by its schedule). The home-manager options mirror these defaults; the
 // prefs-defaults check fails when they differ.
 var SCHEMA = {
     "wallpaper": { type: "wallpaper", default: "", nix: "wallpaper", route: "shell" },
@@ -58,7 +59,14 @@ var SCHEMA = {
     // The app look of programs.orchard.appearance (WhiteSur, the Apple
     // cursor, fonts).
     "appearance.mode": {
-        type: "enum", values: ["light", "dark"], default: "dark", nix: "appearance.mode", route: "theme"
+        type: "enum", values: ["light", "dark", "auto"], default: "dark", nix: "appearance.mode", route: "theme"
+    },
+    // Auto is light from `light` until `dark`.
+    "appearance.auto.light": { type: "time", default: "07:00", nix: "appearance.auto.light", route: "shell" },
+    "appearance.auto.dark": { type: "time", default: "19:00", nix: "appearance.auto.dark", route: "shell" },
+    "appearance.accent": {
+        type: "enum", values: ["blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"],
+        default: "blue", nix: "appearance.accent", route: "theme"
     },
     "appearance.cursor.style": {
         type: "enum", values: ["black", "white"], default: "black", nix: "appearance.cursor.style",
@@ -82,7 +90,7 @@ var SCHEMA = {
 // orchard-theme's arguments, in order.
 var THEME_ARGS = ["appearance.mode", "appearance.cursor.style", "appearance.cursor.size",
                   "appearance.fonts.sans", "appearance.fonts.monospace", "appearance.fonts.size",
-                  "appearance.buttons"];
+                  "appearance.buttons", "appearance.accent"];
 
 function keys() {
     return Object.keys(SCHEMA).sort();
@@ -125,6 +133,8 @@ function validate(key, v) {
         return Math.round(Math.max(s.min, Math.min(s.max, v)) * 100) / 100;
     case "enum":
         return s.values.indexOf(v) >= 0 ? v : undefined;
+    case "time":
+        return typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v) ? v : undefined;
     case "font":
         return typeof v === "string" && /^[^"',\\\x00-\x1f\x7f]+$/.test(v) && v.trim() === v ? v : undefined;
     case "strings":
@@ -344,7 +354,10 @@ function compositorCalls(values, key) {
 }
 
 // orchard-theme's command line for `values`: the theme keys as strings, in
-// THEME_ARGS order.
-function themeArgs(values) {
-    return THEME_ARGS.map(function (k) { return String(values[k]); });
+// THEME_ARGS order, with the mode as `dark` resolved it (Auto's current
+// light or dark).
+function themeArgs(values, dark) {
+    return THEME_ARGS.map(function (k) {
+        return k === "appearance.mode" ? (dark ? "dark" : "light") : String(values[k]);
+    });
 }

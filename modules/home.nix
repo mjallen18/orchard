@@ -17,9 +17,27 @@ let
   wallpaperEnv = lib.optional (cfg.wallpaper != null) "ORCHARD_WALLPAPER=\"${cfg.wallpaper}\"";
   # The binds launch Ghostty: install and configure it.
   ghosttyTerminal = lib.head (lib.splitString " " cfg.terminal) == "ghostty";
+  # WhiteSur GTK in every accent, light and dark (not the solid variants).
+  gtkTheme = pkgs.whitesur-gtk-theme.override {
+    colorVariants = [
+      "light"
+      "dark"
+    ];
+    opacityVariants = [ "normal" ];
+    themeVariants = [
+      "default"
+      "purple"
+      "pink"
+      "red"
+      "orange"
+      "yellow"
+      "green"
+      "grey"
+    ];
+  };
   # System Settings > Appearance's applier (programs.orchard.appearance).
   themeCmd = shellLib.themeCmd {
-    inherit pkgs;
+    inherit pkgs gtkTheme;
     hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl";
   };
   # Ghostty takes orchard-theme's font only while its own is Orchard's, so
@@ -95,15 +113,42 @@ in
         default = true;
         description = "macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts.";
       };
-      # The next five, and the font names, are defaults System Settings >
-      # Appearance can override (docs/settings-model.md).
+      # The options below but the font packages are defaults System
+      # Settings > Appearance can override (docs/settings-model.md).
       mode = lib.mkOption {
         type = lib.types.enum [
           "light"
           "dark"
+          "auto"
         ];
         default = "dark";
-        description = "Light or dark app theme (WhiteSur GTK, Qt and icons; Ghostty's colours).";
+        description = "Light or dark for the shell and apps (WhiteSur GTK, Qt and icons; Ghostty's colours); auto switches at `auto.light` and `auto.dark`.";
+      };
+      auto = {
+        light = lib.mkOption {
+          type = lib.types.strMatching "([01][0-9]|2[0-3]):[0-5][0-9]";
+          default = "07:00";
+          description = "Local time (HH:MM) auto mode turns light.";
+        };
+        dark = lib.mkOption {
+          type = lib.types.strMatching "([01][0-9]|2[0-3]):[0-5][0-9]";
+          default = "19:00";
+          description = "Local time (HH:MM) auto mode turns dark.";
+        };
+      };
+      accent = lib.mkOption {
+        type = lib.types.enum [
+          "blue"
+          "purple"
+          "pink"
+          "red"
+          "orange"
+          "yellow"
+          "green"
+          "graphite"
+        ];
+        default = "blue";
+        description = "Accent colour of the shell and of GTK apps' WhiteSur theme.";
       };
       cursor = {
         style = lib.mkOption {
@@ -480,6 +525,9 @@ in
                 "appearance.fonts.monospace" = cfg.appearance.fonts.monospace;
                 "appearance.fonts.size" = cfg.appearance.fonts.size;
                 "appearance.buttons" = cfg.appearance.buttons;
+                "appearance.auto.light" = cfg.appearance.auto.light;
+                "appearance.auto.dark" = cfg.appearance.auto.dark;
+                "appearance.accent" = cfg.appearance.accent;
               };
               locked = [ ];
             };
@@ -578,7 +626,7 @@ in
                 cfg.appearance.fonts.sansPackage
                 cfg.appearance.fonts.monospacePackage
                 # Both variants of each, for System Settings > Appearance.
-                pkgs.whitesur-gtk-theme
+                gtkTheme
                 pkgs.whitesur-icon-theme
               ];
 

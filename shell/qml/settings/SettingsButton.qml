@@ -23,7 +23,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: root.text
-        color: root.destructive ? Tokens.errorColor : Tokens.textPrimary
+        color: root.destructive ? Tokens.errorColor : root.prominent ? Tokens.textOnAccent : Tokens.textPrimary
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.setFontSize
         font.weight: Font.Medium

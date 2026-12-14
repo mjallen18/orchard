@@ -12,7 +12,7 @@ import "../lib/icons.js" as Icons
 Row {
     id: root
 
-    property color fg: Tokens.textPrimary
+    property color fg: Tokens.lockInk
 
     spacing: Tokens.itemSpacing
 

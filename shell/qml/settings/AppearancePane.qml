@@ -3,11 +3,13 @@ import QtQuick
 import Quickshell
 import ".."
 import "../lib/prefs.js" as P
+import "../lib/appearance.js" as A
 
-// System Settings > Appearance: the app look of programs.orchard.appearance
-// (light or dark WhiteSur, the pointer, fonts, the title bar buttons), as
-// Preferences keys applied by services/ThemeSettings. The shell itself stays
-// dark. Disabled when appearance.enable is false (no $ORCHARD_THEME).
+// System Settings > Appearance (programs.orchard.appearance): light, dark or
+// Auto and the accent for the shell and apps; the pointer, fonts and title
+// bar buttons for apps. Preferences keys, applied by services/ThemeSettings.
+// The app rows are disabled when appearance.enable is false (no
+// $ORCHARD_THEME).
 Column {
     id: root
 
@@ -28,6 +30,21 @@ Column {
         return fams.map(f => ({ value: f, label: f }));
     }
 
+    // Auto's times, every half hour.
+    readonly property var timeModel: {
+        var out = [];
+        for (var m = 0; m < 24 * 60; m += 30) {
+            var t = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+            out.push({ value: t, label: t });
+        }
+        return out;
+    }
+
+    // The chosen time, listed even when it isn't on the half hour.
+    function withValue(model, v) {
+        return model.some(m => m.value === v) ? model : [{ value: v, label: v }].concat(model);
+    }
+
     readonly property var sizeModel: {
         var out = [];
         for (var i = root.textSize.min; i <= root.textSize.max; i++)
@@ -40,7 +57,7 @@ Column {
     }
 
     spacing: Tokens.setSectionGap
-    enabled: root.available && root.prefs !== null
+    enabled: root.prefs !== null
 
     component Caption: Text {
         color: Tokens.textSecondary
@@ -57,7 +74,6 @@ Column {
         readonly property bool chosen: root.value("appearance.mode") === tile.mode
         readonly property bool dark: tile.mode === "dark"
         spacing: 5
-        opacity: root.enabled ? 1 : 0.4
 
         Rectangle {
             width: 68
@@ -66,6 +82,25 @@ Column {
             color: tile.dark ? "#3a3a3c" : "#d1d1d6"
             border.width: tile.chosen ? 2 : 0
             border.color: Tokens.accent
+            clip: true
+
+            // Auto: the right half is the dark thumbnail.
+            Rectangle {
+                visible: tile.mode === "auto"
+                x: parent.width / 2
+                width: parent.width / 2
+                height: parent.height
+                color: "#3a3a3c"
+                z: 1
+                Rectangle {
+                    x: 8 - parent.x
+                    y: 8
+                    width: 52
+                    height: 32
+                    radius: 4
+                    color: "#1c1c1e"
+                }
+            }
 
             Rectangle {
                 x: 8
@@ -137,11 +172,71 @@ Column {
                 mode: "dark"
                 label: "Dark"
             }
+            ModeTile {
+                anchors.verticalCenter: parent.verticalCenter
+                mode: "auto"
+                label: "Auto"
+            }
+        }
+        SettingsRow {
+            visible: root.value("appearance.mode") === "auto"
+            title: "Light from"
+            SettingsPopUp {
+                anchors.verticalCenter: parent.verticalCenter
+                model: root.withValue(root.timeModel, root.value("appearance.auto.light"))
+                value: root.value("appearance.auto.light")
+                onPicked: v => root.prefs.set("appearance.auto.light", v)
+            }
+            Caption {
+                text: "Dark from"
+            }
+            SettingsPopUp {
+                anchors.verticalCenter: parent.verticalCenter
+                model: root.withValue(root.timeModel, root.value("appearance.auto.dark"))
+                value: root.value("appearance.auto.dark")
+                onPicked: v => root.prefs.set("appearance.auto.dark", v)
+            }
+        }
+        SettingsRow {
+            title: "Accent colour"
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                Repeater {
+                    model: A.ACCENT_NAMES
+                    delegate: Rectangle {
+                        id: dot
+                        required property string modelData
+                        readonly property bool chosen: root.value("appearance.accent") === dot.modelData
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: A.accent(dot.modelData, Tokens.dark)
+                        border.width: 1
+                        border.color: Qt.rgba(0, 0, 0, 0.15)
+                        // The chosen one has a white centre, as on macOS.
+                        Rectangle {
+                            visible: dot.chosen
+                            anchors.centerIn: parent
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: "white"
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: root.prefs.set("appearance.accent", dot.modelData)
+                        }
+                    }
+                }
+            }
         }
     }
 
     SettingsGroup {
         title: "Pointer"
+        enabled: root.available
+        opacity: enabled ? 1 : 0.4
 
         SettingsRow {
             first: true
@@ -175,6 +270,8 @@ Column {
 
     SettingsGroup {
         title: "Fonts"
+        enabled: root.available
+        opacity: enabled ? 1 : 0.4
 
         SettingsRow {
             first: true
@@ -208,6 +305,8 @@ Column {
 
     SettingsGroup {
         title: "Windows"
+        enabled: root.available
+        opacity: enabled ? 1 : 0.4
 
         SettingsRow {
             first: true
@@ -226,8 +325,8 @@ Column {
         wrapMode: Text.Wrap
         leftPadding: 4
         text: root.available
-            ? "Applies to GTK and Qt apps, Ghostty and the pointer; Qt apps change when they next open. The menu bar, Dock and the rest of the shell stay dark."
-            : "Off: programs.orchard.appearance.enable is false, so Orchard leaves the app look alone."
+            ? "Applies to the shell, GTK and Qt apps, Ghostty and the pointer; Qt apps change when they next open. The menu bar's colour follows the wallpaper."
+            : "Applies to the shell. Apps are left alone: programs.orchard.appearance.enable is false."
         color: Tokens.textSecondary
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.setCaptionSize

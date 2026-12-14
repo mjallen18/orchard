@@ -169,7 +169,7 @@ Column {
                 height: 8
                 radius: 4
                 anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(1, 1, 1, 0.14)
+                color: Tokens.trackFill
                 Rectangle {
                     width: root.df ? parent.width * (1 - root.df.avail / root.df.size) : 0
                     height: parent.height

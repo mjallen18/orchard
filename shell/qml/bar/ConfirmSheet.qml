@@ -89,7 +89,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: btn.modelData.text
-                                color: Tokens.textPrimary
+                                color: btn.modelData.primary ? Tokens.textOnAccent : Tokens.textPrimary
                                 font.family: Tokens.fontFamily
                                 font.pixelSize: Tokens.panelFontSize
                                 font.weight: Font.Medium

@@ -309,7 +309,7 @@ Column {
                             x: 10
                             anchors.verticalCenter: parent.verticalCenter
                             text: sec.modelData.label
-                            color: Tokens.textPrimary
+                            color: details.section === sec.modelData.id ? Tokens.textOnAccent : Tokens.textPrimary
                             font.family: Tokens.fontFamily
                             font.pixelSize: Tokens.setFontSize
                         }

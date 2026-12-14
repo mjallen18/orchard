@@ -19,7 +19,7 @@ GlassModule {
         anchors.centerIn: parent
         implicitSize: 22
         name: root.iconName
-        color: root.on ? Tokens.accent : Tokens.textPrimary
+        color: root.on ? Tokens.ccGlyphOn : Tokens.textPrimary
     }
 
     MouseArea {

@@ -22,7 +22,7 @@ Column {
             anchors.centerIn: parent
             textFormat: Text.PlainText
             text: L.monogram(root.name)
-            color: Tokens.textPrimary
+            color: Tokens.lockInk
             font.family: Tokens.fontFamily
             font.pixelSize: Math.round(Tokens.lockAvatarSize * Tokens.lockMonogramRatio)
             font.weight: Font.DemiBold
@@ -33,7 +33,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         textFormat: Text.PlainText
         text: root.name
-        color: Tokens.textPrimary
+        color: Tokens.lockInk
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.lockNameFont
         font.weight: Font.DemiBold

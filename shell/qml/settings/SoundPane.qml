@@ -89,7 +89,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     text: dev.modelData.label
                     elide: Text.ElideRight
-                    color: Tokens.textPrimary
+                    color: dev.modelData.selected ? Tokens.textOnAccent : Tokens.textPrimary
                     font.family: Tokens.fontFamily
                     font.pixelSize: Tokens.setFontSize
                 }
@@ -97,7 +97,7 @@ Column {
                     x: parent.width * 0.68
                     anchors.verticalCenter: parent.verticalCenter
                     text: dev.modelData.type
-                    color: dev.modelData.selected ? Tokens.textPrimary : Tokens.textSecondary
+                    color: dev.modelData.selected ? Tokens.textOnAccent : Tokens.textSecondary
                     font.family: Tokens.fontFamily
                     font.pixelSize: Tokens.setFontSize
                 }
@@ -167,7 +167,7 @@ Column {
                         width: 10
                         height: 10
                         radius: 2
-                        color: (index + 0.5) / 15 <= meter.level ? Tokens.setConnectedDot : Qt.rgba(1, 1, 1, 0.14)
+                        color: (index + 0.5) / 15 <= meter.level ? Tokens.setConnectedDot : Tokens.trackFill
                     }
                 }
             }

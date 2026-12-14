@@ -237,7 +237,8 @@ PanelWindow {
                     width: clearAllLabel.implicitWidth + Tokens.notifPadding * 2
                     height: Tokens.notifButtonHeight
                     radius: height / 2
-                    color: Tokens.buttonFill
+                    // On the wallpaper: the cards' glass in light mode.
+                    color: Tokens.dark ? Tokens.buttonFill : Tokens.ccCardFill
                     Text {
                         id: clearAllLabel
                         anchors.centerIn: parent
