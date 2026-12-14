@@ -164,6 +164,9 @@ home-manager (`programs.orchard.*`):
 | `appearance.fonts.monospacePackage` | `pkgs.nerd-fonts.jetbrains-mono` | Package providing the monospace font. |
 | `firefox.profiles` | `[ ]` | Firefox profile directories (relative to home) that get the WhiteSur theme. |
 | `localsearch.directories` | documents, downloads, desktop, pictures, music, videos | Directories LocalSearch indexes recursively for Spotlight file results. |
+| `nightShift.enable` | `true` | Night Shift: runs hyprsunset and puts its button on Control Centre's Display card. |
+| `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. |
+| `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. |
 
 ## Keybindings
 
@@ -219,6 +222,15 @@ modes, also on the lock screen, and show an overlay.
 Force Quit Applications is also in the Apple menu. It lists the running
 apps; after a confirmation the chosen app gets SIGTERM, and SIGKILL if its
 windows are still open 3 seconds later.
+
+## Night Shift
+
+Night Shift warms the display colours with hyprsunset. The round button at
+the end of Control Centre's Display slider switches it; with
+`nightShift.schedule` set, it also turns on and off at those times, and the
+button overrides the schedule until the next one. The button needs a display
+with a backlight (the Display slider); without one, use the schedule or
+`orchard-nightshift on|off`. The choice isn't kept across logins yet.
 
 ## Idle
 

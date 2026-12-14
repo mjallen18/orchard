@@ -111,6 +111,10 @@ ShellRoot {
         id: focusService
     }
 
+    NightShift {
+        id: nightShiftService
+    }
+
     Notifications {
         id: notificationsService
         launcher: launcherService
@@ -364,6 +368,7 @@ ShellRoot {
                 id: cc
                 screen: scope.modelData
                 focus: focusService
+                nightShift: nightShiftService
                 vpn: vpnService
                 wifi: wifiService
                 bt: btService

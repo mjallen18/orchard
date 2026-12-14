@@ -222,6 +222,23 @@ pkgs.testers.runNixOSTest {
         wait_ws(2)
         machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e '[.[] | select(.class == \"foot\")] | length == 2 and all(.workspace.id == 2)'", timeout=30)
 
+    with subtest("Night Shift: hyprsunset runs, orchard-nightshift switches it"):
+        # Control Centre's button sits on the Display card, which needs a
+        # backlight this VM doesn't have; the tint itself never reaches
+        # QEMU's screendump. So only the command is checked here.
+        machine.wait_until_succeeds("pgrep -u alice -x hyprsunset", timeout=60)
+        def night(arg):
+            # Inside the session, as Control Centre runs it.
+            machine.succeed("rm -f /tmp/night")
+            dispatch(f'hl.dsp.exec_cmd("orchard-nightshift {arg} > /tmp/night 2>&1; echo rc=$? >> /tmp/night")')
+            machine.wait_until_succeeds("grep -q rc= /tmp/night", timeout=30)
+            return machine.succeed("cat /tmp/night")
+        assert "off" in night("status"), machine.succeed("cat /tmp/night")
+        night("on")
+        assert "on\nrc=0" in night("status"), machine.succeed("cat /tmp/night")
+        night("off")
+        assert "off\nrc=0" in night("status"), machine.succeed("cat /tmp/night")
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

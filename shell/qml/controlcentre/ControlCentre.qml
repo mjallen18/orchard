@@ -22,6 +22,9 @@ PanelWindow {
     property var focus: null
     // The shared VPN service (services/Vpn.qml); its module hides without networks.
     property var vpn: null
+    // The shared Night Shift service (services/NightShift.qml): the Display
+    // card's round button, hidden when Night Shift isn't available.
+    property var nightShift: null
     // "wifi" | "bluetooth" | "sound" | "" -- which picker is expanded.
     property string picker: ""
     // The picker drawn in the expanded module: follows `picker`, but keeps the
@@ -74,10 +77,14 @@ PanelWindow {
         connected: root.bt ? root.bt.connectedNames : []
     })
 
-    onOpenChanged: if (!open) {
-        closedAt = Date.now();
-        closedPicker = picker;
-        picker = "";
+    onOpenChanged: {
+        if (open && nightShift)
+            nightShift.refresh();
+        if (!open) {
+            closedAt = Date.now();
+            closedPicker = picker;
+            picker = "";
+        }
     }
 
     // Sound: bind the default sink so its audio.volume/muted are live.
@@ -325,6 +332,10 @@ PanelWindow {
                     value: display.value
                     onMoved: v => display.set(v)
                     onReleased: display.flush()
+                    // Night Shift, as macOS keeps it with the display.
+                    actionIcon: root.nightShift && root.nightShift.available ? "night-shift" : ""
+                    actionOn: root.nightShift ? root.nightShift.on : false
+                    onActionClicked: root.nightShift.toggle()
                 }
                 SliderCard {
                     visible: keyboard.available

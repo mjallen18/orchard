@@ -118,6 +118,44 @@ in
       description = "Firefox profile directories (relative to home) that get the WhiteSur theme.";
     };
 
+    nightShift = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Night Shift: run hyprsunset and show its button in Control Centre.";
+      };
+      temperature = lib.mkOption {
+        type = lib.types.ints.between 1000 6500;
+        default = 4000;
+        description = "Colour temperature (kelvin) while Night Shift is on; lower is warmer.";
+      };
+      schedule = lib.mkOption {
+        type = lib.types.nullOr (
+          lib.types.submodule {
+            options =
+              let
+                hhmm =
+                  description:
+                  lib.mkOption {
+                    type = lib.types.strMatching "([01][0-9]|2[0-3]):[0-5][0-9]";
+                    inherit description;
+                  };
+              in
+              {
+                from = hhmm "Local time (HH:MM) Night Shift turns on.";
+                to = hhmm "Local time (HH:MM) Night Shift turns off.";
+              };
+          }
+        );
+        default = null;
+        example = {
+          from = "22:00";
+          to = "07:00";
+        };
+        description = "Turn Night Shift on and off at fixed times. Without it, Night Shift is only switched from Control Centre.";
+      };
+    };
+
     localsearch.directories = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -268,6 +306,44 @@ in
               settings.window-decoration = lib.mkDefault "client";
             };
           }
+
+          # Night Shift: hyprsunset tints the outputs; Control Centre's button
+          # runs orchard-nightshift. A schedule is hyprsunset's own profiles,
+          # and the button overrides it until the next switch time.
+          (lib.mkIf cfg.nightShift.enable (let hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl"; in {
+            services.hyprsunset = {
+              enable = true;
+              # hyprsunset starts at 6000 K without a profile; start untinted
+              # (with a schedule, the current profile applies instead).
+              extraArgs = lib.optional (cfg.nightShift.schedule == null) "--identity";
+              settings.profile = lib.optionals (cfg.nightShift.schedule != null) [
+                {
+                  time = cfg.nightShift.schedule.to;
+                  identity = true;
+                }
+                {
+                  time = cfg.nightShift.schedule.from;
+                  inherit (cfg.nightShift) temperature;
+                }
+              ];
+            };
+            home.packages = [
+              (pkgs.writeShellScriptBin "orchard-nightshift" ''
+                # on | off | status (prints on or off; fails without hyprsunset)
+                case "''${1:-}" in
+                  on) exec ${hyprctl} hyprsunset temperature ${toString cfg.nightShift.temperature} ;;
+                  off) exec ${hyprctl} hyprsunset identity ;;
+                  status)
+                    case "$(${hyprctl} hyprsunset identity get 2>/dev/null)" in
+                      false) echo on ;;
+                      true) echo off ;;
+                      *) exit 1 ;;
+                    esac ;;
+                  *) echo "usage: orchard-nightshift on|off|status" >&2; exit 2 ;;
+                esac
+              '')
+            ];
+          }))
 
           # The lock screen is its own quickshell process, started by hypridle,
           # so the wallpaper variable must reach hypridle too.
