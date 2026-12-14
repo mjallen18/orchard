@@ -78,6 +78,10 @@ Rectangle {
                 const p = root.mapToItem(win, 0, root.height + 4);
                 menu.x = Math.max(4, Math.min(p.x, win.width - menu.width - 4));
                 menu.y = Math.max(4, Math.min(p.y, win.height - menu.height - 4));
+                // Scrolled to the chosen item.
+                var i = root.model.findIndex(m => m.value === root.value);
+                scroll.contentY = Math.max(0, Math.min(i * 24 - scroll.height / 2 + 12,
+                                                       scroll.contentHeight - scroll.height));
             }
             root.open = !root.open;
         }
@@ -99,7 +103,8 @@ Rectangle {
         z: 1000
         // Measured apart from the rows, which take the menu's width.
         width: Math.max(root.width, measure.implicitWidth + 34 + 10)
-        height: items.implicitHeight + 10
+        // A long list (fonts) scrolls inside the window's height.
+        height: Math.min(items.implicitHeight + 10, parent ? parent.height - 8 : items.implicitHeight + 10)
         radius: 8
         color: Tokens.setPopUpFill
         border.width: 1
@@ -119,45 +124,55 @@ Rectangle {
             }
         }
 
-        Column {
-            id: items
+        Flickable {
+            id: scroll
             x: 5
             y: 5
             width: parent.width - 10
-            Repeater {
-                model: root.model
-                delegate: Rectangle {
-                    id: item
-                    required property var modelData
-                    width: items.width
-                    height: 24
-                    radius: 5
-                    color: itemArea.containsMouse ? Tokens.accent : "transparent"
-                    Text {
-                        x: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: item.modelData.value === root.value
-                        text: "✓"
-                        color: Tokens.textPrimary
-                        font.family: Tokens.fontFamily
-                        font.pixelSize: Tokens.setCaptionSize
-                    }
-                    Text {
-                        id: itemText
-                        x: 24
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: item.modelData.label
-                        color: Tokens.textPrimary
-                        font.family: Tokens.fontFamily
-                        font.pixelSize: Tokens.setFontSize
-                    }
-                    MouseArea {
-                        id: itemArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: {
-                            root.open = false;
-                            root.picked(item.modelData.value);
+            height: parent.height - 10
+            contentHeight: items.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+
+            Column {
+                id: items
+                width: scroll.width
+                Repeater {
+                    model: root.model
+                    delegate: Rectangle {
+                        id: item
+                        required property var modelData
+                        width: items.width
+                        height: 24
+                        radius: 5
+                        color: itemArea.containsMouse ? Tokens.accent : "transparent"
+                        Text {
+                            x: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: item.modelData.value === root.value
+                            text: "✓"
+                            color: Tokens.textPrimary
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: Tokens.setCaptionSize
+                        }
+                        Text {
+                            id: itemText
+                            x: 24
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: item.modelData.label
+                            color: Tokens.textPrimary
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: Tokens.setFontSize
+                        }
+                        MouseArea {
+                            id: itemArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: {
+                                root.open = false;
+                                root.picked(item.modelData.value);
+                            }
                         }
                     }
                 }
