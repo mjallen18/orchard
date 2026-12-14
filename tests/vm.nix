@@ -436,6 +436,10 @@ pkgs.testers.runNixOSTest {
         machine.sleep(3)
         machine.screenshot("appearance-light-app")
         dispatch('hl.dsp.exec_cmd("pkill zenity")')
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings open appearance"))
+        machine.sleep(3)
+        machine.screenshot("settings-appearance")
+        settings_close()
         for k in ["mode", "cursor.style", "cursor.size", "fonts.sans", "fonts.size", "buttons"]:
             pref(f"reset appearance.{k}")
         wait_dconf("interface/color-scheme", "'prefer-dark'")

@@ -1,6 +1,6 @@
 # Settings model
 
-Status: agreed with Matt on 2026-12-13. Version 1 steps 1–4 are built, and of step 5 the Keyboard and Trackpad panes; Appearance and version 2 are not.
+Status: agreed with Matt on 2026-12-13. Version 1 is built (steps 1–5: the Keyboard, Trackpad and Appearance panes); version 2 is not.
 
 Orchard has one store for user settings. Nix or a hand-written file sets the
 defaults. Changes made in System Settings override them. An export turns the

@@ -203,6 +203,7 @@ FloatingWindow {
                         vpn: vpnPane,
                         battery: batteryPane,
                         general: generalPane,
+                        appearance: appearancePane,
                         desktop: desktopPane,
                         displays: displaysPane,
                         keyboard: keyboardPane,
@@ -266,6 +267,14 @@ FloatingWindow {
                 sheetHost: sheets
                 dockState: root.dockState
                 desktopState: root.desktopState
+            }
+        }
+        Component {
+            id: appearancePane
+            AppearancePane {
+                active: true
+                sheetHost: sheets
+                prefs: root.prefs
             }
         }
         Component {

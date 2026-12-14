@@ -18,6 +18,7 @@ var SIDEBAR = [
     ],
     [
         { id: "general", label: "General", glyph: "gear", tint: "#8e8e93" },
+        { id: "appearance", label: "Appearance", glyph: "appearance", tint: "#1c1c1e" },
         { id: "desktop", label: "Desktop & Dock", glyph: "dock", tint: "#636366" },
         { id: "displays", label: "Displays", glyph: "sun", tint: "#0a84ff" }
     ],

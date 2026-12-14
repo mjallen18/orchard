@@ -305,9 +305,9 @@ ShellRoot {
 
     IpcHandler {
         target: "settings"
-        // pane: wifi, bluetooth, network, vpn, battery, general, desktop (or
-        // dock), displays, keyboard, trackpad or sound; anything else keeps
-        // the last pane.
+        // pane: wifi, bluetooth, network, vpn, battery, general, appearance,
+        // desktop (or dock), displays, keyboard, trackpad or sound; anything
+        // else keeps the last pane.
         function open(pane: string): void {
             spotlight.open = false;
             nc.open = false;

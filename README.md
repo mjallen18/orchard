@@ -4,7 +4,8 @@ A macOS-inspired desktop shell for NixOS; today's compositor backend is
 Hyprland. It is a
 Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
 Mission Control, a System Settings window (Wi-Fi, Bluetooth, Network, VPN,
-Battery, General, Desktop & Dock, Displays, Keyboard, Trackpad, Sound),
+Battery, General, Appearance, Desktop & Dock, Displays, Keyboard, Trackpad,
+Sound),
 notifications (Notification Centre, opened from the clock, has a month
 calendar), lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
@@ -327,9 +328,9 @@ comes from PipeWire, so a camera an app opens directly through
 
 Status and app icons come from the icon theme you configure (Adwaita by
 default, WhiteSur for apps) and are resolved at build time; none are vendored,
-and each theme keeps its own licence. Seven icons shipped here are CC0:
+and each theme keeps its own licence. Eight icons shipped here are CC0:
 `control-centre.svg`, `lock.svg`, `screenshot.svg`, `gear.svg`,
-`dock.svg`, `keyboard.svg` and `trackpad.svg`.
+`appearance.svg`, `dock.svg`, `keyboard.svg` and `trackpad.svg`.
 
 ## Disclaimer
 

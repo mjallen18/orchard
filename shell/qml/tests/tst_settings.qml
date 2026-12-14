@@ -14,7 +14,7 @@ TestCase {
         compare(St.pane("nope", "battery"), "battery");
         compare(St.paneTitle("bluetooth"), "Bluetooth");
         compare(St.paneTitle("desktop"), "Desktop & Dock");
-        compare(St.paneIds().length, 11);
+        compare(St.paneIds().length, 12);
         compare(St.pane("VPN"), "vpn");
         compare(St.pane("network"), "network");
         compare(St.paneTitle("network"), "Network");
