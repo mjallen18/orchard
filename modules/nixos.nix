@@ -376,10 +376,15 @@ in
         # points Quickshell's dirs at the runtime dir. Power buttons need
         # no polkit rule: logind's stock policy allows
         # suspend/reboot/poweroff for the active local session.
+        # HYPRLAND_NO_SD_TARGET: started outside systemd, Hyprland would start
+        # hyprland-session.target (so graphical-session.target) in the
+        # greeter's user manager, bringing up the polkit agent and the
+        # portals as `greeter`. They lost the display when the greeter's
+        # Hyprland exited at login and crashed (xdph in libwayland-client).
         services.greetd = {
           enable = true;
           settings.default_session = {
-            command = "${lib.getExe' config.programs.hyprland.package "Hyprland"} -c ${pkgs.writeText "greeter.lua" cfg.internal.greeterLua}";
+            command = "env HYPRLAND_NO_SD_TARGET=1 ${lib.getExe' config.programs.hyprland.package "Hyprland"} -c ${pkgs.writeText "greeter.lua" cfg.internal.greeterLua}";
             user = "greeter";
           };
         };

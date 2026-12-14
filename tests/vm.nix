@@ -275,6 +275,11 @@ pkgs.testers.runNixOSTest {
         machine.sleep(2)
         assert not orange_in_bar("privacy-done")
 
+    with subtest("the greeter left no crashed services behind"):
+        # Its Hyprland used to start graphical-session.target as `greeter`;
+        # the portals and polkit agent then crashed at the hand-off.
+        machine.fail("journalctl -b --no-pager | grep -E 'terminated abnormally|code=dumped'")
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)
