@@ -390,6 +390,98 @@ pkgs.testers.runNixOSTest {
         pref("reset keyboard.repeatRate")
         wait_opt("repeat_rate", 25)
 
+    with subtest("settings: idle timers and Night Shift reach their daemons, locked keys refuse"):
+        state = "/home/alice/.local/state/orchard"
+        run = "/run/user/" + machine.succeed("id -u alice").strip() + "/orchard"
+        def pid(name):
+            return machine.succeed(f"pgrep -u alice -x {name}").strip()
+        def wait_file(path, want):
+            machine.wait_until_succeeds(f"test \"$(cat {path})\" = {shlex.quote(want)}", timeout=60)
+        def wait_new_pid(name, old):
+            # The unit was restarted: a new process of the daemon.
+            machine.wait_until_succeeds(f"pgrep -u alice -x {name} | grep -vx {old}", timeout=60)
+        def has(path, pattern):
+            machine.wait_until_succeeds(f"grep -qE {shlex.quote(pattern)} {path}", timeout=60)
+        def lacks(path, pattern):
+            machine.wait_until_succeeds(f"! grep -qE {shlex.quote(pattern)} {path}", timeout=60)
+
+        # Nothing is written while the values are the Nix ones.
+        machine.wait_until_succeeds("pgrep -u alice -x hypridle", timeout=60)
+        machine.fail(f"test -e {state}/idle")
+        has(f"{run}/hypridle.conf", "^ *timeout *= *300$")
+
+        # A timer: the file, then a restarted hypridle with the new config.
+        old = pid("hypridle")
+        assert pref("set idle.lockAfter 600") == "ok"
+        wait_file(f"{state}/idle", "270 600 305")
+        wait_new_pid("hypridle", old)
+        has(f"{run}/hypridle.conf", "^ *timeout *= *600$")
+        lacks(f"{run}/hypridle.conf", "^ *timeout *= *300$")
+        # 0 is never: its listener is left out.
+        old = pid("hypridle")
+        assert pref("set idle.dimAfter 0") == "ok"
+        wait_file(f"{state}/idle", "0 600 305")
+        wait_new_pid("hypridle", old)
+        lacks(f"{run}/hypridle.conf", "^ *timeout *= *270$")
+        has(f"{run}/hypridle.conf", "^ *timeout *= *305$")
+        assert pref("set idle.dimAfter '\"soon\"'").startswith("error")
+        pref("reset idle.dimAfter")
+        pref("reset idle.lockAfter")
+        wait_file(f"{state}/idle", "270 300 305")
+        has(f"{run}/hypridle.conf", "^ *timeout *= *270$")
+
+        # Night Shift: the schedule restarts hyprsunset, the temperature doesn't.
+        sunset = f"{run}/sunset/hypr/hyprsunset.conf"
+        machine.wait_until_succeeds("pgrep -u alice -x hyprsunset", timeout=60)
+        old = pid("hyprsunset")
+        assert pref("set nightShift.from '\"21:15\"'") == "ok"
+        assert pref("set nightShift.to '\"06:45\"'") == "ok"
+        machine.sleep(3)
+        assert pid("hyprsunset") == old, "the schedule is off: no restart"
+        assert pref("set nightShift.schedule true") == "ok"
+        wait_file(f"{state}/nightshift", "4000 21:15 06:45")
+        wait_new_pid("hyprsunset", old)
+        has(sunset, "time *= *21:15")
+        has(sunset, "temperature *= *4000")
+        has(sunset, "time *= *06:45")
+        old = pid("hyprsunset")
+        assert pref("set nightShift.temperature 3000") == "ok"
+        wait_file(f"{state}/nightshift", "3000 21:15 06:45")
+        machine.sleep(3)
+        assert pid("hyprsunset") == old, "a temperature change restarted hyprsunset"
+        # The export keeps the schedule's three keys together.
+        out = pref("exportNix")
+        assert 'nightShift.schedule = { from = "21:15"; to = "06:45"; };' in out, out
+        assert "nightShift.temperature = 3000;" in out, out
+        for k in ["schedule", "from", "to", "temperature"]:
+            pref(f"reset nightShift.{k}")
+        wait_file(f"{state}/nightshift", "4000 - -")
+        lacks(sunset, "time")
+
+        # Locked keys: an override is dropped, set refuses, the pane says so.
+        assert pref("set idle.lockAfter 600") == "ok"
+        wait_file(f"{state}/idle", "270 600 305")
+        nix_defaults = machine.succeed(f"readlink {conf}/defaults.json").strip()
+        machine.succeed(as_user("alice", f"rm {conf}/defaults.json && echo '{{\"version\": 1, \"values\": {{}}, \"locked\": [\"idle.*\"]}}' > {conf}/defaults.json"))
+        machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences get idle.lockAfter") + " | grep -qx 300", timeout=60)
+        machine.wait_until_succeeds(f"! grep -q idle.lockAfter {conf}/overrides.json", timeout=30)
+        assert pref("set idle.lockAfter 120").startswith("error")
+        assert pref("get idle.lockAfter") == "300"
+        assert pref("set dock.magnify true") == "ok", "only idle.* is locked"
+        pref("reset dock.magnify")
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings open battery"))
+        machine.sleep(3)
+        machine.screenshot("settings-battery-locked")
+        settings_close()
+        # Unlocked again: it can be set.
+        machine.succeed(as_user("alice", f"ln -sf {nix_defaults} {conf}/defaults.json"))
+        machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences set idle.lockAfter 120") + " | grep -qx ok", timeout=60)
+        pref("reset idle.lockAfter")
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings open displays"))
+        machine.sleep(3)
+        machine.screenshot("settings-displays")
+        settings_close()
+
     with subtest("settings: Appearance reaches dconf, GTK, Qt, the portal and the cursor"):
         cfg = "/home/alice/.config"
         def dconf(key):
