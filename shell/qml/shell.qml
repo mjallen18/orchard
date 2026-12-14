@@ -115,6 +115,8 @@ ShellRoot {
         id: nightShiftService
     }
 
+    BatteryWarning {}
+
     Notifications {
         id: notificationsService
         launcher: launcherService

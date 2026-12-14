@@ -248,6 +248,9 @@ all three. Change or disable each step with the `idle.*` options. If the
 lock screen crashes, it starts again and takes the lock back (up to five
 times in a row); the session stays locked meanwhile.
 
+On battery, a Low Battery notification appears at 10% and again, as a
+critical one, at 5%; plugging in resets both.
+
 ## Toshy
 
 [Toshy](https://github.com/RedBearAK/toshy) is not packaged here; install it
