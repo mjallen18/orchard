@@ -513,6 +513,7 @@ in
       };
       defaults = builtins.fromJSON hm.xdg.configFile."orchard/defaults.json".text;
       exec = name: lib.head (lib.toList hm.systemd.user.services.${name}.Service.ExecStart);
+      nightshiftCmd = lib.getExe (lib.findFirst (p: p.name == "orchard-nightshift") null hm.home.packages);
       servicesCmd = lib.removePrefix "ORCHARD_SERVICES=" (
         lib.findFirst (lib.hasPrefix "ORCHARD_SERVICES=") null hm.systemd.user.services.quickshell.Service.Environment
       );
@@ -561,6 +562,23 @@ in
       is $state/nightshift "2500 - -"
       timeout 3 ${exec "hyprsunset"} || true
       if [ -s $sun ]; then echo "schedule not removed"; cat $sun; exit 1; fi
+      # The button's choice outlives hyprsunset: without a schedule the
+      # wrapper starts it tinted when the button was left on (hyprctl fails
+      # here, the file is still written), untinted otherwise.
+      log=$TMPDIR/sunset.log
+      timeout 3 ${exec "hyprsunset"} > $log 2>&1 || true
+      has 'identity passed' $log
+      ${nightshiftCmd} on || true
+      [ -e $state/nightshift-on ] || { echo "on was not kept"; exit 1; }
+      timeout 3 ${exec "hyprsunset"} > $log 2>&1 || true
+      lacks 'identity passed' $log
+      has '2500' $log
+      ${nightshiftCmd} off || true
+      if [ -e $state/nightshift-on ]; then echo "off was not kept"; exit 1; fi
+      # With a schedule the choice is not kept.
+      ${servicesCmd} nightshift 2500 21:30 06:45 || true
+      ${nightshiftCmd} on || true
+      if [ -e $state/nightshift-on ]; then echo "kept under a schedule"; exit 1; fi
       touch $out
     '';
 

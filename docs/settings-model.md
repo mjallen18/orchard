@@ -96,6 +96,9 @@ Apply routes:
   exported together as the option's attrset or `null`. A temperature change
   alone doesn't restart hyprsunset: if Night Shift is on, it is applied
   with `hyprctl hyprsunset temperature`.
+  The button's on or off is state, not a key: `orchard-nightshift` keeps it
+  in `~/.local/state/orchard/nightshift-on`, which `orchard-hyprsunset` reads
+  at start. It is kept only without a schedule.
 
 ## Shell API
 
@@ -185,4 +188,8 @@ user's. This is not a security boundary: whoever can write
   timers and the schedule. The `service-cmds` check runs both wrappers and
   `orchard-services` against temporary state files (what they render, 0 as
   never, a bad value refused) and checks `lockedSettings` in `defaults.json`.
-  Not covered: a restart of the real daemons in the VM.
+  The vm-session subtest "idle timers and Night Shift reach their daemons,
+  locked keys refuse" covers the real daemons: a changed timer or schedule
+  restarts hypridle or hyprsunset with the new config, a temperature change
+  alone doesn't, and a locked key drops its override and refuses `set`. A
+  new `defaults.json` is read at the shell's start (the test restarts it).

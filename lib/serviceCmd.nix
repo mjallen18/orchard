@@ -8,7 +8,8 @@
 #   orchard-services idle DIM LOCK OFF          seconds; 0 = never
 #   orchard-services nightshift TEMP FROM TO    kelvin, HH:MM; "-" = no schedule
 #
-# The files are $XDG_STATE_HOME/orchard/idle and .../nightshift. The
+# The files are $XDG_STATE_HOME/orchard/idle and .../nightshift, and
+# .../nightshift-on when the Night Shift button was left on. The
 # wrappers (and so the daemons) still start before the shell does, with the
 # last values the shell wrote; the shell writes them again at its own start.
 {
@@ -51,9 +52,22 @@ let
       echo "$t"
     }
     NIGHT_DEFAULT="${nightDefault}"
+    # The button's choice survives a restart of hyprsunset and a new login
+    # (orchard-hyprsunset reads it), but only without a schedule: with one,
+    # hyprsunset's profiles decide what applies at start.
+    persist() {
+      set -- "$1" ${nightDefault}
+      if [ -r ${state}/nightshift ]; then
+        read -r a b c < ${state}/nightshift || true
+        case "$a" in "" | *[!0-9]*) ;; *) set -- "$1" "$a" "$b" "$c" ;; esac
+      fi
+      [ "$3" = - ] || return 0
+      mkdir -p ${state}
+      if [ "$1" = on ]; then : > ${state}/nightshift-on; else rm -f ${state}/nightshift-on; fi
+    }
     case "''${1:-}" in
-      on) exec ${hyprctl} hyprsunset temperature "$(temp)" ;;
-      off) exec ${hyprctl} hyprsunset identity ;;
+      on) persist on; exec ${hyprctl} hyprsunset temperature "$(temp)" ;;
+      off) persist off; exec ${hyprctl} hyprsunset identity ;;
       status)
         case "$(${hyprctl} hyprsunset identity get 2>/dev/null)" in
           false) echo on ;;
@@ -99,7 +113,8 @@ in
     mkdir -p "$dir/hypr"
     if [ "$2" = - ]; then
       : > "$dir/hypr/hyprsunset.conf"
-      set -- --identity
+      # Without a schedule: as the button last left it.
+      if [ -e ${state}/nightshift-on ]; then set -- --temperature "$1"; else set -- --identity; fi
     else
       printf 'profile {\n    time = %s\n    identity = true\n}\nprofile {\n    time = %s\n    temperature = %s\n}\n' \
         "$3" "$2" "$1" > "$dir/hypr/hyprsunset.conf"

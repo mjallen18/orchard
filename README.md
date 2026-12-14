@@ -296,7 +296,7 @@ the end of Control Centre's Display slider switches it; with
 `nightShift.schedule` set, it also turns on and off at those times, and the
 button overrides the schedule until the next one. System Settings > Displays sets the temperature and the schedule (writing them for hyprsunset, which restarts when the schedule changes). The button needs a display
 with a backlight (the Display slider); without one, use the schedule or
-`orchard-nightshift on|off`. The choice isn't kept across logins yet.
+`orchard-nightshift on|off`. Without a schedule, the button's choice is kept across logins (and hyprsunset restarts); with one, hyprsunset's profiles decide at start.
 
 ## Idle
 

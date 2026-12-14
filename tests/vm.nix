@@ -114,10 +114,14 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("session")
 
     def keyring_unlocked():
-        # The login keyring PAM created at the first login, unlocked, and a
-        # secret round-trips with no prompt (a locked keyring would ask).
-        machine.wait_until_succeeds(as_user("alice", "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked") + " | grep -qx 'b false'", timeout=60)
-        machine.succeed(as_user("alice", "echo s3cret | timeout 20 secret-tool store --label=orchard-test app orchard-test"))
+        # The login keyring PAM created at the first login, unlocked: a
+        # secret round-trips with no prompt (a locked keyring would ask, and
+        # nothing here answers).
+        # Not a busctl read of the collection's Locked property: without a
+        # secret-service session of its own, that makes gnome-keyring-daemon
+        # abort ("gkd_secret_service_get_pkcs11_session: assertion 'client'
+        # failed"), and the restarted daemon has no unlocked login keyring.
+        machine.wait_until_succeeds(as_user("alice", "echo s3cret | timeout 20 secret-tool store --label=orchard-test app orchard-test"), timeout=90)
         assert machine.succeed(as_user("alice", "timeout 20 secret-tool lookup app orchard-test")).strip() == "s3cret"
 
     with subtest("the login password unlocks the keyring"):
@@ -463,6 +467,8 @@ pkgs.testers.runNixOSTest {
         wait_file(f"{state}/idle", "270 600 305")
         nix_defaults = machine.succeed(f"readlink {conf}/defaults.json").strip()
         machine.succeed(as_user("alice", f"rm {conf}/defaults.json && echo '{{\"version\": 1, \"values\": {{}}, \"locked\": [\"idle.*\"]}}' > {conf}/defaults.json"))
+        # Like the iconSize default above: read at the shell's start.
+        machine.succeed(as_user("alice", "systemctl --user restart quickshell"))
         machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences get idle.lockAfter") + " | grep -qx 300", timeout=60)
         machine.wait_until_succeeds(f"! grep -q idle.lockAfter {conf}/overrides.json", timeout=30)
         assert pref("set idle.lockAfter 120").startswith("error")
@@ -475,6 +481,7 @@ pkgs.testers.runNixOSTest {
         settings_close()
         # Unlocked again: it can be set.
         machine.succeed(as_user("alice", f"ln -sf {nix_defaults} {conf}/defaults.json"))
+        machine.succeed(as_user("alice", "systemctl --user restart quickshell"))
         machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences set idle.lockAfter 120") + " | grep -qx ok", timeout=60)
         pref("reset idle.lockAfter")
         machine.succeed(as_user("alice", "qs ipc --any-display call settings open displays"))

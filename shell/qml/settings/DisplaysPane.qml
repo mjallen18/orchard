@@ -181,6 +181,7 @@ Column {
             visible: root.hasSensor && keyboard.available
             height: visible ? Tokens.setRowHeight + 8 : 0
             title: "Adjust keyboard brightness in low light"
+            locked: root.locked("keyboard.autoBacklight")
             subtitle: "Lights the keys in the dark and turns them off in bright light"
             MacSwitch {
                 checked: root.autoBrightness !== null && root.autoBrightness.keyboardEngaged
@@ -191,6 +192,7 @@ Column {
             visible: root.hasSensor && display.available
             height: visible ? Tokens.setRowHeight + 8 : 0
             title: "Automatically adjust brightness"
+            locked: root.locked("display.autoBrightness")
             subtitle: root.hasSensor && root.autoBrightness.lux >= 0
                 ? "Ambient light: " + Math.round(root.autoBrightness.lux) + " lux" : "Reading the light sensor\u2026"
             MacSwitch {

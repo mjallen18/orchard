@@ -21,7 +21,7 @@ Column {
 
     // The settings behind these controls (programs.orchard.lockedSettings).
     function isLocked(key) {
-        var prefs = root.dockState ? root.dockState.prefs : null;
+        var prefs = root.dockState ? root.dockState.prefs : root.desktopState ? root.desktopState.prefs : null;
         return prefs !== null && prefs.isLocked(key);
     }
 
@@ -106,6 +106,10 @@ Column {
 
     SettingsGroup {
         title: "Wallpaper"
+        // A locked wallpaper can't be chosen: the thumbnails and the
+        // Use Configuration button go dead and say why.
+        enabled: !root.isLocked("wallpaper")
+        opacity: enabled ? 1 : 0.5
 
         Flow {
             width: parent.width
@@ -135,7 +139,7 @@ Column {
             leftPadding: 14
             bottomPadding: 12
             wrapMode: Text.Wrap
-            text: "Add pictures to ~/Pictures/Wallpapers to choose them here."
+            text: root.isLocked("wallpaper") ? "Set by your administrator" : "Add pictures to ~/Pictures/Wallpapers to choose them here."
             color: Tokens.textSecondary
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.setCaptionSize
