@@ -297,6 +297,14 @@ in
         services.udisks2.enable = lib.mkDefault true;
         services.gvfs.enable = lib.mkDefault true;
 
+        # Low Power Mode in Battery settings switches power-profiles-daemon's
+        # profile and hides itself without it. Left off when TLP or
+        # auto-cpufreq manage power instead: nixpkgs refuses either with it.
+        # (TuneD turns it off itself and offers the same D-Bus API.)
+        services.power-profiles-daemon.enable = lib.mkDefault (
+          !config.services.tlp.enable && !config.services.auto-cpufreq.enable
+        );
+
         environment.systemPackages = [
           cfg.quickshellPackage
         ]

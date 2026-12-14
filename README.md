@@ -48,6 +48,10 @@ them. By default Orchard shows Bing's picture of the day; set
   another provider (KeePassXC), set `services.gnome.gnome-keyring.enable = false`.
 - udisks2 and gvfs, for USB drives, phones (MTP), Trash and network shares
   in Nautilus. The NixOS module enables them with `mkDefault`.
+- power-profiles-daemon, for Low Power Mode in Battery settings (the
+  toggle hides without it). The NixOS module enables it with `mkDefault`
+  unless TLP or auto-cpufreq is on; TuneD's power-profiles-daemon support
+  also works.
 - The default cursor, apple-cursor, is unfree. Allow it, even with
   `appearance.enable = false`: the NixOS module installs it for the login
   screen.

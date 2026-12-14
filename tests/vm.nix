@@ -180,6 +180,17 @@ pkgs.testers.runNixOSTest {
         finally:
             print(machine.execute("cat /tmp/gio-list /tmp/gio-mount")[1])
 
+    with subtest("Low Power Mode switches power-profiles-daemon's profile"):
+        # The same bus check the Battery pane runs before showing the toggle.
+        machine.succeed(as_user("alice", "busctl --system --no-pager status net.hadess.PowerProfiles"))
+        # From inside the session, as the toggle does: no password asked.
+        dispatch('hl.dsp.exec_cmd("powerprofilesctl set power-saver")')
+        machine.wait_until_succeeds("test \"$(powerprofilesctl get)\" = power-saver", timeout=30)
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings open battery"))
+        machine.sleep(3)
+        machine.screenshot("battery")
+        machine.succeed("powerprofilesctl set balanced")
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

@@ -58,6 +58,13 @@ let
       enableShell
     ]).config;
 
+  withTlp =
+    (mkSystem [
+      self.nixosModules.default
+      enableShell
+      { services.tlp.enable = true; }
+    ]).config;
+
   # Every service the module turns on, turned off again without mkForce.
   servicesOff =
     (mkSystem [
@@ -72,6 +79,7 @@ let
         services.gnome.gnome-keyring.enable = false;
         services.udisks2.enable = false;
         services.gvfs.enable = false;
+        services.power-profiles-daemon.enable = false;
       }
     ]).config;
   # Whether a PAM service unlocks the login keyring.
@@ -266,6 +274,13 @@ in
     assert lib.assertMsg (
       nixosOnly.services.udisks2.enable && nixosOnly.services.gvfs.enable
     ) "udisks2 or gvfs is not enabled";
+    assert lib.assertMsg nixosOnly.services.power-profiles-daemon.enable
+      "power-profiles-daemon is not enabled";
+    # With TLP managing power it stays off, and the system still evaluates
+    # (nixpkgs asserts the two never run together).
+    assert lib.assertMsg (
+      !withTlp.services.power-profiles-daemon.enable && drvPathOf withTlp != ""
+    ) "power-profiles-daemon is on next to TLP";
     assert lib.assertMsg (
       !servicesOff.networking.networkmanager.enable
       && !servicesOff.services.pipewire.enable
@@ -274,6 +289,7 @@ in
       && !servicesOff.services.upower.enable
       && !servicesOff.services.udisks2.enable
       && !servicesOff.services.gvfs.enable
+      && !servicesOff.services.power-profiles-daemon.enable
     ) "a plain `false` did not turn a default service off";
     pkgs.runCommand "eval-nixos-only" { } ''
       echo ${drvPathOf nixosOnly} > $out
