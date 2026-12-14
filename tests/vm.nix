@@ -63,10 +63,13 @@ pkgs.testers.runNixOSTest {
 
     def as_user(user, cmd):
         uid = machine.succeed(f"id -u {user}").strip()
-        env = f"XDG_RUNTIME_DIR=/run/user/{uid}"
+        # The user's own session bus: without it, D-Bus clients like
+        # secret-tool autolaunch a private bus (and a second keyring daemon).
+        env = f"XDG_RUNTIME_DIR=/run/user/{uid} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus"
         # hyprctl needs the instance; the user runs exactly one.
         sig = f"HYPRLAND_INSTANCE_SIGNATURE=$(ls /run/user/{uid}/hypr | head -1)"
-        return f"su {user} -s /bin/sh -c {shlex.quote(f'{env} {sig} {cmd}')}"
+        # Exported, so every command of a pipeline sees them.
+        return f"su {user} -s /bin/sh -c {shlex.quote(f'export {env} {sig}; {cmd}')}"
 
     def clients():
         return json.loads(machine.succeed(as_user("alice", "hyprctl clients -j")))
@@ -90,7 +93,6 @@ pkgs.testers.runNixOSTest {
             assert ns in layers, f"{ns} missing:\n{layers}"
         # su's environment has no WAYLAND_DISPLAY to match the shell by.
         ipc = machine.succeed(as_user("alice", "qs ipc --any-display show"))
-        assert "spotlight" in ipc, ipc
         assert "spotlight" in ipc, ipc
         machine.screenshot("session")
 
