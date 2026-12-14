@@ -44,20 +44,22 @@ them. By default Orchard shows Bing's picture of the day; set
   them with `mkDefault`; the Wi-Fi, Network, VPN and Sound panes and
   automatic brightness need them.
 - A Secret Service for browsers and Electron apps: the NixOS module enables
-  gnome-keyring with `mkDefault`. The login password unlocks it at the login
+  gnome-keyring as a default. The login password unlocks it at the login
   screen, and the lock screen unlocks it again if something locked it. To use
   another provider (KeePassXC), set `services.gnome.gnome-keyring.enable = false`.
 - udisks2 and gvfs, for USB drives, phones (MTP), Trash and network shares
-  in Nautilus. The NixOS module enables them with `mkDefault`.
+  in Nautilus. The NixOS module enables them as a default.
 - power-profiles-daemon, for Low Power Mode in Battery settings (the
-  toggle hides without it). The NixOS module enables it with `mkDefault`
+  toggle hides without it). The NixOS module enables it as a default
   unless TLP or auto-cpufreq is on; TuneD's power-profiles-daemon support
   also works.
 - CUPS (on localhost only) and Avahi, so apps can print and network printers
-  are found. The NixOS module enables both with `mkDefault`. Avahi answers
+  are found. The NixOS module enables both as a default. Avahi answers
   mDNS on the network (UDP 5353); set `services.avahi.enable = false` to
   turn discovery off. There is no Printers pane yet: add printers from an
   app's print dialog or http://localhost:631.
+- "As a default" above means one step weaker than `mkDefault`
+  (`mkOverride 1100`): your own setting wins, even your own `mkDefault`.
 - The default cursor, apple-cursor, is unfree. Allow it, even with
   `appearance.enable = false`: the NixOS module installs it for the login
   screen.

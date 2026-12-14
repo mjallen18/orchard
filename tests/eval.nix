@@ -65,6 +65,25 @@ let
       { services.tlp.enable = true; }
     ]).config;
 
+  # A host's own mkDefault (as a shared base config would set it) wins over
+  # the module's service defaults instead of conflicting with them.
+  hostDefaultsOff =
+    (mkSystem [
+      self.nixosModules.default
+      enableShell
+      {
+        services.gnome.gnome-keyring.enable = lib.mkDefault false;
+        services.udisks2.enable = lib.mkDefault false;
+        services.gvfs.enable = lib.mkDefault false;
+        services.power-profiles-daemon.enable = lib.mkDefault false;
+        services.printing.enable = lib.mkDefault false;
+        services.avahi = {
+          enable = lib.mkDefault false;
+          nssmdns4 = lib.mkDefault false;
+        };
+      }
+    ]).config;
+
   # Every service the module turns on, turned off again without mkForce.
   servicesOff =
     (mkSystem [
@@ -359,6 +378,15 @@ in
       && !servicesOff.services.avahi.enable
       && !servicesOff.services.printing.browsed.enable
     ) "a plain `false` did not turn a default service off";
+    assert lib.assertMsg (
+      !hostDefaultsOff.services.gnome.gnome-keyring.enable
+      && !hostDefaultsOff.services.udisks2.enable
+      && !hostDefaultsOff.services.gvfs.enable
+      && !hostDefaultsOff.services.power-profiles-daemon.enable
+      && !hostDefaultsOff.services.printing.enable
+      && !hostDefaultsOff.services.avahi.enable
+      && !hostDefaultsOff.services.avahi.nssmdns4
+    ) "a host's own mkDefault did not win over a service default";
     pkgs.runCommand "eval-nixos-only" { } ''
       echo ${drvPathOf nixosOnly} > $out
     '';

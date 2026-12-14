@@ -6,6 +6,11 @@
 }:
 let
   cfg = config.programs.orchard;
+  # Services Orchard turns on for a desktop (keyring, removable media, power
+  # profiles, printing). One step weaker than mkDefault: a host that sets
+  # its own mkDefault (e.g. `avahi.enable = mkDefault false`) wins instead
+  # of failing evaluation with conflicting definitions.
+  serviceDefault = lib.mkOverride 1100;
   shellLib = import ../lib { inherit lib; };
   # Enabled Nebula networks, for System Settings > VPN: the shell shows and
   # toggles nebula@<name>.service and reads the tun device's address.
@@ -254,7 +259,7 @@ in
         # secrets. The login password unlocks the login keyring: NixOS's
         # keyring module adds it to the `login` PAM service, which greetd's
         # stack includes.
-        services.gnome.gnome-keyring.enable = lib.mkDefault true;
+        services.gnome.gnome-keyring.enable = serviceDefault true;
 
         # Password check for the Quickshell lock screen (lock.qml). It also
         # unlocks the login keyring, should something have locked it.
@@ -295,14 +300,14 @@ in
         # for the active session (no password, polkit's defaults), gvfs adds
         # its volume monitor, MTP phones, Trash and network shares. Both are
         # off in NixOS unless a desktop manager turns them on.
-        services.udisks2.enable = lib.mkDefault true;
-        services.gvfs.enable = lib.mkDefault true;
+        services.udisks2.enable = serviceDefault true;
+        services.gvfs.enable = serviceDefault true;
 
         # Low Power Mode in Battery settings switches power-profiles-daemon's
         # profile and hides itself without it. Left off when TLP or
         # auto-cpufreq manage power instead: nixpkgs refuses either with it.
         # (TuneD turns it off itself and offers the same D-Bus API.)
-        services.power-profiles-daemon.enable = lib.mkDefault (
+        services.power-profiles-daemon.enable = serviceDefault (
           !config.services.tlp.enable && !config.services.auto-cpufreq.enable
         );
 
@@ -311,10 +316,10 @@ in
         # AirPrint printers on the network. Avahi answers mDNS on UDP 5353
         # (its openFirewall default opens that port); set
         # services.avahi.enable = false to keep the machine quiet.
-        services.printing.enable = lib.mkDefault true;
+        services.printing.enable = serviceDefault true;
         services.avahi = {
-          enable = lib.mkDefault true;
-          nssmdns4 = lib.mkDefault true;
+          enable = serviceDefault true;
+          nssmdns4 = serviceDefault true;
         };
 
         environment.systemPackages = [
