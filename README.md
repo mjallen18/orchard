@@ -165,9 +165,9 @@ home-manager (`programs.orchard.*`):
 | `keybindings` | `"super"` | `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to Super+Alt+Ctrl+key. |
 | `terminal` | `"ghostty"` | Terminal command the Hyprland binds launch. Ghostty is installed and configured only when this command runs it; install any other terminal yourself. |
 | `hyprland.extraConfig` | `""` | Lua appended to the generated `hyprland.lua`. |
-| `idle.dimAfter` | `270` | Seconds idle before the display dims to 10% (restored on activity); null for never. |
-| `idle.lockAfter` | `300` | Seconds idle before the screen locks; null for never. |
-| `idle.displayOffAfter` | `305` | Seconds idle before the display turns off (on again at the next input); null for never. |
+| `idle.dimAfter` | `270` | Seconds idle before the display dims to 10% (restored on activity); null for never. A default: System Settings > Battery can override it. |
+| `idle.lockAfter` | `300` | Seconds idle before the screen locks; null for never. A default: System Settings > Battery can override it. |
+| `idle.displayOffAfter` | `305` | Seconds idle before the display turns off (on again at the next input); null for never. A default: System Settings > Battery can override it. |
 | `wallpaper` | the NixOS `wallpaper` | Wallpaper file. When null, the Bing picture of the day is fetched. Use a Nix path literal (copied to the store) or a world-readable file; the login screen runs as greetd's `greeter` user. |
 | `appearance.enable` | `true` | macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts. The shell applies it (see Settings), so home-manager's GTK theme, icon, cursor and font settings, `gtk-4.0/gtk.css`, the qtct and Kvantum configs, and Stylix's GTK, GNOME, Qt and KDE targets are switched off. |
 | `appearance.mode` | `"dark"` | `"light"`, `"dark"` or `"auto"` (light from `auto.light` until `auto.dark`): the shell's own surfaces (menus, Control Centre, Spotlight, notifications, System Settings, the lock screen's notification and media cards; the login screen and what sits on the wallpaper stay as they are, as on macOS) and, with `enable`, WhiteSur GTK, Qt and icons and Ghostty's colours. The menu bar and Dock follow the wallpaper in either mode. Like the other `appearance` options but `enable` and the packages, a default System Settings > Appearance can override. |
@@ -182,11 +182,12 @@ home-manager (`programs.orchard.*`):
 | `appearance.fonts.sansPackage` | `pkgs.inter` | Package providing the UI font. |
 | `appearance.fonts.monospace` | `"JetBrainsMono NFM"` | Monospace font family name. |
 | `appearance.fonts.monospacePackage` | `pkgs.nerd-fonts.jetbrains-mono` | Package providing the monospace font. |
+| `lockedSettings` | `[ ]` | Settings keys or `prefix.*` patterns (the names in `~/.config/orchard/defaults.json`, such as `idle.*`) that System Settings can't change: overrides are ignored and the controls are disabled ("Set by your administrator"). |
 | `firefox.profiles` | `[ ]` | Firefox profile directories (relative to home) that get the WhiteSur theme. |
 | `localsearch.directories` | documents, downloads, desktop, pictures, music, videos | Directories LocalSearch indexes recursively for Spotlight file results. |
 | `nightShift.enable` | `true` | Night Shift: runs hyprsunset and puts its button on Control Centre's Display card. |
-| `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. |
-| `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. |
+| `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. A default: System Settings > Displays can override it. |
+| `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. A default: System Settings > Displays can override it. |
 | `display.autoBrightness` | `false` | Automatic brightness from the ambient light sensor. A default: System Settings can override it (see Settings). |
 | `keyboard.autoBacklight` | `false` | Light the keyboard in low light. A default, like the next ten. |
 | `keyboard.repeatRate` | `25` | Key repeats per second (5–60). |
@@ -293,7 +294,7 @@ libadwaita and Ghostty follow at once, Qt apps when they next start. The first s
 Night Shift warms the display colours with hyprsunset. The round button at
 the end of Control Centre's Display slider switches it; with
 `nightShift.schedule` set, it also turns on and off at those times, and the
-button overrides the schedule until the next one. The button needs a display
+button overrides the schedule until the next one. System Settings > Displays sets the temperature and the schedule (writing them for hyprsunset, which restarts when the schedule changes). The button needs a display
 with a backlight (the Display slider); without one, use the schedule or
 `orchard-nightshift on|off`. The choice isn't kept across logins yet.
 
@@ -303,7 +304,7 @@ After 4½ minutes without input the display dims, at 5 minutes the screen
 locks, and a few seconds later the display turns off; any input brings it
 back on the lock screen. The screen also locks before the computer sleeps.
 Apps that hold an idle inhibitor (video playback, presentations) postpone
-all three. Change or disable each step with the `idle.*` options. If the
+all three. Change or disable each step with the `idle.*` options, or in System Settings > Battery (which restarts hypridle). If the
 lock screen crashes, it starts again and takes the lock back (up to five
 times in a row); the session stays locked meanwhile.
 

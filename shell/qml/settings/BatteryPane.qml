@@ -6,14 +6,18 @@ import "../bar"
 import "../controlcentre"
 import ".."
 import "../lib/settings.js" as St
+import "../lib/prefs.js" as P
 
 // System Settings > Battery: charge level and status, battery health and
-// cycle count, and Low Power Mode when power-profiles-daemon runs.
+// cycle count, and Low Power Mode when power-profiles-daemon runs. The idle
+// timers (dim, lock, display off) are Preferences keys, applied to hypridle by
+// services/ServiceSettings.
 Column {
     id: root
 
     property bool active: false
     property var sheetHost: null
+    property var prefs: null
 
     readonly property var display: UPower.displayDevice
     // The laptop battery itself: health and its sysfs name live there.
@@ -64,6 +68,43 @@ Column {
         onLoaded: root.cycles = cycleFile.text().trim() || "—"
     }
 
+    // Idle timers in seconds; 0 is never.
+    readonly property var idleModel: [
+        { value: "0", label: "Never" }, { value: "60", label: "1 minute" }, { value: "120", label: "2 minutes" },
+        { value: "180", label: "3 minutes" }, { value: "300", label: "5 minutes" }, { value: "600", label: "10 minutes" },
+        { value: "900", label: "15 minutes" }, { value: "1800", label: "30 minutes" }, { value: "3600", label: "1 hour" }
+    ]
+
+    function value(key) {
+        return root.prefs ? root.prefs.values[key] : P.SCHEMA[key].default;
+    }
+
+    function locked(key) {
+        return root.prefs !== null && root.prefs.isLocked(key);
+    }
+
+    // The chosen time, listed even when it isn't a preset (Nix can set any).
+    function idleChoices(key) {
+        var v = String(root.value(key));
+        if (root.idleModel.some(m => m.value === v))
+            return root.idleModel;
+        var n = Number(v);
+        var label = n % 60 === 0 ? (n / 60) + " minutes" : n % 60 === 30 ? Math.floor(n / 60) + "\u00bd minutes" : n + " seconds";
+        return root.idleModel.concat([{ value: v, label: label }]).sort((a, b) => Number(a.value) - Number(b.value));
+    }
+
+    component IdleRow: SettingsRow {
+        id: row
+        property string key: ""
+        locked: root.locked(row.key)
+        SettingsPopUp {
+            anchors.verticalCenter: parent.verticalCenter
+            model: root.idleChoices(row.key)
+            value: String(root.value(row.key))
+            onPicked: v => root.prefs.set(row.key, Number(v))
+        }
+    }
+
     // power-profiles-daemon is optional; without it the PowerProfiles
     // singleton reports a default, so ask the bus whether it is there.
     Process {
@@ -96,6 +137,24 @@ Column {
                     color: root.fraction < 0.2 && root.stateName === "discharging" ? Tokens.errorColor : Tokens.setConnectedDot
                 }
             }
+        }
+    }
+
+    SettingsGroup {
+        visible: root.prefs !== null
+        title: "Screen"
+        IdleRow {
+            first: true
+            key: "idle.dimAfter"
+            title: "Dim the display after"
+        }
+        IdleRow {
+            key: "idle.lockAfter"
+            title: "Lock the screen after"
+        }
+        IdleRow {
+            key: "idle.displayOffAfter"
+            title: "Turn the display off after"
         }
     }
 

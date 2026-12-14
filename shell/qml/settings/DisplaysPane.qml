@@ -6,6 +6,7 @@ import "../controlcentre"
 import "../services"
 import ".."
 import "../lib/settings.js" as St
+import "../lib/prefs.js" as P
 
 // System Settings > Displays: each connected display (resolution, the size
 // it looks like at its scale, refresh rate), display brightness and the
@@ -20,6 +21,7 @@ Column {
     property var sheetHost: null
     property var displays: []
     property var autoBrightness: null
+    property var prefs: null
     readonly property bool hasSensor: root.autoBrightness !== null && root.autoBrightness.available
 
     // Run the light sensor while the pane shows, so the switch can appear.
@@ -31,6 +33,27 @@ Column {
     }
 
     spacing: Tokens.setSectionGap
+
+    // Night Shift (services/ServiceSettings -> hyprsunset): its colour
+    // temperature and its schedule, as Preferences keys.
+    function value(key) {
+        return root.prefs ? root.prefs.values[key] : P.SCHEMA[key].default;
+    }
+    function locked(key) {
+        return root.prefs !== null && root.prefs.isLocked(key);
+    }
+    readonly property var temp: P.SCHEMA["nightShift.temperature"]
+    readonly property var timeModel: {
+        var out = [];
+        for (var m = 0; m < 24 * 60; m += 30) {
+            var t = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+            out.push({ value: t, label: t });
+        }
+        return out;
+    }
+    function withValue(model, v) {
+        return model.some(m => m.value === v) ? model : [{ value: v, label: v }].concat(model);
+    }
 
     function start() {
         if (root.active)
@@ -173,6 +196,70 @@ Column {
             MacSwitch {
                 checked: root.autoBrightness !== null && root.autoBrightness.engaged
                 onToggled: root.autoBrightness.desktopState.setAutoBrightness(!root.autoBrightness.engaged)
+            }
+        }
+    }
+
+    SettingsGroup {
+        visible: root.prefs !== null
+        title: "Night Shift"
+        SettingsRow {
+            first: true
+            locked: root.locked("nightShift.schedule")
+            title: "Schedule"
+            MacSwitch {
+                checked: root.value("nightShift.schedule")
+                onToggled: root.prefs.set("nightShift.schedule", !root.value("nightShift.schedule"))
+            }
+        }
+        SettingsRow {
+            visible: root.value("nightShift.schedule")
+            locked: root.locked("nightShift.from") || root.locked("nightShift.to")
+            title: "From"
+            SettingsPopUp {
+                anchors.verticalCenter: parent.verticalCenter
+                model: root.withValue(root.timeModel, root.value("nightShift.from"))
+                value: root.value("nightShift.from")
+                onPicked: v => root.prefs.set("nightShift.from", v)
+            }
+            Text {
+                text: "To"
+                color: Tokens.textSecondary
+                font.family: Tokens.fontFamily
+                font.pixelSize: Tokens.setCaptionSize
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            SettingsPopUp {
+                anchors.verticalCenter: parent.verticalCenter
+                model: root.withValue(root.timeModel, root.value("nightShift.to"))
+                value: root.value("nightShift.to")
+                onPicked: v => root.prefs.set("nightShift.to", v)
+            }
+        }
+        SettingsRow {
+            height: Tokens.setRowHeight + 8
+            locked: root.locked("nightShift.temperature")
+            title: "Temperature"
+            Text {
+                text: "More warm"
+                color: Tokens.textSecondary
+                font.family: Tokens.fontFamily
+                font.pixelSize: Tokens.setCaptionSize
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            // Left is warmest, as on macOS.
+            SettingsSlider {
+                width: 200
+                anchors.verticalCenter: parent.verticalCenter
+                value: (root.temp.max - root.value("nightShift.temperature")) / (root.temp.max - root.temp.min)
+                onCommitted: v => root.prefs.set("nightShift.temperature", root.temp.max - v * (root.temp.max - root.temp.min))
+            }
+            Text {
+                text: "Less warm"
+                color: Tokens.textSecondary
+                font.family: Tokens.fontFamily
+                font.pixelSize: Tokens.setCaptionSize
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
     }

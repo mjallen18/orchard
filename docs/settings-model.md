@@ -1,6 +1,6 @@
 # Settings model
 
-Status: agreed with Matt on 2026-12-13. Version 1 is built (steps 1–5: the Keyboard, Trackpad and Appearance panes); version 2 is not.
+Status: agreed with Matt on 2026-12-13. Versions 1 (steps 1–5: the Keyboard, Trackpad and Appearance panes) and 2 (service-route keys and locked keys) are built.
 
 Orchard has one store for user settings. Nix or a hand-written file sets the
 defaults. Changes made in System Settings override them. An export turns the
@@ -20,7 +20,7 @@ overrides back into Nix.
 
 | File | Written by | Holds |
 | --- | --- | --- |
-| `$XDG_CONFIG_HOME/orchard/defaults.json` | home-manager, or by hand | Default values (+ `locked`, later) |
+| `$XDG_CONFIG_HOME/orchard/defaults.json` | home-manager, or by hand | Default values and `locked` patterns |
 | `/etc/xdg/orchard/defaults.json` | the system, by hand | Keys the user's file doesn't set |
 | `$XDG_CONFIG_HOME/orchard/overrides.json` | the shell only | Values changed in System Settings |
 
@@ -80,8 +80,22 @@ Apply routes:
   dconf, GTK 4's gtk.css, the qtct and Kvantum configs, Ghostty's font
   include and the cursor, so home-manager writes none of them: an
   activation would put the Nix values back over an override.
-- **service**: a daemon has to reload its own config (hypridle timers,
-  hyprsunset). Not in version 1.
+- **service**: a daemon has to reload its own config: the idle timers
+  (`idle.*`, hypridle) and Night Shift's temperature and schedule
+  (`nightShift.*`, hyprsunset). The shell runs `orchard-services`
+  (lib/serviceCmd.nix) with the resolved values at start and, 800 ms after a
+  change, for the service whose key changed. It writes
+  `~/.local/state/orchard/idle` or `nightshift` and restarts the unit
+  (`try-restart`) only when the file's content changed. The units'
+  `ExecStart` are wrappers (`orchard-hypridle`, `orchard-hyprsunset`) that
+  render the daemon's config from that file at every start, and from the
+  Nix values when there is none; so a daemon that starts before the shell
+  (or after a rebuild) never runs a stale config or a garbage-collected
+  store path. A timer of 0 is "never" (`null` in Nix). Night Shift's
+  schedule is the keys `nightShift.schedule` (on or off), `.from` and `.to`,
+  exported together as the option's attrset or `null`. A temperature change
+  alone doesn't restart hyprsunset: if Night Shift is on, it is applied
+  with `hyprctl hyprsunset temperature`.
 
 ## Shell API
 
@@ -119,13 +133,15 @@ programs.orchard = {
 After a rebuild, the new defaults equal the overrides' values. Resolving
 then drops those overrides as redundant, so no clean-up step is needed.
 
-## Locked keys (designed now, built later)
+## Locked keys
 
-`defaults.json` may list `locked` key patterns (`"lock.*"`). A locked key
-ignores its override, and its control is shown disabled with "Set by your
-administrator". The Nix side becomes `programs.orchard.lockedSettings`. The
-file format reserves the field now, so adding the feature later needs no
-migration.
+`defaults.json` lists `locked` key patterns (`"idle.*"`, or an exact key).
+The Nix side is `programs.orchard.lockedSettings`. A locked key ignores
+its override (resolving drops it from `overrides.json`), `set` and `reset`
+refuse it, and its row in System Settings is disabled with "Set by your
+administrator". Patterns from `/etc/xdg/orchard/defaults.json` add to the
+user's. This is not a security boundary: whoever can write
+`~/.config/orchard/defaults.json` can unlock it.
 
 ## Version 1
 
@@ -145,8 +161,14 @@ migration.
 5. Then the panes, each adding its own keys: Keyboard and Trackpad
    (compositor route), then Appearance.
 
-Version 2: service-route keys (idle and lock timers, Night Shift
-temperature), and locked keys.
+## Version 2
+
+1. The service route: `idle.*` and `nightShift.*` keys, `orchard-services`
+   and the two wrappers, a `ServiceSettings` service.
+2. System Settings: the idle timers in Battery (Screen), and Night Shift's
+   schedule and temperature in Displays.
+3. Locked keys: `lockedSettings`, enforcement in `resolve`/`set`/`reset`,
+   disabled rows.
 
 ## Tests
 
@@ -159,3 +181,8 @@ temperature), and locked keys.
   - swap in a `defaults.json` with a different default and check that the
     override is dropped
   - restart the shell and check that the value persists
+- Version 2: `tst_prefs` covers locks, service calls and the export of the
+  timers and the schedule. The `service-cmds` check runs both wrappers and
+  `orchard-services` against temporary state files (what they render, 0 as
+  never, a bad value refused) and checks `lockedSettings` in `defaults.json`.
+  Not covered: a restart of the real daemons in the VM.

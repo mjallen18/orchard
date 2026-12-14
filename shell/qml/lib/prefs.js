@@ -16,7 +16,11 @@ var VERSION = 1;
 // "compositor" keys carry `hypr`, the input option orchard.set_input
 // (hypr/base.lua) sets; route "theme" keys are applied together by
 // orchard-theme (lib/themeCmd.nix), in THEME_ARGS order, with
-// appearance.mode resolved to light or dark (Auto by its schedule). The home-manager options mirror these defaults; the
+// appearance.mode resolved to light or dark (Auto by its schedule). Route
+// "service" keys are daemons' settings, written by orchard-services
+// (lib/serviceCmd.nix) as `service`'s arguments, in SERVICE_ARGS order; an
+// int with `never: 0` is a timer where 0 is null in Nix, and keys with a
+// `group` export as one Nix attrset. The home-manager options mirror these defaults; the
 // prefs-defaults check fails when they differ.
 var SCHEMA = {
     "wallpaper": { type: "wallpaper", default: "", nix: "wallpaper", route: "shell" },
@@ -84,7 +88,44 @@ var SCHEMA = {
     },
     "appearance.buttons": {
         type: "enum", values: ["left", "right"], default: "left", nix: "appearance.buttons", route: "theme"
+    },
+    // Seconds idle before each step; 0 = never.
+    "idle.dimAfter": {
+        type: "int", min: 0, max: 86400, never: 0, default: 270, nix: "idle.dimAfter",
+        route: "service", service: "idle"
+    },
+    "idle.lockAfter": {
+        type: "int", min: 0, max: 86400, never: 0, default: 300, nix: "idle.lockAfter",
+        route: "service", service: "idle"
+    },
+    "idle.displayOffAfter": {
+        type: "int", min: 0, max: 86400, never: 0, default: 305, nix: "idle.displayOffAfter",
+        route: "service", service: "idle"
+    },
+    // Night Shift's schedule is three keys here and one nullable attrset in
+    // Nix: `schedule` says whether it is on.
+    "nightShift.temperature": {
+        type: "int", min: 1000, max: 6500, default: 4000, nix: "nightShift.temperature",
+        route: "service", service: "nightshift"
+    },
+    "nightShift.schedule": {
+        type: "bool", default: false, nix: "", group: "nightShift.schedule",
+        route: "service", service: "nightshift"
+    },
+    "nightShift.from": {
+        type: "time", default: "22:00", nix: "", group: "nightShift.schedule",
+        route: "service", service: "nightshift"
+    },
+    "nightShift.to": {
+        type: "time", default: "07:00", nix: "", group: "nightShift.schedule",
+        route: "service", service: "nightshift"
     }
+};
+
+// orchard-services' subcommands and their arguments' keys.
+var SERVICE_ARGS = {
+    idle: ["idle.dimAfter", "idle.lockAfter", "idle.displayOffAfter"],
+    nightshift: ["nightShift.temperature", "nightShift.from", "nightShift.to"]
 };
 
 // orchard-theme's arguments, in order.
@@ -224,14 +265,15 @@ function defaultsOf(layers) {
 // Effective values and the overrides that still apply:
 // {values, overrides, dropped: [key]}. An override is dropped when the
 // default it replaced (`over`) has changed since (a new Nix value is the
-// newer decision), or when it equals the default (nothing to override).
-function resolve(defaults, overrides) {
+// newer decision), when it equals the default (nothing to override), or when
+// the key is locked (`locked`: patterns, see isLocked).
+function resolve(defaults, overrides, locked) {
     var values = {};
     var kept = {};
     var dropped = [];
     keys().forEach(function (k) {
         var o = overrides[k];
-        if (o && equal(o.over, defaults[k]) && !equal(o.value, defaults[k])) {
+        if (o && !isLocked(locked, k) && equal(o.over, defaults[k]) && !equal(o.value, defaults[k])) {
             kept[k] = { value: clone(o.value), over: clone(o.over) };
             values[k] = clone(o.value);
         } else {
@@ -272,8 +314,8 @@ function reset(overrides, key) {
     return out;
 }
 
-// Keys matching a `locked` pattern ("dock.*" or an exact key). Reserved:
-// nothing enforces locks yet.
+// Keys matching a `locked` pattern ("dock.*" or an exact key): they ignore
+// overrides and can't be set.
 function isLocked(locked, key) {
     return (locked || []).some(function (p) {
         return p === key || (p.slice(-2) === ".*" && key.indexOf(p.slice(0, -1)) === 0);
@@ -316,16 +358,30 @@ function nixValue(v) {
 }
 
 // The overrides as a `programs.orchard` block; keys without a Nix option are
-// listed in a comment. An empty string when nothing is overridden.
-function exportNix(overrides) {
+// listed in a comment. An empty string when nothing is overridden. `values`
+// (the effective values) completes the keys that export together, such as
+// Night Shift's schedule; without it the overrides' own values are used.
+function exportNix(overrides, values) {
     var ks = Object.keys(overrides).filter(function (k) { return SCHEMA[k]; }).sort();
     if (!ks.length)
         return "";
+    var vals = {};
+    Object.keys(values || {}).forEach(function (k) { vals[k] = values[k]; });
+    Object.keys(overrides).forEach(function (k) {
+        if (vals[k] === undefined)
+            vals[k] = overrides[k].value;
+    });
     var lines = [];
     var runtime = [];
+    var groups = [];
     ks.forEach(function (k) {
         var s = SCHEMA[k];
         var v = overrides[k].value;
+        if (s.group) {
+            if (groups.indexOf(s.group) < 0)
+                groups.push(s.group);
+            return;
+        }
         if (!s.nix) {
             runtime.push(k);
             return;
@@ -334,8 +390,18 @@ function exportNix(overrides) {
         if (s.type === "wallpaper" && v === "")
             return;
         // The wallpaper's "bing" is the option's null (picture of the day).
-        var lit = s.type === "wallpaper" && v === "bing" ? "null" : nixValue(v);
+        var lit = s.type === "wallpaper" && v === "bing" || s.never !== undefined && v === s.never
+            ? "null" : nixValue(v);
         lines.push("  " + s.nix + " = " + lit + ";");
+    });
+    groups.forEach(function (g) {
+        if (g === "nightShift.schedule") {
+            var d = defaultsOf([]);
+            var get = function (k) { return vals[k] !== undefined ? vals[k] : d[k]; };
+            lines.push("  " + g + " = " + (get("nightShift.schedule")
+                ? "{ from = " + nixValue(get("nightShift.from")) + "; to = " + nixValue(get("nightShift.to")) + "; }"
+                : "null") + ";");
+        }
     });
     var out = "programs.orchard = {\n" + lines.join("\n") + (lines.length ? "\n" : "") + "};\n";
     if (runtime.length)
@@ -359,5 +425,19 @@ function compositorCalls(values, key) {
 function themeArgs(values, dark) {
     return THEME_ARGS.map(function (k) {
         return k === "appearance.mode" ? (dark ? "dark" : "light") : String(values[k]);
+    });
+}
+
+// orchard-services' command lines for `values`: [service, args...] for each
+// service, or only the one `key` belongs to. Night Shift without its
+// schedule passes "-" for both times.
+function serviceCalls(values, key) {
+    return Object.keys(SERVICE_ARGS).filter(function (name) {
+        return key === undefined || SCHEMA[key] && SCHEMA[key].service === name;
+    }).map(function (name) {
+        var args = SERVICE_ARGS[name].map(function (k) { return String(values[k]); });
+        if (name === "nightshift" && !values["nightShift.schedule"])
+            args[1] = args[2] = "-";
+        return [name].concat(args);
     });
 }

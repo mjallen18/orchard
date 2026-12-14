@@ -16,6 +16,10 @@ Column {
     readonly property var rate: P.SCHEMA["keyboard.repeatRate"]
     readonly property var delay: P.SCHEMA["keyboard.repeatDelay"]
 
+    function isLocked(key) {
+        return root.prefs !== null && root.prefs.isLocked(key);
+    }
+
     function value(key) {
         return root.prefs ? root.prefs.values[key] : P.SCHEMA[key].default;
     }
@@ -36,6 +40,7 @@ Column {
             first: true
             height: Tokens.setRowHeight + 8
             title: "Key repeat rate"
+            locked: root.isLocked("keyboard.repeatRate")
             Caption {
                 text: "Slow"
             }
@@ -52,6 +57,7 @@ Column {
         SettingsRow {
             height: Tokens.setRowHeight + 8
             title: "Delay until repeat"
+            locked: root.isLocked("keyboard.repeatDelay")
             Caption {
                 text: "Long"
             }

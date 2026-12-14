@@ -9,6 +9,9 @@ Item {
 
     property string title: ""
     property string subtitle: ""
+    // A locked setting (programs.orchard.lockedSettings): the row's controls
+    // are disabled and say who decides.
+    property bool locked: false
     property color subtitleColor: Tokens.textSecondary
     property bool first: false
     property bool hovered: hoverHandler.hovered
@@ -16,6 +19,8 @@ Item {
     default property alias trailing: trailingRow.data
     property alias leading: leadingBox.data
     signal clicked
+
+    enabled: !root.locked
 
     width: parent ? parent.width : 0
     height: Tokens.setRowHeight
@@ -62,9 +67,9 @@ Item {
             font.pixelSize: Tokens.setFontSize
         }
         Text {
-            visible: root.subtitle !== ""
+            visible: text !== ""
             width: parent.width
-            text: root.subtitle
+            text: root.locked ? "Set by your administrator" : root.subtitle
             elide: Text.ElideRight
             color: root.subtitleColor
             font.family: Tokens.fontFamily

@@ -498,6 +498,72 @@ in
       echo ${drvPathOf full} > $out
     '';
 
+  # The service route (lib/serviceCmd.nix): hypridle's and hyprsunset's
+  # wrappers render their configs from the state files the shell writes,
+  # orchard-services writes them, and lockedSettings reaches defaults.json.
+  service-cmds =
+    let
+      hm = nightHm {
+        nightShift.schedule = {
+          from = "21:30";
+          to = "06:45";
+        };
+        idle.lockAfter = null;
+        lockedSettings = [ "idle.*" ];
+      };
+      defaults = builtins.fromJSON hm.xdg.configFile."orchard/defaults.json".text;
+      exec = name: lib.head (lib.toList hm.systemd.user.services.${name}.Service.ExecStart);
+      servicesCmd = lib.removePrefix "ORCHARD_SERVICES=" (
+        lib.findFirst (lib.hasPrefix "ORCHARD_SERVICES=") null hm.systemd.user.services.quickshell.Service.Environment
+      );
+    in
+    assert lib.assertMsg (
+      defaults.locked == [ "idle.*" ]
+      && defaults.values."idle.lockAfter" == 0
+      && defaults.values."idle.dimAfter" == 270
+      && defaults.values."nightShift.schedule"
+      && defaults.values."nightShift.from" == "21:30"
+      && defaults.values."nightShift.to" == "06:45"
+      && defaults.values."nightShift.temperature" == 4000
+    ) "unexpected service keys in defaults.json: ${builtins.toJSON defaults}";
+    pkgs.runCommand "service-cmds" { nativeBuildInputs = [ pkgs.coreutils ]; } ''
+      export HOME=$TMPDIR/home XDG_RUNTIME_DIR=$TMPDIR/run
+      unset XDG_STATE_HOME XDG_CONFIG_HOME
+      mkdir -p $HOME $XDG_RUNTIME_DIR
+      state=$HOME/.local/state/orchard
+      # `a && b` and `! a` don't stop a script under errexit: check explicitly.
+      has() { grep -qE "$1" "$2" || { echo "missing /$1/ in $2:"; cat "$2"; exit 1; }; }
+      lacks() { if grep -qE "$1" "$2"; then echo "unexpected /$1/ in $2:"; cat "$2"; exit 1; fi; }
+      is() { [ "$(cat "$1")" = "$2" ] || { echo "$1 is not '$2'"; cat "$1"; exit 1; }; }
+      # Without a state file: the Nix values (dim 270, no lock, off 305).
+      timeout 3 ${exec "hypridle"} || true
+      conf=$XDG_RUNTIME_DIR/orchard/hypridle.conf
+      has '^ *timeout *= *270$' $conf
+      has '^ *timeout *= *305$' $conf
+      lacks '^ *timeout *= *300$' $conf
+      has 'hl.dsp.dpms' $conf
+      has 'lock_cmd' $conf
+      # The shell's values take over; 0 is never.
+      ${servicesCmd} idle 0 100 200 || true
+      is $state/idle "0 100 200"
+      timeout 3 ${exec "hypridle"} || true
+      has '^ *timeout *= *100$' $conf
+      has '^ *timeout *= *200$' $conf
+      lacks '^ *timeout *= *(270|305)$' $conf
+      if ${servicesCmd} idle 1 x 3 2>/dev/null; then echo "a bad value was accepted"; exit 1; fi
+      # hyprsunset: the schedule from Nix, then the shell's none.
+      timeout 3 ${exec "hyprsunset"} || true
+      sun=$XDG_RUNTIME_DIR/orchard/sunset/hypr/hyprsunset.conf
+      has 'time *= *21:30' $sun
+      has 'temperature *= *4000' $sun
+      has 'time *= *06:45' $sun
+      ${servicesCmd} nightshift 2500 - - || true
+      is $state/nightshift "2500 - -"
+      timeout 3 ${exec "hyprsunset"} || true
+      if [ -s $sun ]; then echo "schedule not removed"; cat $sun; exit 1; fi
+      touch $out
+    '';
+
   # A Nebula network gets a polkit rule for exactly its unit and the login
   # user; withoutPassword = false leaves no rule.
   eval-nebula =

@@ -68,6 +68,11 @@ ShellRoot {
         prefs: preferencesService
     }
 
+    // Idle timers and Night Shift reach their daemons through this.
+    ServiceSettings {
+        prefs: preferencesService
+    }
+
     // System Settings > Appearance: the shell's own look, and apps'
     // through orchard-theme.
     ThemeSettings {

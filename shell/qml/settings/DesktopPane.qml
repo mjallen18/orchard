@@ -19,6 +19,12 @@ Column {
     property var dockState: null
     property var desktopState: null
 
+    // The settings behind these controls (programs.orchard.lockedSettings).
+    function isLocked(key) {
+        var prefs = root.dockState ? root.dockState.prefs : null;
+        return prefs !== null && prefs.isLocked(key);
+    }
+
     readonly property string home: Quickshell.env("HOME")
     readonly property string configured: Quickshell.env("ORCHARD_WALLPAPER") ?? ""
     readonly property string choice: root.desktopState ? root.desktopState.wallpaper : ""
@@ -153,6 +159,7 @@ Column {
             first: true
             height: Tokens.setRowHeight + 8
             title: "Size"
+            locked: root.isLocked("dock.iconSize")
             Text {
                 text: "Small"
                 color: Tokens.textSecondary
@@ -178,6 +185,7 @@ Column {
         }
         SettingsRow {
             title: "Magnification"
+            locked: root.isLocked("dock.magnify")
             MacSwitch {
                 enabled: root.dockState !== null
                 checked: root.dockState ? root.dockState.magnify : false
@@ -186,6 +194,7 @@ Column {
         }
         SettingsRow {
             title: "Automatically hide and show the Dock"
+            locked: root.isLocked("dock.autohide")
             MacSwitch {
                 enabled: root.dockState !== null
                 checked: root.dockState ? root.dockState.autohide : false

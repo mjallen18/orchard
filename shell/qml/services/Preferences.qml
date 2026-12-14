@@ -46,6 +46,8 @@ Item {
 
     // False when `v` doesn't fit the key (it is not stored).
     function set(key, v) {
+        if (root.isLocked(key))
+            return false;
         var o = P.set(root.overrides, root._defaults, key, v);
         if (o === null)
             return false;
@@ -54,11 +56,12 @@ Item {
     }
 
     function reset(key) {
-        root._apply(P.reset(root.overrides, key), true);
+        if (!root.isLocked(key))
+            root._apply(P.reset(root.overrides, key), true);
     }
 
     function exportNix() {
-        return P.exportNix(root.overrides);
+        return P.exportNix(root.overrides, root.values);
     }
 
     // "Export to Nix": the overrides as Nix, saved to overrides.nix and
@@ -96,13 +99,13 @@ Item {
             o = P.migrate(root._text(oldDesktop), root._text(oldDock), root._defaults);
             migrated = Object.keys(o).length > 0;
         }
-        var r = P.resolve(root._defaults, o);
+        var r = P.resolve(root._defaults, o, root.locked);
         // Stale overrides (their default changed) are dropped from the file.
         root._apply(r.overrides, root.writable && (migrated || r.dropped.length > 0));
     }
 
     function _apply(overrides, save) {
-        var r = P.resolve(root._defaults, overrides);
+        var r = P.resolve(root._defaults, overrides, root.locked);
         var old = root.values;
         root.overrides = r.overrides;
         root.values = r.values;

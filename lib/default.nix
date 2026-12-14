@@ -7,4 +7,5 @@
   btAgent = import ./btAgent.nix;
   lockCmd = import ./lockCmd.nix;
   themeCmd = import ./themeCmd.nix;
+  serviceCmd = import ./serviceCmd.nix;
 }

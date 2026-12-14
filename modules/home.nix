@@ -87,6 +87,81 @@ let
     inherit pkgs gtk4Theme;
     hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl";
   };
+  # The idle listeners (programs.orchard.idle) and Night Shift, shared by the
+  # baked config and the wrappers that render it again from the shell's
+  # settings (lib/serviceCmd.nix).
+  idleListeners =
+    let
+      # Hyprland 0.57 (Lua): hl.dsp.dpms({ action = "on" | "off" }).
+      # A display turned off this way does not wake on input by itself
+      # (misc.key_press_enables_dpms is off), so on-resume turns it back on.
+      dpms = state: "hyprctl eval 'hl.dispatch(hl.dsp.dpms({ action = \"${state}\" }))'";
+      # Save the level and dim to 10%, but never brighten a display that is
+      # already below it.
+      dim = "brightnessctl -s >/dev/null; [ \"$(brightnessctl -m | cut -d, -f4 | tr -d %)\" -gt 10 ] && brightnessctl -q set 10%";
+      # Tell the shell first, so automatic brightness pauses rather than
+      # learning the dim as a preference. A missing shell must not stop the
+      # dim, hence the `;`.
+      idleIpc = state: "${sysCfg.quickshellPackage}/bin/qs ipc call brightness setIdle ${state} >/dev/null 2>&1";
+    in
+    {
+      dim = {
+        on-timeout = "${idleIpc "true"}; ${dim}";
+        on-resume = "brightnessctl -q -r; ${idleIpc "false"}";
+      };
+      lock.on-timeout = "loginctl lock-session";
+      off = {
+        on-timeout = dpms "off";
+        on-resume = dpms "on";
+      };
+    };
+  hypridleGeneral = {
+    # Deliberately no --no-duplicate: if lock.qml ever failed to load,
+    # Quickshell would keep running with no window and no lock, and
+    # --no-duplicate would then turn every later lock request into an
+    # "already running" exit 0 (lid closes unlocked). So a lock
+    # request while locked starts a second instance, and Hyprland
+    # (misc.allow_session_lock_restore) lets it replace the held
+    # lock without telling the old client. lock.qml therefore kills
+    # every other lock.qml once it is secure, and quits itself if
+    # it is not secure within 15 s (request ignored). The
+    # wrapper (lib/lockCmd.nix) starts it again if it crashes.
+    lock_cmd = "${
+      shellLib.lockCmd {
+        inherit pkgs;
+        quickshell = "${sysCfg.quickshellPackage}/bin/quickshell";
+        lockQml = "${config.xdg.configHome}/quickshell/lock.qml";
+      }
+    }";
+    # 3 = hold sleep until the compositor reports the session
+    # locked (hypridle 0.1.8, src/core/Hypridle.cpp: "case 3: wait
+    # until locked", via hyprland-lock-notify-v1). The default 2
+    # only waits when the commands mention hyprlock.
+    inhibit_sleep = 3;
+    before_sleep_cmd = "loginctl lock-session";
+  };
+  # Seconds, 0 for never.
+  secs = v: if v == null then 0 else v;
+  idleDefault = "${toString (secs cfg.idle.dimAfter)} ${toString (secs cfg.idle.lockAfter)} ${toString (secs cfg.idle.displayOffAfter)}";
+  nightSchedule = cfg.nightShift.schedule;
+  nightDefault = "${toString cfg.nightShift.temperature} ${
+    if nightSchedule == null then "- -" else "${nightSchedule.from} ${nightSchedule.to}"
+  }";
+  serviceCmds = shellLib.serviceCmd {
+    inherit
+      lib
+      pkgs
+      idleDefault
+      nightDefault
+      ;
+    hypridle = config.services.hypridle.package;
+    hyprsunset = config.services.hyprsunset.package;
+    hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl";
+    idle = {
+      general = hypridleGeneral;
+    }
+    // idleListeners;
+  };
   # Ghostty takes orchard-theme's font only while its own is Orchard's, so
   # a font set in programs.ghostty.settings stays.
   ghosttyFontIsOrchards =
@@ -133,6 +208,21 @@ in
         lockAfter = seconds 300 "Seconds idle before the screen locks, or null for never. Like macOS's \"Require password immediately\" once the display sleeps.";
         displayOffAfter = seconds 305 "Seconds idle before the display turns off (back on at the next input), or null for never.";
       };
+
+    lockedSettings = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [
+        "idle.*"
+        "appearance.accent"
+      ];
+      description = ''
+        Settings keys (or `prefix.*` patterns) that System Settings cannot
+        change: they ignore any override, and their controls are shown
+        disabled. The keys are those of `~/.config/orchard/defaults.json`
+        (see docs/settings-model.md); a pattern that matches none is ignored.
+      '';
+    };
 
     hyprland.extraConfig = lib.mkOption {
       type = lib.types.lines;
@@ -469,7 +559,8 @@ in
                 # Dock-launched apps share this cgroup; don't kill them with the shell.
                 KillMode = "process";
                 Environment =
-                  lib.optionals cfg.appearance.enable (
+                  [ "ORCHARD_SERVICES=${lib.getExe' serviceCmds.services "orchard-services"}" ]
+                  ++ lib.optionals cfg.appearance.enable (
                     [
                       "QS_ICON_THEME=WhiteSur-dark"
                       "ORCHARD_THEME=${lib.getExe themeCmd}"
@@ -486,57 +577,20 @@ in
             # playback, presentations) postpone all three.
             services.hypridle = {
               enable = true;
-              settings.general = {
-                # Deliberately no --no-duplicate: if lock.qml ever failed to load,
-                # Quickshell would keep running with no window and no lock, and
-                # --no-duplicate would then turn every later lock request into an
-                # "already running" exit 0 (lid closes unlocked). So a lock
-                # request while locked starts a second instance, and Hyprland
-                # (misc.allow_session_lock_restore) lets it replace the held
-                # lock without telling the old client. lock.qml therefore kills
-                # every other lock.qml once it is secure, and quits itself if
-                # it is not secure within 15 s (request ignored). The
-                # wrapper (lib/lockCmd.nix) starts it again if it crashes.
-                lock_cmd = "${
-                  shellLib.lockCmd {
-                    inherit pkgs;
-                    quickshell = "${sysCfg.quickshellPackage}/bin/quickshell";
-                    lockQml = "${config.xdg.configHome}/quickshell/lock.qml";
-                  }
-                }";
-                # 3 = hold sleep until the compositor reports the session
-                # locked (hypridle 0.1.8, src/core/Hypridle.cpp: "case 3: wait
-                # until locked", via hyprland-lock-notify-v1). The default 2
-                # only waits when the commands mention hyprlock.
-                inhibit_sleep = 3;
-                before_sleep_cmd = "loginctl lock-session";
+              # What hypridle runs until the shell has written its own
+              # timers; orchard-hypridle renders them (lib/serviceCmd.nix).
+              settings = {
+                general = hypridleGeneral;
+                listener =
+                  let
+                    at = timeout: attrs: lib.optional (timeout != null) ({ inherit timeout; } // attrs);
+                  in
+                  at cfg.idle.dimAfter idleListeners.dim
+                  ++ at cfg.idle.lockAfter idleListeners.lock
+                  ++ at cfg.idle.displayOffAfter idleListeners.off;
               };
-              settings.listener =
-                let
-                  # Hyprland 0.57 (Lua): hl.dsp.dpms({ action = "on" | "off" }).
-                  # A display turned off this way does not wake on input by
-                  # itself (misc.key_press_enables_dpms is off), so on-resume
-                  # turns it back on.
-                  dpms = state: "hyprctl eval 'hl.dispatch(hl.dsp.dpms({ action = \"${state}\" }))'";
-                  # Save the level and dim to 10%, but never brighten a display
-                  # that is already below it.
-                  dim = "brightnessctl -s >/dev/null; [ \"$(brightnessctl -m | cut -d, -f4 | tr -d %)\" -gt 10 ] && brightnessctl -q set 10%";
-                  # Tell the shell first, so automatic brightness pauses
-                  # rather than learning the dim as a preference. A missing
-                  # shell must not stop the dim, hence the `;`.
-                  idleIpc = state: "${sysCfg.quickshellPackage}/bin/qs ipc call brightness setIdle ${state} >/dev/null 2>&1";
-                  at = timeout: attrs: lib.optional (timeout != null) ({ inherit timeout; } // attrs);
-                in
-                at cfg.idle.dimAfter {
-                  on-timeout = "${idleIpc "true"}; ${dim}";
-                  on-resume = "brightnessctl -q -r; ${idleIpc "false"}";
-                }
-                ++ at cfg.idle.lockAfter { on-timeout = "loginctl lock-session"; }
-                ++ at cfg.idle.displayOffAfter {
-                  on-timeout = dpms "off";
-                  on-resume = dpms "on";
-                };
             };
+            systemd.user.services.hypridle.Service.ExecStart = lib.mkForce "${serviceCmds.hypridle}";
 
             fonts.fontconfig.enable = true;
 
@@ -575,8 +629,15 @@ in
                 "appearance.auto.light" = cfg.appearance.auto.light;
                 "appearance.auto.dark" = cfg.appearance.auto.dark;
                 "appearance.accent" = cfg.appearance.accent;
+                "idle.dimAfter" = secs cfg.idle.dimAfter;
+                "idle.lockAfter" = secs cfg.idle.lockAfter;
+                "idle.displayOffAfter" = secs cfg.idle.displayOffAfter;
+                "nightShift.temperature" = cfg.nightShift.temperature;
+                "nightShift.schedule" = nightSchedule != null;
+                "nightShift.from" = if nightSchedule == null then "22:00" else nightSchedule.from;
+                "nightShift.to" = if nightSchedule == null then "07:00" else nightSchedule.to;
               };
-              locked = [ ];
+              locked = cfg.lockedSettings;
             };
           }
 
@@ -584,9 +645,6 @@ in
           # runs orchard-nightshift. A schedule is hyprsunset's own profiles,
           # and the button overrides it until the next switch time.
           (lib.mkIf cfg.nightShift.enable (
-            let
-              hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl";
-            in
             {
               services.hyprsunset = {
                 enable = true;
@@ -604,22 +662,10 @@ in
                   }
                 ];
               };
-              home.packages = [
-                (pkgs.writeShellScriptBin "orchard-nightshift" ''
-                  # on | off | status (prints on or off; fails without hyprsunset)
-                  case "''${1:-}" in
-                    on) exec ${hyprctl} hyprsunset temperature ${toString cfg.nightShift.temperature} ;;
-                    off) exec ${hyprctl} hyprsunset identity ;;
-                    status)
-                      case "$(${hyprctl} hyprsunset identity get 2>/dev/null)" in
-                        false) echo on ;;
-                        true) echo off ;;
-                        *) exit 1 ;;
-                      esac ;;
-                    *) echo "usage: orchard-nightshift on|off|status" >&2; exit 2 ;;
-                  esac
-                '')
-              ];
+              # The shell's own schedule and temperature (System Settings) are
+              # rendered at start by orchard-hyprsunset (lib/serviceCmd.nix).
+              systemd.user.services.hyprsunset.Service.ExecStart = lib.mkForce "${serviceCmds.hyprsunset}";
+              home.packages = [ serviceCmds.nightshift ];
             }
           ))
 

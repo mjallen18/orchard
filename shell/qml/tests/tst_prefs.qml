@@ -189,4 +189,41 @@ TestCase {
         var theme = Object.keys(P.SCHEMA).filter(function (k) { return P.SCHEMA[k].route === "theme"; });
         compare(P.THEME_ARGS.slice().sort(), theme.sort());
     }
+
+    function test_lockedIgnoresOverride() {
+        var d = defaults();
+        var o = { "dock.magnify": { value: true, over: false }, "idle.lockAfter": { value: 60, over: 300 } };
+        var r = P.resolve(d, o, ["dock.*"]);
+        compare(r.values["dock.magnify"], false);
+        compare(r.values["idle.lockAfter"], 60);
+        compare(r.dropped, ["dock.magnify"]);
+        compare(Object.keys(r.overrides), ["idle.lockAfter"]);
+        // Unlocked again: the (now dropped) override is gone, not revived.
+        compare(P.resolve(d, r.overrides, []).values["dock.magnify"], false);
+    }
+
+    function test_serviceCalls() {
+        var v = P.defaultsOf([]);
+        compare(P.serviceCalls(v), [["idle", "270", "300", "305"], ["nightshift", "4000", "-", "-"]]);
+        v["nightShift.schedule"] = true;
+        v["idle.lockAfter"] = 0;
+        compare(P.serviceCalls(v, "nightShift.from"), [["nightshift", "4000", "22:00", "07:00"]]);
+        compare(P.serviceCalls(v, "idle.lockAfter"), [["idle", "270", "0", "305"]]);
+        compare(P.serviceCalls(v, "dock.magnify"), []);
+        compare(P.validate("idle.dimAfter", -5), 0);
+        compare(P.validate("nightShift.temperature", 9000), 6500);
+    }
+
+    function test_exportServiceKeys() {
+        var d = P.defaultsOf([]);
+        var o = P.set({}, d, "idle.lockAfter", 0);
+        o = P.set(o, d, "idle.dimAfter", 120);
+        compare(P.exportNix(o), "programs.orchard = {\n  idle.dimAfter = 120;\n  idle.lockAfter = null;\n};\n");
+        // The schedule is one nullable attrset: on with its times, or null.
+        var s = P.set({}, d, "nightShift.schedule", true);
+        compare(P.exportNix(s, P.resolve(d, s).values),
+                "programs.orchard = {\n  nightShift.schedule = { from = \"22:00\"; to = \"07:00\"; };\n};\n");
+        var t = P.set({}, d, "nightShift.to", "06:30");
+        compare(P.exportNix(t, P.resolve(d, t).values), "programs.orchard = {\n  nightShift.schedule = null;\n};\n");
+    }
 }

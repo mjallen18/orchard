@@ -52,6 +52,10 @@ Column {
         return out;
     }
 
+    function isLocked(key) {
+        return root.prefs !== null && root.prefs.isLocked(key);
+    }
+
     function value(key) {
         return root.prefs ? root.prefs.values[key] : P.SCHEMA[key].default;
     }
@@ -162,6 +166,7 @@ Column {
             first: true
             height: 96
             title: "Appearance"
+            locked: root.isLocked("appearance.mode")
             ModeTile {
                 anchors.verticalCenter: parent.verticalCenter
                 mode: "light"
@@ -181,6 +186,7 @@ Column {
         SettingsRow {
             visible: root.value("appearance.mode") === "auto"
             title: "Light from"
+            locked: root.isLocked("appearance.auto.light") || root.isLocked("appearance.auto.dark")
             SettingsPopUp {
                 anchors.verticalCenter: parent.verticalCenter
                 model: root.withValue(root.timeModel, root.value("appearance.auto.light"))
@@ -199,6 +205,7 @@ Column {
         }
         SettingsRow {
             title: "Accent colour"
+            locked: root.isLocked("appearance.accent")
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
@@ -241,6 +248,7 @@ Column {
         SettingsRow {
             first: true
             title: "Pointer colour"
+            locked: root.isLocked("appearance.cursor.style")
             SettingsPopUp {
                 anchors.verticalCenter: parent.verticalCenter
                 model: [{ value: "black", label: "Black" }, { value: "white", label: "White" }]
@@ -251,6 +259,7 @@ Column {
         SettingsRow {
             height: Tokens.setRowHeight + 8
             title: "Pointer size"
+            locked: root.isLocked("appearance.cursor.size")
             Caption {
                 text: "Normal"
             }
@@ -276,6 +285,7 @@ Column {
         SettingsRow {
             first: true
             title: "System font"
+            locked: root.isLocked("appearance.fonts.sans")
             SettingsPopUp {
                 anchors.verticalCenter: parent.verticalCenter
                 model: root.fontModel("appearance.fonts.sans")
@@ -285,6 +295,7 @@ Column {
         }
         SettingsRow {
             title: "Monospace font"
+            locked: root.isLocked("appearance.fonts.monospace")
             SettingsPopUp {
                 anchors.verticalCenter: parent.verticalCenter
                 model: root.fontModel("appearance.fonts.monospace")
@@ -294,6 +305,7 @@ Column {
         }
         SettingsRow {
             title: "Text size"
+            locked: root.isLocked("appearance.fonts.size")
             SettingsPopUp {
                 anchors.verticalCenter: parent.verticalCenter
                 model: root.sizeModel
@@ -311,6 +323,7 @@ Column {
         SettingsRow {
             first: true
             title: "Title bar buttons"
+            locked: root.isLocked("appearance.buttons")
             SettingsPopUp {
                 anchors.verticalCenter: parent.verticalCenter
                 model: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }]

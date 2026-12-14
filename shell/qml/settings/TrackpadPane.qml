@@ -17,6 +17,10 @@ Column {
 
     readonly property var speed: P.SCHEMA["pointer.speed"]
 
+    function isLocked(key) {
+        return root.prefs !== null && root.prefs.isLocked(key);
+    }
+
     function value(key) {
         return root.prefs ? root.prefs.values[key] : P.SCHEMA[key].default;
     }
@@ -41,6 +45,7 @@ Column {
             first: true
             height: Tokens.setRowHeight + 8
             title: "Tracking speed"
+            locked: root.isLocked("pointer.speed")
             Caption {
                 text: "Slow"
             }
@@ -56,6 +61,7 @@ Column {
         }
         SettingsRow {
             title: "Tap to click"
+            locked: root.isLocked("trackpad.tapToClick")
             MacSwitch {
                 enabled: root.prefs !== null
                 checked: root.value("trackpad.tapToClick")
@@ -70,6 +76,7 @@ Column {
         SettingsRow {
             first: true
             title: "Natural scrolling"
+            locked: root.isLocked("trackpad.naturalScroll")
             subtitle: "Content tracks finger movement"
             height: Tokens.setRowHeight + 12
             MacSwitch {
@@ -80,6 +87,7 @@ Column {
         }
         SettingsRow {
             title: "Natural scrolling for mice"
+            locked: root.isLocked("mouse.naturalScroll")
             MacSwitch {
                 enabled: root.prefs !== null
                 checked: root.value("mouse.naturalScroll")

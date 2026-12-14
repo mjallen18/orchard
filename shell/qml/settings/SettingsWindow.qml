@@ -250,6 +250,7 @@ FloatingWindow {
             BatteryPane {
                 active: true
                 sheetHost: sheets
+                prefs: root.prefs
             }
         }
         Component {
@@ -299,6 +300,7 @@ FloatingWindow {
                 active: true
                 sheetHost: sheets
                 autoBrightness: root.autoBrightness
+                prefs: root.prefs
             }
         }
         Component {
