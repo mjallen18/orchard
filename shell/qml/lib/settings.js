@@ -22,6 +22,10 @@ var SIDEBAR = [
         { id: "displays", label: "Displays", glyph: "sun", tint: "#0a84ff" }
     ],
     [
+        { id: "keyboard", label: "Keyboard", glyph: "keyboard", tint: "#8e8e93" },
+        { id: "trackpad", label: "Trackpad", glyph: "trackpad", tint: "#8e8e93" }
+    ],
+    [
         { id: "sound", label: "Sound", glyph: "speaker-3", tint: "#ff375f" }
     ]
 ];

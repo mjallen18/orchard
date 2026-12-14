@@ -375,6 +375,11 @@ pkgs.testers.runNixOSTest {
         machine.sleep(3)
         wait_opt("repeat_rate", 40)
         wait_opt("touchpad.tap_to_click", 0)
+        for pane in ["keyboard", "trackpad"]:
+            machine.succeed(as_user("alice", f"qs ipc --any-display call settings open {pane}"))
+            machine.sleep(3)
+            machine.screenshot(f"settings-{pane}")
+        machine.succeed(as_user("alice", "qs ipc --any-display call settings close"))
         pref("reset keyboard.repeatRate")
         wait_opt("repeat_rate", 25)
 

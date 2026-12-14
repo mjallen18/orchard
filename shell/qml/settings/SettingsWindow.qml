@@ -205,6 +205,8 @@ FloatingWindow {
                         general: generalPane,
                         desktop: desktopPane,
                         displays: displaysPane,
+                        keyboard: keyboardPane,
+                        trackpad: trackpadPane,
                         sound: soundPane
                     })[root.pane] || generalPane
             }
@@ -264,6 +266,22 @@ FloatingWindow {
                 sheetHost: sheets
                 dockState: root.dockState
                 desktopState: root.desktopState
+            }
+        }
+        Component {
+            id: keyboardPane
+            KeyboardPane {
+                active: true
+                sheetHost: sheets
+                prefs: root.prefs
+            }
+        }
+        Component {
+            id: trackpadPane
+            TrackpadPane {
+                active: true
+                sheetHost: sheets
+                prefs: root.prefs
             }
         }
         Component {
