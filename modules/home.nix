@@ -317,40 +317,45 @@ in
           # Night Shift: hyprsunset tints the outputs; Control Centre's button
           # runs orchard-nightshift. A schedule is hyprsunset's own profiles,
           # and the button overrides it until the next switch time.
-          (lib.mkIf cfg.nightShift.enable (let hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl"; in {
-            services.hyprsunset = {
-              enable = true;
-              # hyprsunset starts at 6000 K without a profile; start untinted
-              # (with a schedule, the current profile applies instead).
-              extraArgs = lib.optional (cfg.nightShift.schedule == null) "--identity";
-              settings.profile = lib.optionals (cfg.nightShift.schedule != null) [
-                {
-                  time = cfg.nightShift.schedule.to;
-                  identity = true;
-                }
-                {
-                  time = cfg.nightShift.schedule.from;
-                  inherit (cfg.nightShift) temperature;
-                }
+          (lib.mkIf cfg.nightShift.enable (
+            let
+              hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl";
+            in
+            {
+              services.hyprsunset = {
+                enable = true;
+                # hyprsunset starts at 6000 K without a profile; start untinted
+                # (with a schedule, the current profile applies instead).
+                extraArgs = lib.optional (cfg.nightShift.schedule == null) "--identity";
+                settings.profile = lib.optionals (cfg.nightShift.schedule != null) [
+                  {
+                    time = cfg.nightShift.schedule.to;
+                    identity = true;
+                  }
+                  {
+                    time = cfg.nightShift.schedule.from;
+                    inherit (cfg.nightShift) temperature;
+                  }
+                ];
+              };
+              home.packages = [
+                (pkgs.writeShellScriptBin "orchard-nightshift" ''
+                  # on | off | status (prints on or off; fails without hyprsunset)
+                  case "''${1:-}" in
+                    on) exec ${hyprctl} hyprsunset temperature ${toString cfg.nightShift.temperature} ;;
+                    off) exec ${hyprctl} hyprsunset identity ;;
+                    status)
+                      case "$(${hyprctl} hyprsunset identity get 2>/dev/null)" in
+                        false) echo on ;;
+                        true) echo off ;;
+                        *) exit 1 ;;
+                      esac ;;
+                    *) echo "usage: orchard-nightshift on|off|status" >&2; exit 2 ;;
+                  esac
+                '')
               ];
-            };
-            home.packages = [
-              (pkgs.writeShellScriptBin "orchard-nightshift" ''
-                # on | off | status (prints on or off; fails without hyprsunset)
-                case "''${1:-}" in
-                  on) exec ${hyprctl} hyprsunset temperature ${toString cfg.nightShift.temperature} ;;
-                  off) exec ${hyprctl} hyprsunset identity ;;
-                  status)
-                    case "$(${hyprctl} hyprsunset identity get 2>/dev/null)" in
-                      false) echo on ;;
-                      true) echo off ;;
-                      *) exit 1 ;;
-                    esac ;;
-                  *) echo "usage: orchard-nightshift on|off|status" >&2; exit 2 ;;
-                esac
-              '')
-            ];
-          }))
+            }
+          ))
 
           # The opt-in app set. Without it Orchard sets no file associations.
           # The order decides ties: Nautilus first (folders, and archives it

@@ -258,7 +258,8 @@ in
 
         # Password check for the Quickshell lock screen (lock.qml). It also
         # unlocks the login keyring, should something have locked it.
-        security.pam.services.orchard-lock.enableGnomeKeyring = lib.mkDefault config.services.gnome.gnome-keyring.enable;
+        security.pam.services.orchard-lock.enableGnomeKeyring =
+          lib.mkDefault config.services.gnome.gnome-keyring.enable;
 
         systemd.user.services.hyprpolkitagent = {
           description = "Hyprland polkit authentication agent";

@@ -85,7 +85,8 @@ let
       }
     ]).config;
   # Whether a PAM service unlocks the login keyring.
-  unlocksKeyring = config: name: lib.hasInfix "pam_gnome_keyring.so" config.security.pam.services.${name}.text;
+  unlocksKeyring =
+    config: name: lib.hasInfix "pam_gnome_keyring.so" config.security.pam.services.${name}.text;
 
   full =
     (mkSystem (
@@ -469,30 +470,32 @@ in
     assert lib.assertMsg (lib.hasInfix ''subject.user === "alice"'' nebulaRule)
       "polkit rule is not limited to the login user: ${nebulaRule}";
     assert lib.assertMsg (
-      !lib.hasInfix "nebula@" (nebulaSystem { programs.orchard.vpn.nebula.withoutPassword = false; }).security.polkit.extraConfig
+      !lib.hasInfix "nebula@"
+        (nebulaSystem { programs.orchard.vpn.nebula.withoutPassword = false; }).security.polkit.extraConfig
     ) "withoutPassword = false still adds the polkit rule";
-    assert lib.assertMsg (!lib.hasInfix "nebula@" full.security.polkit.extraConfig)
-      "a polkit rule appeared without any Nebula network";
+    assert lib.assertMsg (
+      !lib.hasInfix "nebula@" full.security.polkit.extraConfig
+    ) "a polkit rule appeared without any Nebula network";
     pkgs.runCommand "eval-nebula" { } "touch $out";
 
   # The pairing agent is installed and blueman's own agent turned off by
   # default; turning the option off leaves both alone.
   eval-bt-agent =
     assert lib.assertMsg (hasBtAgent full) "orchard-bt-agent is not in systemPackages";
-    assert lib.assertMsg (
-      lib.hasInfix "'!AuthAgent'" (toString (bluemanPlugins full))
-    ) "blueman's AuthAgent is not disabled: ${builtins.toJSON (bluemanPlugins full)}";
+    assert lib.assertMsg (lib.hasInfix "'!AuthAgent'" (
+      toString (bluemanPlugins full)
+    )) "blueman's AuthAgent is not disabled: ${builtins.toJSON (bluemanPlugins full)}";
     assert lib.assertMsg (!hasBtAgent noBtAgent) "pairingAgent = false still installs orchard-bt-agent";
-    assert lib.assertMsg (
-      bluemanPlugins noBtAgent == null
-    ) "pairingAgent = false still changes blueman's plugins: ${builtins.toJSON (bluemanPlugins noBtAgent)}";
+    assert lib.assertMsg (bluemanPlugins noBtAgent == null)
+      "pairingAgent = false still changes blueman's plugins: ${builtins.toJSON (bluemanPlugins noBtAgent)}";
     pkgs.runCommand "eval-bt-agent" { } "touch $out";
 
   # Without the app set Orchard sets no file associations; with it the
   # generated mimeapps.list opens each type in its app.
   eval-apps =
-    assert lib.assertMsg (!full.home-manager.users.alice.xdg.mimeApps.enable)
-      "file associations are set without apps.enable";
+    assert lib.assertMsg (
+      !full.home-manager.users.alice.xdg.mimeApps.enable
+    ) "file associations are set without apps.enable";
     pkgs.runCommand "eval-apps" { } ''
       f=${appsHm.xdg.configFile."mimeapps.list".source}
       for want in \
