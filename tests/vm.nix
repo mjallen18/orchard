@@ -191,6 +191,37 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("battery")
         machine.succeed("powerprofilesctl set balanced")
 
+    with subtest("Spaces: Cmd+Option+arrows/digits switch, with Shift the window follows"):
+        def active_ws():
+            return json.loads(machine.succeed(as_user("alice", "hyprctl activeworkspace -j")))["id"]
+        def wait_ws(n):
+            machine.wait_until_succeeds(as_user("alice", "hyprctl activeworkspace -j") + f" | jq -e '.id == {n}'", timeout=30)
+        def foot_on(ws):
+            # Exactly one foot on Desktop `ws`.
+            machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + f" | jq -e '[.[] | select(.class == \"foot\" and .workspace.id == {ws})] | length == 1'", timeout=60)
+        # One foot on each of Desktops 1 and 2 (earlier subtests quit theirs).
+        dispatch('function() orchard.quit("foot") end')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"foot\")'", timeout=30)
+        for ws in (1, 2):
+            dispatch(f"function() orchard.workspace({ws}) end")
+            wait_ws(ws)
+            dispatch('hl.dsp.exec_cmd("foot")')
+            foot_on(ws)
+        machine.send_key("meta_l-alt-left")
+        wait_ws(1)
+        # No wrap at the ends, as on macOS.
+        machine.send_key("meta_l-alt-left")
+        machine.sleep(1)
+        assert active_ws() == 1
+        machine.send_key("meta_l-alt-2")
+        wait_ws(2)
+        machine.send_key("meta_l-alt-1")
+        wait_ws(1)
+        # Desktop 1's foot goes to Desktop 2, and the view with it.
+        machine.send_key("meta_l-alt-shift-right")
+        wait_ws(2)
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e '[.[] | select(.class == \"foot\")] | length == 2 and all(.workspace.id == 2)'", timeout=30)
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

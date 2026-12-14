@@ -189,6 +189,10 @@ Toshy keymap rewrites each shortcut into a chord only the generated
 | Next / previous window of the front app | Super+\` / Super+Shift+\` | Cmd+\` / Cmd+Shift+\` |
 | Spotlight | Super+Space | Cmd+Space |
 | Mission Control | F3, Ctrl+Up, three-finger swipe up | F3, Ctrl+Up, three-finger swipe up |
+| Previous / next Space | Super+Alt+Left / Right | Ctrl+Left / Right |
+| Desktop 1–9 | Super+Alt+1–9 | Ctrl+1–9 |
+| Take the front window to the previous / next Space | Super+Alt+Shift+Left / Right | Ctrl+Option+Left / Right |
+| Take the front window to Desktop 1–9 | Super+Alt+Shift+1–9 | Ctrl+Option+1–9 |
 | Screenshot, full screen | Super+Shift+3 | Cmd+Shift+3 |
 | Screenshot, region | Super+Shift+4 | Cmd+Shift+4, Cmd+Shift+5 |
 | Terminal | Super+Return | Ctrl+Return in GUI windows (see below) |
@@ -201,6 +205,11 @@ windows (Toshy turns Ctrl into Super there), so the terminal is Ctrl+Return.
 
 In `toshy` mode Alt+F4 also closes the front window, as GNOME and Plasma do;
 Toshy sends it to close some dialogs.
+
+Spaces are the desktops in Mission Control's Spaces bar, in its order; the
+keys don't wrap around at the first or last one, and taking a window along
+switches to that Space too. `super` mode uses Super+Alt instead of macOS's
+Ctrl because in Linux apps Ctrl+arrows move by word and Ctrl+1–9 pick tabs.
 
 Screenshots go to `~/Pictures/Screenshots` and the clipboard.
 

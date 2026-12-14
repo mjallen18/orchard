@@ -41,3 +41,10 @@ hl.bind("ALT + F4", function()
     local w = hl.get_active_window()
     if w then hl.dispatch(hl.dsp.window.close({ window = w })) end
 end)
+-- Spaces, macOS's keys: Ctrl+Left/Right and Ctrl+1-9 switch, Ctrl+Option
+-- with the same keys takes the front window along. Physical Ctrl differs
+-- per window under Toshy, and Toshy itself sends Ctrl+arrows for
+-- Option+arrows, so the slice turns these into chords of their own:
+--   Ctrl+<key>         -> SUPER+ALT+SHIFT+<key>
+--   Ctrl+Option+<key>  -> SUPER+CTRL+SHIFT+<key>
+space_binds("SUPER + ALT + SHIFT", "SUPER + CTRL + SHIFT")

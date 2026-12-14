@@ -224,6 +224,52 @@ function orchard.workspace(id)
     hl.dispatch(hl.dsp.focus({ workspace = tostring(id) }))
 end
 
+-- Spaces, as Mission Control's Spaces bar shows them: the normal workspaces
+-- on the focused monitor, by id ("Desktop n" is the nth). The current one
+-- counts even before it has a window.
+local function spaces()
+    local mon = hl.get_active_monitor()
+    local cur = hl.get_active_workspace()
+    local ids, seen = {}, {}
+    local function add(ws)
+        if ws and ws.id and ws.id > 0 and not ws.special and not seen[ws.id]
+            and ws.monitor and mon and ws.monitor.id == mon.id then
+            seen[ws.id] = true
+            table.insert(ids, ws.id)
+        end
+    end
+    for _, ws in ipairs(hl.get_workspaces()) do add(ws) end
+    add(cur)
+    table.sort(ids)
+    return ids, cur and cur.id
+end
+
+-- The workspace id of a Space: a number n is Desktop n, "next" / "prev" the
+-- neighbour of the current one. nil if there is none: like macOS, the
+-- first and last Spaces don't wrap around.
+local function space_id(target)
+    local ids, cur = spaces()
+    if type(target) == "number" then return ids[target] end
+    for i, id in ipairs(ids) do
+        if id == cur then return ids[i + (target == "next" and 1 or -1)] end
+    end
+end
+
+-- Switch to a Space (Ctrl+Left/Right, Ctrl+1-9).
+function orchard.space(target)
+    local id = space_id(target)
+    if id then orchard.workspace(id) end
+end
+
+-- Take a window to a Space and follow it there (Ctrl+Option+Left/Right,
+-- Ctrl+Option+1-9).
+function orchard.move_to_space(window, target)
+    local id = space_id(target)
+    if window and id then
+        hl.dispatch(hl.dsp.window.move({ workspace = tostring(id), follow = true, window = window }))
+    end
+end
+
 -- An app's own minimise button parks the window as Cmd+M does, also with
 -- the shell down. Stock Hyprland raises this event only for
 -- foreign-toplevel requests; hyprlandMinimizePatch adds the app's own.

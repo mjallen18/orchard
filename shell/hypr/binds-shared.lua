@@ -99,3 +99,17 @@ hl.bind(cmd .. " + grave", cycle_app_windows(1))
 -- Snap to the left / right half of the screen (base.lua's snap_to).
 hl.bind(ccmd .. " + left",  function() snap_to(hl.get_active_window(), nil, "left") end)
 hl.bind(ccmd .. " + right", function() snap_to(hl.get_active_window(), nil, "right") end)
+-- Spaces: Left/Right go to the neighbouring Space, 1-9 to Desktop n. The
+-- mode files pick the modifiers: `switch` changes Space, `move` takes the
+-- front window along.
+local function space_binds(switch, move)
+    local function each(mods, fn)
+        hl.bind(mods .. " + left",  function() fn("prev") end)
+        hl.bind(mods .. " + right", function() fn("next") end)
+        for n = 1, 9 do
+            hl.bind(mods .. " + " .. n, function() fn(n) end)
+        end
+    end
+    each(switch, orchard.space)
+    each(move, function(t) orchard.move_to_space(hl.get_active_window(), t) end)
+end

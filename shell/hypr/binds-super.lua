@@ -24,3 +24,8 @@ hl.bind("SUPER + W", function()
     local w = hl.get_active_window()
     if w then hl.dispatch(hl.dsp.window.close({ window = w })) end
 end)
+-- Spaces: Cmd+Option+Left/Right and Cmd+Option+1-9 switch, plus Shift to
+-- take the front window along. macOS uses Ctrl, but Ctrl+arrows are word
+-- navigation and Ctrl+1-9 tab keys in Linux apps, and in `super` mode
+-- Option+arrows don't replace them.
+space_binds("SUPER + ALT", "SUPER + ALT + SHIFT")

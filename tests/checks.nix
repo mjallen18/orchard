@@ -173,7 +173,13 @@ in
           done
           # Apps' own minimize button parks the window like Cmd+M.
           has "$lua" 'hl.on("window.minimize"'
+          has "$lua" 'function orchard.space('
+          has "$lua" 'function orchard.move_to_space('
         done
+        # Spaces keys: Cmd+Option in `super` mode, the slice's Ctrl chords
+        # under Toshy.
+        has ${hyprDefault} 'space_binds("SUPER + ALT", "SUPER + ALT + SHIFT")'
+        has ${hyprMacbook} 'space_binds("SUPER + ALT + SHIFT", "SUPER + CTRL + SHIFT")'
         hasnt ${hyprDefault} '"eDP-1"'
         hasnt ${hyprDefault} 'SUPER + ALT + CTRL'
         has ${hyprDefault} 'local cmd  = "SUPER"'
@@ -355,6 +361,22 @@ in
     [ "$(count legacy.py "$BEGIN")" = 1 ] || { echo "legacy: new block missing or duplicated"; exit 1; }
     [ "$(count legacy.py '# chords v0')" = 0 ] || { echo "legacy: old content remains"; exit 1; }
     [ "$(count legacy.py '# chords v1')" = 1 ] || { echo "legacy: snippet missing"; exit 1; }
+
+    # The slice itself runs, and sends the Spaces keys to the chords
+    # binds-toshy.lua binds (keyszer's names stubbed out).
+    cat > stub.py <<'PY'
+    import sys
+    maps = {}
+    ns = dict(DESKTOP_ENV="hyprland", C=lambda s: s, cnfg=None, ctx_app_is_remote=False,
+              keymap=lambda name, d, when=None: maps.update(d))
+    exec(open(sys.argv[1]).read(), ns)
+    want = {"Super-Left": "Super-Alt-Shift-Left", "LC-Right": "Super-Alt-Shift-Right",
+            "Super-9": "Super-Alt-Shift-9", "LC-Alt-1": "Super-C-Shift-1",
+            "Super-Alt-Left": "Super-C-Shift-Left", "RC-Tab": "Super-Alt-C-Tab"}
+    bad = {k: maps.get(k) for k, v in want.items() if maps.get(k) != v}
+    assert not bad, bad
+    PY
+    python3 stub.py ${../shell/toshy/hyprland-slice.py}
 
     # Rerun: byte-identical.
     for f in fresh legacy; do

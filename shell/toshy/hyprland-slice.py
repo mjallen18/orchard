@@ -43,6 +43,15 @@ if DESKTOP_ENV == 'hyprland':
         C("LC-RC-Left"):        C("Super-Alt-C-Shift-Left"),
         C("Super-RC-Right"):    C("Super-Alt-C-Shift-Right"),
         C("LC-RC-Right"):       C("Super-Alt-C-Shift-Right"),
+        # Spaces: Ctrl+Left/Right and Ctrl+1-9 switch, Ctrl+Option with the
+        # same keys moves the front window there. Physical Ctrl again: Super
+        # in GUI windows, LC in terminals.
+        **{C(ctl + k): C(out + k)
+           for ctl, out in (("Super-", "Super-Alt-Shift-"),
+                            ("LC-", "Super-Alt-Shift-"),
+                            ("Super-Alt-", "Super-C-Shift-"),
+                            ("LC-Alt-", "Super-C-Shift-"))
+           for k in ["Left", "Right"] + [str(n) for n in range(1, 10)]},
     }, when = lambda ctx:
         cnfg.screen_has_focus and
         not ctx_app_is_remote
