@@ -173,6 +173,7 @@ home-manager (`programs.orchard.*`):
 | `nightShift.enable` | `true` | Night Shift: runs hyprsunset and puts its button on Control Centre's Display card. |
 | `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. |
 | `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. |
+| `apps.enable` | `false` | Installs Orchard's app set (Loupe, Papers, Text Editor, Calculator, Resources, Disks, File Roller) and makes them and Nautilus the defaults for their file types. home-manager then owns `~/.config/mimeapps.list`: move an existing one aside first, or activation stops. Off, Orchard sets no file associations. |
 
 ## Keybindings
 

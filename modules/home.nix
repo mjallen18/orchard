@@ -156,6 +156,13 @@ in
       };
     };
 
+    apps.enable = lib.mkEnableOption ''
+      Orchard's app set: GNOME's image viewer (Loupe), PDF viewer (Papers),
+      Text Editor, Calculator, system monitor (Resources), Disks and archive
+      manager (File Roller), made the defaults for their file types along
+      with Nautilus. home-manager then manages ~/.config/mimeapps.list
+    '';
+
     localsearch.directories = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -344,6 +351,34 @@ in
               '')
             ];
           }))
+
+          # The opt-in app set. Without it Orchard sets no file associations.
+          # The order decides ties: Nautilus first (folders, and archives it
+          # extracts in place, as macOS's Archive Utility does), Disks before
+          # File Roller so disk images mount (both claim them), File Roller
+          # for the archive types Nautilus doesn't take.
+          (lib.mkIf cfg.apps.enable {
+            home.packages = with pkgs; [
+              loupe
+              papers
+              gnome-text-editor
+              gnome-calculator
+              resources
+              gnome-disk-utility
+              file-roller
+            ];
+            xdg.mimeApps = {
+              enable = true;
+              defaultApplicationPackages = with pkgs; [
+                nautilus
+                loupe
+                papers
+                gnome-text-editor
+                gnome-disk-utility
+                file-roller
+              ];
+            };
+          })
 
           # The lock screen is its own quickshell process, started by hypridle,
           # so the wallpaper variable must reach hypridle too.

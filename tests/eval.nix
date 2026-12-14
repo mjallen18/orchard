@@ -181,6 +181,27 @@ let
     )).config.home-manager.users.alice;
   plainGhostty = plainHm.programs.ghostty.settings;
 
+  # The opt-in app set.
+  appsHm =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+      ]
+      ++ hmModules
+      ++ [
+        {
+          home-manager.users.alice = {
+            imports = [ hmUser ];
+            programs.orchard = {
+              enable = true;
+              apps.enable = true;
+            };
+          };
+        }
+      ]
+    )).config.home-manager.users.alice;
+
   # Night Shift with a schedule, and turned off.
   nightHm =
     orchard:
@@ -466,6 +487,30 @@ in
       bluemanPlugins noBtAgent == null
     ) "pairingAgent = false still changes blueman's plugins: ${builtins.toJSON (bluemanPlugins noBtAgent)}";
     pkgs.runCommand "eval-bt-agent" { } "touch $out";
+
+  # Without the app set Orchard sets no file associations; with it the
+  # generated mimeapps.list opens each type in its app.
+  eval-apps =
+    assert lib.assertMsg (!full.home-manager.users.alice.xdg.mimeApps.enable)
+      "file associations are set without apps.enable";
+    pkgs.runCommand "eval-apps" { } ''
+      f=${appsHm.xdg.configFile."mimeapps.list".source}
+      for want in \
+        inode/directory=org.gnome.Nautilus.desktop \
+        application/zip=org.gnome.Nautilus.desktop \
+        image/png=org.gnome.Loupe.desktop \
+        application/pdf=org.gnome.Papers.desktop \
+        text/plain=org.gnome.TextEditor.desktop \
+        application/x-cd-image=gnome-disk-image-mounter.desktop; do
+        mime=''${want%%=*} app=''${want#*=}
+        line=$(grep -m1 "^$mime=" "$f") || { echo "no default for $mime"; cat "$f"; exit 1; }
+        case "''${line#*=}" in
+          "$app"|"$app;"*) ;;
+          *) echo "$mime opens with ''${line#*=}, not $app"; exit 1 ;;
+        esac
+      done
+      touch $out
+    '';
 
   # The home-manager module without a working NixOS module reports the
   # friendly assertion rather than an obscure missing-attribute error.
