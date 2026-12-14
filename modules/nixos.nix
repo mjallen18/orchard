@@ -250,8 +250,15 @@ in
           );
         };
 
-        # Password check for the Quickshell lock screen (lock.qml).
-        security.pam.services.orchard-lock = { };
+        # Secret Service for browsers, Electron apps and NetworkManager
+        # secrets. The login password unlocks the login keyring: NixOS's
+        # keyring module adds it to the `login` PAM service, which greetd's
+        # stack includes.
+        services.gnome.gnome-keyring.enable = lib.mkDefault true;
+
+        # Password check for the Quickshell lock screen (lock.qml). It also
+        # unlocks the login keyring, should something have locked it.
+        security.pam.services.orchard-lock.enableGnomeKeyring = lib.mkDefault config.services.gnome.gnome-keyring.enable;
 
         systemd.user.services.hyprpolkitagent = {
           description = "Hyprland polkit authentication agent";

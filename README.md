@@ -42,6 +42,10 @@ them. By default Orchard shows Bing's picture of the day; set
 - NetworkManager, PipeWire and iio-sensor-proxy. The NixOS module enables
   them with `mkDefault`; the Wi-Fi, Network, VPN and Sound panes and
   automatic brightness need them.
+- A Secret Service for browsers and Electron apps: the NixOS module enables
+  gnome-keyring with `mkDefault`. The login password unlocks it at the login
+  screen, and the lock screen unlocks it again if something locked it. To use
+  another provider (KeePassXC), set `services.gnome.gnome-keyring.enable = false`.
 - The default cursor, apple-cursor, is unfree. Allow it, even with
   `appearance.enable = false`: the NixOS module installs it for the login
   screen.

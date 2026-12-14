@@ -55,6 +55,7 @@ pkgs.testers.runNixOSTest {
       environment.systemPackages = [
         pkgs.foot
         pkgs.jq
+        pkgs.libsecret
       ];
     };
 
@@ -96,6 +97,16 @@ pkgs.testers.runNixOSTest {
         assert "spotlight" in ipc, ipc
         machine.screenshot("session")
 
+    def keyring_unlocked():
+        # The login keyring PAM created at the first login, unlocked, and a
+        # secret round-trips with no prompt (a locked keyring would ask).
+        machine.wait_until_succeeds(as_user("alice", "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked") + " | grep -qx 'b false'", timeout=60)
+        machine.succeed(as_user("alice", "echo s3cret | timeout 20 secret-tool store --label=orchard-test app orchard-test"))
+        assert machine.succeed(as_user("alice", "timeout 20 secret-tool lookup app orchard-test")).strip() == "s3cret"
+
+    with subtest("the login password unlocks the keyring"):
+        keyring_unlocked()
+
     with subtest("window actions run over dispatch"):
         dispatch('hl.dsp.exec_cmd("foot")')
         machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"foot\")'", timeout=60)
@@ -115,5 +126,6 @@ pkgs.testers.runNixOSTest {
         # Unlocked through PAM, not gone by a crash.
         machine.wait_until_succeeds("journalctl -b | grep -q 'Wayland session got unlocked'", timeout=120)
         machine.wait_until_fails("pgrep -u alice -f 'quickshell/lock.qml'", timeout=30)
+        keyring_unlocked()
   '';
 }

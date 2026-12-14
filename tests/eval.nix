@@ -69,8 +69,11 @@ let
         hardware.sensor.iio.enable = false;
         hardware.bluetooth.enable = false;
         services.upower.enable = false;
+        services.gnome.gnome-keyring.enable = false;
       }
     ]).config;
+  # Whether a PAM service unlocks the login keyring.
+  unlocksKeyring = config: name: lib.hasInfix "pam_gnome_keyring.so" config.security.pam.services.${name}.text;
 
   full =
     (mkSystem (
@@ -247,6 +250,17 @@ in
       && nixosOnly.services.pipewire.wireplumber.enable
       && nixosOnly.hardware.sensor.iio.enable
     ) "NetworkManager, PipeWire or iio-sensor-proxy is not enabled";
+    # The keyring is on, and both password prompts unlock it (greetd's stack
+    # is nixpkgs' `include login`).
+    assert lib.assertMsg (
+      nixosOnly.services.gnome.gnome-keyring.enable
+      && lib.hasInfix "auth substack login" nixosOnly.security.pam.services.greetd.text
+      && unlocksKeyring nixosOnly "login"
+      && unlocksKeyring nixosOnly "orchard-lock"
+    ) "gnome-keyring is off, or greetd/orchard-lock don't unlock it";
+    assert lib.assertMsg (
+      !unlocksKeyring servicesOff "login" && !unlocksKeyring servicesOff "orchard-lock"
+    ) "with the keyring off, login/orchard-lock still load pam_gnome_keyring";
     assert lib.assertMsg (
       !servicesOff.networking.networkmanager.enable
       && !servicesOff.services.pipewire.enable
