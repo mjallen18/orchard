@@ -471,6 +471,15 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"zenity\")'", timeout=60)
         shot("light-app-accent")
         machine.succeed(as_user("alice", "systemctl --user stop accent-probe"))
+        # Nautilus: WhiteSur's stylesheet over libadwaita's, the accent and
+        # the purple folders.
+        machine.succeed(as_user("alice", "mkdir -p $HOME/Documents $HOME/Music && systemd-run --user --unit=nautilus-probe nautilus --new-window"))
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"org.gnome.Nautilus\")'", timeout=60)
+        # Until the folder view has loaded.
+        machine.sleep(8)
+        shot("light-nautilus")
+        machine.succeed(as_user("alice", "systemctl --user stop nautilus-probe"))
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"org.gnome.Nautilus\")'", timeout=30)
         machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"zenity\")'", timeout=30)
         dispatch('hl.dsp.exec_cmd("pkill zenity")')
         machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'all(.[]; .class != \"zenity\")'", timeout=30)
@@ -510,6 +519,13 @@ pkgs.testers.runNixOSTest {
         wait_dconf("interface/color-scheme", "'prefer-light'")
         # ...and dark once the light span ends, without being touched.
         machine.wait_until_succeeds(as_user("alice", "dconf read /org/gnome/desktop/interface/color-scheme") + " | grep -qxF \"'prefer-dark'\"", timeout=240)
+        # Nautilus in dark: WhiteSur-Dark-purple and the dark folders.
+        wait_dconf("interface/gtk-theme", "'WhiteSur-Dark-purple'")
+        machine.succeed(as_user("alice", "systemd-run --user --unit=nautilus-dark nautilus --new-window"))
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"org.gnome.Nautilus\")'", timeout=60)
+        machine.sleep(8)
+        shot("dark-nautilus")
+        machine.succeed(as_user("alice", "systemctl --user stop nautilus-dark"))
         # Light for the lock screen below.
         assert pref("set appearance.mode '\"light\"'") == "ok"
         wait_dconf("interface/color-scheme", "'prefer-light'")

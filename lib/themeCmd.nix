@@ -17,8 +17,9 @@
 {
   pkgs,
   hyprctl,
-  # whitesur-gtk-theme with every accent (themeVariants), light and dark.
-  gtkTheme,
+  # WhiteSur's GTK 4 stylesheets in every accent, light and dark, unpacked
+  # from their gresources (modules/home.nix).
+  gtk4Theme,
 }:
 pkgs.writeShellApplication {
   name = "orchard-theme";
@@ -82,9 +83,10 @@ pkgs.writeShellApplication {
       mv -f "$1.orchard-tmp" "$1"
     }
 
-    # libadwaita ignores gtk-theme and only reads gtk-4.0/gtk.css.
+    # libadwaita ignores gtk-theme and only reads gtk-4.0/gtk.css, on top
+    # of its own stylesheet.
     put "$config/gtk-4.0/gtk.css" <<EOF
-    @import url("file://${gtkTheme}/share/themes/$gtk/gtk-4.0/gtk.css");
+    @import url("file://${gtk4Theme}/share/themes/$gtk/gtk-4.0/gtk.css");
     EOF
 
     put "$config/Kvantum/kvantum.kvconfig" <<EOF

@@ -37,6 +37,22 @@ let
     opacityVariants = [ "normal" ];
     themeVariants = accentVariants;
   };
+  # WhiteSur's GTK 4 stylesheet lives in gtk.gresource, which GTK only
+  # loads for a theme it applies by name; libadwaita apps never do, so an
+  # import of its gtk.css finds nothing. Each variant's stylesheet and
+  # assets are unpacked to plain files that gtk-4.0/gtk.css can import.
+  gtk4Theme =
+    pkgs.runCommand "whitesur-gtk4-unpacked" { nativeBuildInputs = [ pkgs.glib.dev ]; }
+      ''
+        for res in ${gtkTheme}/share/themes/*/gtk-4.0/gtk.gresource; do
+          name=$(basename "$(dirname "$(dirname "$res")")")
+          for path in $(gresource list "$res"); do
+            file=$out/share/themes/$name/gtk-4.0/''${path#/org/gnome/theme/}
+            mkdir -p "$(dirname "$file")"
+            gresource extract "$res" "$path" > "$file"
+          done
+        done
+      '';
   # WhiteSur's icon accents only recolour the folders, and building them
   # with the theme (themeVariants) takes over half an hour. So each one is a
   # small theme holding just its folders, inheriting WhiteSur, WhiteSur-light
@@ -68,7 +84,7 @@ let
       '';
   # System Settings > Appearance's applier (programs.orchard.appearance).
   themeCmd = shellLib.themeCmd {
-    inherit pkgs gtkTheme;
+    inherit pkgs gtk4Theme;
     hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl";
   };
   # Ghostty takes orchard-theme's font only while its own is Orchard's, so

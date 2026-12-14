@@ -173,7 +173,7 @@ home-manager (`programs.orchard.*`):
 | `appearance.mode` | `"dark"` | `"light"`, `"dark"` or `"auto"` (light from `auto.light` until `auto.dark`): the shell's own surfaces (menus, Control Centre, Spotlight, notifications, System Settings, the lock screen's notification and media cards; the login screen and what sits on the wallpaper stay as they are, as on macOS) and, with `enable`, WhiteSur GTK, Qt and icons and Ghostty's colours. The menu bar and Dock follow the wallpaper in either mode. Like the other `appearance` options but `enable` and the packages, a default System Settings > Appearance can override. |
 | `appearance.auto.light` | `"07:00"` | With `mode = "auto"`, when light mode starts (`HH:MM`, local time). |
 | `appearance.auto.dark` | `"19:00"` | With `mode = "auto"`, when dark mode starts. A light span may cross midnight; equal times mean always dark. |
-| `appearance.accent` | `"blue"` | Accent colour of the shell and, with `enable`, of apps: WhiteSur's matching GTK 3 and icon variants (the folders take it), and libadwaita's own accent (graphite is its slate) through GNOME's settings portal, since libadwaita apps such as Nautilus keep Adwaita's look. Choices: `"blue"`, `"purple"`, `"pink"`, `"red"`, `"orange"`, `"yellow"`, `"green"` or `"graphite"`. |
+| `appearance.accent` | `"blue"` | Accent colour of the shell and, with `enable`, of apps: WhiteSur's matching GTK and icon variants (the folders take it), and libadwaita's own accent (graphite is its slate) through GNOME's settings portal. Choices: `"blue"`, `"purple"`, `"pink"`, `"red"`, `"orange"`, `"yellow"`, `"green"` or `"graphite"`. |
 | `appearance.cursor.style` | `"black"` | Apple cursor colour, `"black"` or `"white"`. |
 | `appearance.cursor.size` | `24` | Cursor size in pixels (16–64). |
 | `appearance.buttons` | `"left"` | Side of GTK title bars the window buttons sit on, `"left"` or `"right"`. |
@@ -281,7 +281,8 @@ copies it; once it is in your configuration and rebuilt, the overrides
 match the new defaults and are dropped. Key repeat, tracking speed and scrolling are
 Hyprland input options: the shell applies them at start, on change and
 after `hyprctl reload`. The shell follows light, dark and Auto itself. The appearance keys are applied to apps by `orchard-theme`,
-which writes the GNOME interface keys in dconf, `gtk-4.0/gtk.css`, the
+which writes the GNOME interface keys in dconf, `gtk-4.0/gtk.css` (WhiteSur's
+GTK 4 stylesheet, unpacked from its gresource so libadwaita apps get it too), the
 qtct and Kvantum configs, Ghostty's font include and the cursor; GTK apps,
 libadwaita and Ghostty follow at once, Qt apps when they next start. The first start moves the old settings over from
 `~/.local/state/orchard/desktop.json` and `dock.json`. See
