@@ -27,11 +27,14 @@ function source(envValue, stateDir) {
     return envValue ? envValue : stateDir + "/wallpaper.jpg";
 }
 
-// The wallpaper chosen in System Settings (desktop.json "wallpaper"):
-// "" follows the Nix configuration, BING is the picture of the day, anything
-// else is an absolute image path.
+// The wallpaper setting (Preferences key "wallpaper"): "" follows the Nix
+// configuration, BING is the picture of the day, anything else is an
+// absolute image path.
 var BING = "bing";
 
+// What automatic brightness learned (desktop.json): the offset from manual
+// adjustments (lib/autobrightness.js) and the keyboard backlight's level in
+// low light. Per-field fallback; never throws.
 function parseDesktopState(text) {
     var data = null;
     try {
@@ -39,31 +42,16 @@ function parseDesktopState(text) {
     } catch (e) {
         data = null;
     }
-    var w = data && typeof data.wallpaper === "string" ? data.wallpaper : "";
-    if (w !== BING && w.charAt(0) !== "/")
-        w = "";
-    // Automatic brightness (System Settings > Displays) and the offset it
-    // learned from manual adjustments (lib/autobrightness.js).
     var off = data && typeof data.brightnessOffset === "number" && isFinite(data.brightnessOffset)
         ? Math.max(-0.6, Math.min(0.6, data.brightnessOffset)) : 0;
-    // Keyboard backlight in low light, and the level it learned.
     var kl = data && typeof data.keyboardLevel === "number" && isFinite(data.keyboardLevel)
         ? Math.max(0.05, Math.min(1, data.keyboardLevel)) : 0.5;
-    return {
-        wallpaper: w,
-        autoBrightness: !!data && data.autoBrightness === true,
-        brightnessOffset: off,
-        autoKeyboard: !!data && data.autoKeyboard === true,
-        keyboardLevel: kl
-    };
+    return { brightnessOffset: off, keyboardLevel: kl };
 }
 
 function serializeDesktopState(state) {
     return JSON.stringify({
-        wallpaper: state.wallpaper || "",
-        autoBrightness: state.autoBrightness === true,
         brightnessOffset: Math.round((state.brightnessOffset || 0) * 1000) / 1000,
-        autoKeyboard: state.autoKeyboard === true,
         keyboardLevel: Math.round((state.keyboardLevel > 0 ? state.keyboardLevel : 0.5) * 1000) / 1000
     }, null, 2);
 }

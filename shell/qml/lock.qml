@@ -5,12 +5,19 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import "lockscreen"
+import "services"
 
 // The lock screen program: started by hypridle's lock_cmd (every lock goes
 // through `loginctl lock-session`). It takes the session lock, checks the
 // password with PAM and, on success, fades out and releases the lock.
 ShellRoot {
     id: root
+
+    // Read-only: the shell is the one writer of the settings.
+    Preferences {
+        id: preferences
+        writable: false
+    }
 
     // Only notifications received after this point are listed.
     readonly property double lockStart: Date.now()
@@ -178,6 +185,7 @@ ShellRoot {
 
         LockSurface {
             pam: pamContext
+            prefs: preferences
             lockStart: root.lockStart
             busy: root.authBusy
             message: root.shownMessage

@@ -58,12 +58,19 @@ ShellRoot {
         windows: windowsService
     }
 
+    // User settings: Nix (or hand-written) defaults, System Settings' overrides.
+    Preferences {
+        id: preferencesService
+    }
+
     DockState {
         id: dockStateService
+        prefs: preferencesService
     }
 
     DesktopState {
         id: desktopStateService
+        prefs: preferencesService
     }
 
     // Nebula VPN state for the VPN pane, the Control Centre and the bar.
@@ -143,6 +150,29 @@ ShellRoot {
         onOpenChanged: if (open) {
             spotlight.open = false;
             root.closeControlCentres();
+        }
+    }
+
+    // `qs ipc call preferences set dock.magnify true`: values are JSON.
+    IpcHandler {
+        target: "preferences"
+        function get(key: string): string {
+            return JSON.stringify(preferencesService.value(key));
+        }
+        function set(key: string, json: string): string {
+            var v;
+            try {
+                v = JSON.parse(json);
+            } catch (e) {
+                return "error: not JSON";
+            }
+            return preferencesService.set(key, v) ? "ok" : "error: not a value for " + key;
+        }
+        function reset(key: string): void {
+            preferencesService.reset(key);
+        }
+        function exportNix(): string {
+            return preferencesService.exportNix();
         }
     }
 

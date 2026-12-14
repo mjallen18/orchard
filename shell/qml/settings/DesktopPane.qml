@@ -10,7 +10,7 @@ import "../lib/wallpaper.js" as W
 // System Settings > Desktop & Dock: the wallpaper (picture of the day, the
 // one from the Nix configuration, or a picture from ~/Pictures/Wallpapers)
 // and the Dock's size, magnification and auto-hide. Choices are
-// kept in ~/.local/state/orchard and win over the Nix defaults.
+// Preferences overrides and win over the Nix defaults.
 Column {
     id: root
 
@@ -136,12 +136,12 @@ Column {
         }
 
         SettingsRow {
-            visible: root.choice !== ""
+            visible: root.desktopState !== null && root.desktopState.wallpaperChosen
             height: visible ? Tokens.setRowHeight : 0
             title: "Chosen here; overrides programs.orchard.wallpaper"
             SettingsButton {
                 text: "Use Configuration"
-                onClicked: root.choose("")
+                onClicked: root.desktopState.resetWallpaper()
             }
         }
     }

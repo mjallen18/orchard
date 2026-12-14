@@ -230,6 +230,27 @@ Force Quit Applications is also in the Apple menu. It lists the running
 apps; after a confirmation the chosen app gets SIGTERM, and SIGKILL if its
 windows are still open 3 seconds later.
 
+## Settings
+
+Settings changed in System Settings (wallpaper, automatic brightness, the
+keyboard backlight in low light, the Dock) are overrides on top of
+defaults:
+
+- `~/.config/orchard/defaults.json` holds the defaults, falling back to
+  `/etc/xdg/orchard/defaults.json`, then to the shell's built-in ones. It can
+  be written by hand.
+- `~/.config/orchard/overrides.json` holds what System Settings changed.
+  An override is dropped once the default it replaced changes, so a new
+  default always takes effect.
+
+From a terminal: `qs ipc call preferences get dock.magnify`,
+`qs ipc call preferences set dock.iconSize 56` (values are JSON),
+`qs ipc call preferences reset dock.iconSize`, and
+`qs ipc call preferences exportNix`, which prints the overrides as a
+`programs.orchard` block. The first start moves the old settings over from
+`~/.local/state/orchard/desktop.json` and `dock.json`. See
+[docs/settings-model.md](docs/settings-model.md).
+
 ## Night Shift
 
 Night Shift warms the display colours with hyprsunset. The round button at

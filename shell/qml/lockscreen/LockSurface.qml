@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import ".."
@@ -14,6 +13,8 @@ WlSessionLockSurface {
     id: root
 
     required property PamContext pam
+    // services/Preferences (the wallpaper setting).
+    property var prefs: null
     property double lockStart: 0
     property bool busy: false
     // Shown under the field: PAM's own text, or the fixed failure wording.
@@ -33,29 +34,12 @@ WlSessionLockSurface {
 
     signal submitted(string text)
 
-    // FileView.text() throws while the file is missing.
-    function desktopText() {
-        try {
-            return desktopFile.text();
-        } catch (e) {
-            return "";
-        }
-    }
-
     color: Tokens.wallpaperFallback
 
     LockBackground {
         anchors.fill: parent
-        source: "file://" + W.lockSource(W.parseDesktopState(root.desktopText()).wallpaper,
+        source: "file://" + W.lockSource(root.prefs ? root.prefs.values["wallpaper"] : "",
                                          Quickshell.env("ORCHARD_WALLPAPER"), Quickshell.env("HOME") + "/.local/state/orchard")
-    }
-
-    // The wallpaper chosen in System Settings (see services/DesktopState).
-    FileView {
-        id: desktopFile
-        path: Quickshell.env("HOME") + "/.local/state/orchard/desktop.json"
-        blockLoading: true
-        printErrors: false
     }
 
     BottomScrim {

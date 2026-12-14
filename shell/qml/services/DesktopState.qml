@@ -3,20 +3,25 @@ import Quickshell
 import Quickshell.Io
 import "../lib/wallpaper.js" as W
 
-// Desktop preferences set in System Settings (the wallpaper choice, automatic
-// brightness and its learned offset, the keyboard backlight in low light), kept in
-// ~/.local/state/orchard/desktop.json. They override the Nix configuration;
-// the file is only written by the setters.
+// Desktop settings. The choices (wallpaper, automatic brightness, the
+// keyboard backlight in low light) are Preferences keys; what automatic
+// brightness learns from manual changes (its offset, the keyboard level)
+// is state, kept in ~/.local/state/orchard/desktop.json and only written
+// by the setters.
 Item {
     id: root
 
+    property var prefs: null
+
     // "" = follow the Nix configuration, "bing", or an image path.
-    property string wallpaper: ""
-    property bool autoBrightness: false
+    readonly property string wallpaper: root.prefs ? root.prefs.values["wallpaper"] : ""
+    // Chosen in System Settings rather than configured.
+    readonly property bool wallpaperChosen: root.prefs ? root.prefs.overrides["wallpaper"] !== undefined : false
+    readonly property bool autoBrightness: root.prefs ? root.prefs.values["display.autoBrightness"] : false
+    readonly property bool autoKeyboard: root.prefs ? root.prefs.values["keyboard.autoBacklight"] : false
     property real brightnessOffset: 0
-    // Keyboard backlight in low light (services/KeyboardBacklight) and the
-    // level it lights the keys at, learned from manual changes.
-    property bool autoKeyboard: false
+    // The level the keyboard backlight lights the keys at in low light
+    // (services/KeyboardBacklight), learned from manual changes.
     property real keyboardLevel: 0.5
 
     readonly property string dir: Quickshell.env("HOME") + "/.local/state/orchard"
@@ -26,22 +31,24 @@ Item {
     visible: false
 
     function setWallpaper(w) {
-        root.wallpaper = W.parseDesktopState(JSON.stringify({ wallpaper: w })).wallpaper;
-        root._save();
+        root.prefs.set("wallpaper", w);
+    }
+
+    // Back to the configured wallpaper.
+    function resetWallpaper() {
+        root.prefs.reset("wallpaper");
     }
 
     function setAutoBrightness(b) {
-        root.autoBrightness = b;
-        root._save();
+        root.prefs.set("display.autoBrightness", b);
+    }
+
+    function setAutoKeyboard(b) {
+        root.prefs.set("keyboard.autoBacklight", b);
     }
 
     function setBrightnessOffset(v) {
         root.brightnessOffset = W.parseDesktopState(JSON.stringify({ brightnessOffset: v })).brightnessOffset;
-        root._save();
-    }
-
-    function setAutoKeyboard(b) {
-        root.autoKeyboard = b;
         root._save();
     }
 
@@ -61,10 +68,7 @@ Item {
 
     function _save() {
         var text = W.serializeDesktopState({
-            wallpaper: root.wallpaper,
-            autoBrightness: root.autoBrightness,
             brightnessOffset: root.brightnessOffset,
-            autoKeyboard: root.autoKeyboard,
             keyboardLevel: root.keyboardLevel
         });
         if (!root._dirty && text === root._current())
@@ -85,7 +89,6 @@ Item {
         id: file
         path: root.dir + "/desktop.json"
         printErrors: false
-        // Tiny file: read before the wallpaper first decides what to show.
         blockLoading: true
         atomicWrites: true
         watchChanges: true
@@ -95,10 +98,7 @@ Item {
             if (root._dirty)
                 return;
             var s = W.parseDesktopState(root._current());
-            root.wallpaper = s.wallpaper;
-            root.autoBrightness = s.autoBrightness;
             root.brightnessOffset = s.brightnessOffset;
-            root.autoKeyboard = s.autoKeyboard;
             root.keyboardLevel = s.keyboardLevel;
         }
     }

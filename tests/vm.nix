@@ -88,6 +88,11 @@ pkgs.testers.runNixOSTest {
         machine.sleep(5)
         machine.screenshot("greeter")
 
+    # Dock settings from before the settings model, for the migration check.
+    machine.succeed("install -d -o alice -g users /home/alice/.local /home/alice/.local/state /home/alice/.local/state/orchard")
+    machine.succeed("echo '{\"pins\": [\"foot\"], \"magnify\": false, \"autohide\": false, \"iconSize\": 40}' > /home/alice/.local/state/orchard/dock.json")
+    machine.succeed("chown alice /home/alice/.local/state/orchard/dock.json")
+
     with subtest("a typed password starts the session and its shell"):
         machine.send_chars("alice\n")
         machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-bar", timeout=240)
@@ -275,10 +280,50 @@ pkgs.testers.runNixOSTest {
         machine.sleep(2)
         assert not orange_in_bar("privacy-done")
 
+    with subtest("settings: migrated, set over IPC, a changed default wins"):
+        conf = "/home/alice/.config/orchard"
+        def pref(args):
+            return machine.succeed(as_user("alice", f"qs ipc --any-display call preferences {args}")).strip()
+        def overrides():
+            return json.loads(machine.succeed(f"cat {conf}/overrides.json"))["values"]
+        def dock_height():
+            layers = json.loads(machine.succeed(as_user("alice", "hyprctl layers -j")))
+            hs = [l["h"] for mon in layers.values() for lvl in mon["levels"].values() for l in lvl if l["namespace"] == "orchard-dock"]
+            assert len(hs) == 1, layers
+            return hs[0]
+        # The old dock.json moved over; values equal to the defaults didn't.
+        machine.wait_until_succeeds(f"test -s {conf}/overrides.json", timeout=30)
+        o = overrides()
+        assert o["dock.pins"]["value"] == ["foot"], o
+        assert o["dock.iconSize"] == {"value": 40, "over": 48}, o
+        assert "dock.magnify" not in o, o
+        assert pref("get dock.iconSize") == "40"
+        h40 = dock_height()
+        assert pref("set dock.iconSize 56") == "ok"
+        assert pref("set dock.iconSize true").startswith("error")
+        machine.wait_until_succeeds(f"grep -q 56 {conf}/overrides.json", timeout=30)
+        machine.wait_until_succeeds(as_user("alice", "hyprctl layers -j") + f" | jq -e '[.. | objects | select(.namespace? == \"orchard-dock\") | .h] | .[0] > {h40}'", timeout=30)
+        exported = pref("exportNix")
+        assert "dock.iconSize = 56;" in exported and "dock.pins = [ \"foot\" ];" in exported, exported
+        # Setting the default removes the override.
+        pref("reset dock.pins")
+        machine.wait_until_succeeds(f"! grep -q dock.pins {conf}/overrides.json", timeout=30)
+        # A new default for iconSize: the override (made over 48) is
+        # dropped after a restart, and the value is the new default.
+        machine.succeed(as_user("alice", f"echo '{{\"version\": 1, \"values\": {{\"dock.iconSize\": 64}}}}' > {conf}/defaults.json"))
+        machine.succeed(as_user("alice", "systemctl --user restart quickshell"))
+        machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences get dock.iconSize") + " | grep -qx 64", timeout=60)
+        machine.wait_until_succeeds(f"! grep -q dock.iconSize {conf}/overrides.json", timeout=30)
+        machine.succeed(f"rm {conf}/defaults.json")
+        machine.succeed(as_user("alice", "systemctl --user restart quickshell"))
+        machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences get dock.iconSize") + " | grep -qx 48", timeout=60)
+        machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-dock", timeout=60)
+
     with subtest("the greeter left no crashed services behind"):
         # Its Hyprland used to start graphical-session.target as `greeter`;
         # the portals and polkit agent then crashed at the hand-off.
-        machine.fail("journalctl -b --no-pager | grep -E 'terminated abnormally|code=dumped'")
+        rc, crashed = machine.execute("journalctl -b --no-pager | grep -E -B3 'terminated abnormally|code=dumped'")
+        assert rc != 0, crashed
 
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")

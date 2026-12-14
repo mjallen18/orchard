@@ -29,24 +29,18 @@ TestCase {
     }
 
     function test_desktopState() {
-        compare(W.parseDesktopState("").wallpaper, "");
-        compare(W.parseDesktopState('{"wallpaper": "bing"}').wallpaper, "bing");
-        compare(W.parseDesktopState('{"wallpaper": "/p/a.jpg"}').wallpaper, "/p/a.jpg");
-        compare(W.parseDesktopState('{"wallpaper": "rel.jpg"}').wallpaper, "");
-        compare(W.parseDesktopState(W.serializeDesktopState({ wallpaper: "/x.png" })).wallpaper, "/x.png");
-        compare(W.parseDesktopState("").autoBrightness, false);
-        var s = W.parseDesktopState(W.serializeDesktopState({ wallpaper: "", autoBrightness: true, brightnessOffset: -0.14012 }));
-        compare(s.autoBrightness, true);
+        var s = W.parseDesktopState(W.serializeDesktopState({ brightnessOffset: -0.14012 }));
         compare(s.brightnessOffset, -0.14);
+        compare(W.parseDesktopState("").brightnessOffset, 0);
         compare(W.parseDesktopState('{"brightnessOffset": 9}').brightnessOffset, 0.6);
         compare(W.parseDesktopState('{"brightnessOffset": "x"}').brightnessOffset, 0);
-        compare(W.parseDesktopState("").autoKeyboard, false);
         compare(W.parseDesktopState("").keyboardLevel, 0.5);
-        var k = W.parseDesktopState(W.serializeDesktopState({ autoKeyboard: true, keyboardLevel: 0.31234 }));
-        compare(k.autoKeyboard, true);
+        var k = W.parseDesktopState(W.serializeDesktopState({ keyboardLevel: 0.31234 }));
         compare(k.keyboardLevel, 0.312);
         compare(W.parseDesktopState('{"keyboardLevel": 0}').keyboardLevel, 0.05);
         compare(W.parseDesktopState('{"keyboardLevel": 3}').keyboardLevel, 1);
+        // The choices moved to Preferences: not written here any more.
+        verify(W.serializeDesktopState({ wallpaper: "/x.png" }).indexOf("wallpaper") < 0);
         compare(W.parseDesktopState(W.serializeDesktopState({})).keyboardLevel, 0.5);
     }
 
