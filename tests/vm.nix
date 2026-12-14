@@ -117,6 +117,25 @@ pkgs.testers.runNixOSTest {
         dispatch(f'function() orchard.restore("address:{addr}", 1) end')
         machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + f" | jq -e 'any(.[]; .address == \"{addr}\" and .workspace.id == 1)'", timeout=30)
 
+    def foots():
+        return [c["address"] for c in clients() if c["class"] == "foot"]
+
+    def wait_foots(n):
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + f" | jq -e '[.[] | select(.class == \"foot\")] | length == {n}'", timeout=60)
+
+    with subtest("Cmd+W closes the front window, Cmd+Q every window of its app"):
+        # One foot is open from the subtest above.
+        dispatch('hl.dsp.exec_cmd("foot")')
+        wait_foots(2)
+        dispatch(f'function() orchard.focus("address:{foots()[0]}") end')
+        machine.send_key("meta_l-w")
+        wait_foots(1)
+        dispatch('hl.dsp.exec_cmd("foot")')
+        wait_foots(2)
+        dispatch(f'function() orchard.focus("address:{foots()[0]}") end')
+        machine.send_key("meta_l-q")
+        wait_foots(0)
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

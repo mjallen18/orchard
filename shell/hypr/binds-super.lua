@@ -14,3 +14,10 @@ hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
 
 -- Terminal (Cmd+Return).
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(settings.terminal))
+
+-- Cmd+W closes the front window. Under Toshy, Cmd+W reaches the app as its
+-- own Ctrl+W (close tab or window), so this is super mode only.
+hl.bind("SUPER + W", function()
+    local w = hl.get_active_window()
+    if w then hl.dispatch(hl.dsp.window.close({ window = w })) end
+end)

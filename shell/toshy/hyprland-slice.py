@@ -21,6 +21,9 @@ if DESKTOP_ENV == 'hyprland':
         C("Shift-RC-Grave"):    C("Super-Alt-C-Shift-Grave"),
         C("RC-h"):              C("Super-Alt-C-h"),
         C("RC-m"):              C("Super-Alt-C-m"),
+        # Cmd+Q: quit the front app. Toshy's General GUI sends Alt+F4,
+        # which only a few apps act on under Hyprland.
+        C("RC-q"):              C("Super-Alt-C-q"),
         # Cmd+Shift+3 / Cmd+Shift+4 / Cmd+Shift+5: screenshots.
         C("Shift-RC-3"):        C("Super-Alt-C-3"),
         C("Shift-RC-4"):        C("Super-Alt-C-4"),

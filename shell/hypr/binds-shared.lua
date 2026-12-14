@@ -29,6 +29,13 @@ hl.bind(ccmd .. " + Z", hl.dsp.window.fullscreen({ mode = "maximized" }))
 -- Lock screen (Ctrl+Cmd+Q).
 hl.bind(ccmd .. " + Q", hl.dsp.exec_cmd("loginctl lock-session"))
 
+-- Quit (Cmd+Q): close every window of the front app, as App menu > Quit
+-- does (apps may still ask to save).
+hl.bind(cmd .. " + Q", function()
+    local w = hl.get_active_window()
+    if w then orchard.quit(w.class) end
+end)
+
 -- Cmd+Tab / Cmd+Space drive the shell's switcher and Spotlight over Quickshell IPC.
 --
 -- The switcher commits when it sees Cmd released, but a quick Cmd+Tab can

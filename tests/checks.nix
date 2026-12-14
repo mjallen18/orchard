@@ -179,6 +179,14 @@ in
         has ${hyprDefault} 'local cmd  = "SUPER"'
         has ${hyprDefault} '"SUPER + SHIFT + TAB"'
         has ${hyprDefault} '"SUPER + RETURN"'
+        # Cmd+W is the compositor's in super mode only (under Toshy the app
+        # gets Ctrl+W); Cmd+Q is bound in both.
+        has ${hyprDefault} 'hl.bind("SUPER + W"'
+        hasnt ${hyprMacbook} 'hl.bind("SUPER + W"'
+        has ${hyprDefault} 'hl.bind(cmd .. " + Q"'
+        has ${hyprMacbook} 'hl.bind(cmd .. " + Q"'
+        # ...and the Toshy slice sends Cmd+Q as that chord.
+        grep -qF 'C("RC-q"):              C("Super-Alt-C-q")' ${../shell/toshy/hyprland-slice.py} || { echo "slice lacks the Cmd+Q chord"; exit 1; }
         # The brightness keys and the shell's display sliders share one curve.
         has ${hyprDefault} 'brightnessctl -e4 '
         grep -qF 'displayExponent: 4' ${../shell/qml/Tokens.qml} || { echo "Tokens.displayExponent differs from the keys' -e4"; exit 1; }

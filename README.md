@@ -168,6 +168,8 @@ Toshy keymap rewrites each shortcut into a chord only the generated
 
 | Action | `super` | `toshy` |
 | --- | --- | --- |
+| Close window | Super+W | Cmd+W (the app's own Ctrl+W: closes a tab or the window) |
+| Quit the front app (close all its windows) | Super+Q | Cmd+Q |
 | Minimise window | Super+M | Cmd+M |
 | Hide the app's windows | Super+H | Cmd+H |
 | Bring minimised/hidden windows back | Super+Ctrl+H | Cmd+Option+H |
