@@ -179,6 +179,12 @@ QtObject {
     readonly property color ccDiscOn: "white"
     readonly property color ccFieldFill: Qt.rgba(0, 0, 0, 0.25)
     readonly property color errorColor: "#ff6961"
+    // Menu-bar privacy dots (macOS's colours): microphone, camera, screen.
+    readonly property color privacyMic: "#ff9f0a"
+    readonly property color privacyCamera: "#30d158"
+    readonly property color privacyScreen: "#bf5af2"
+    readonly property int privacyDotSize: 6
+    readonly property int privacyDotGap: 3
 
     // Sliders: a thin track between two glyphs, title above.
     readonly property int ccSliderTitleGap: 6

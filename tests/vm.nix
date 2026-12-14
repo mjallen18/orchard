@@ -254,6 +254,27 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("calendar")
         machine.succeed(as_user("alice", "qs ipc --any-display call notifications toggle"))
 
+    with subtest("privacy: the orange dot shows while an app records"):
+        def orange_in_bar(name):
+            machine.screenshot(name)
+            shot = machine.out_dir / f"{name}.png"
+            # The menu bar's right end, as pixels; the dot is macOS orange.
+            txt = subprocess.run(["${pkgs.imagemagick}/bin/magick", str(shot), "-crop", "500x30+780+0", "txt:-"],
+                                 check=True, capture_output=True, text=True).stdout
+            return "#FF9F0A" in txt.upper()
+        # A virtual microphone (Quickshell types nodes by their exact
+        # media.class, so "Audio/Source").
+        machine.succeed(as_user("alice", "pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=fakemic media.class=Audio/Source object.linger=true audio.position=[FL FR] }'"))
+        assert not orange_in_bar("privacy-idle")
+        dispatch('hl.dsp.exec_cmd("pw-record --target fakemic /tmp/rec.wav")')
+        machine.wait_until_succeeds(as_user("alice", "pw-link -l") + " | grep -q fakemic", timeout=30)
+        machine.sleep(2)
+        assert orange_in_bar("privacy-mic")
+        machine.succeed("pkill -u alice -x pw-record")
+        machine.wait_until_fails(as_user("alice", "pw-link -l") + " | grep -q fakemic", timeout=30)
+        machine.sleep(2)
+        assert not orange_in_bar("privacy-done")
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

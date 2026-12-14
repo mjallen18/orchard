@@ -267,6 +267,11 @@ NixOS `programs.orchard.wallpaper` to a local file to avoid any network
 request; it is also the home-manager `wallpaper` default. Setting only the
 home-manager `wallpaper` leaves the login screen fetching from Bing.
 
+A dot after the Control Centre button shows an app is using the microphone
+(orange), a camera (green) or sharing the screen (purple), as on macOS. It
+comes from PipeWire, so a camera an app opens directly through
+`/dev/video*` doesn't show.
+
 ## Icons
 
 Status and app icons come from the icon theme you configure (Adwaita by

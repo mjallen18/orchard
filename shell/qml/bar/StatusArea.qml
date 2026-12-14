@@ -5,6 +5,7 @@ import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Networking
 import ".."
+import "../services"
 import "../lib/icons.js" as Icons
 import "../lib/menu.js" as M
 
@@ -43,7 +44,11 @@ Item {
     readonly property real slot: Tokens.iconSize + Tokens.itemSpacing
     // bluetooth, battery, wifi, control centre, plus the Focus moon and the
     // VPN glyph while shown
-    readonly property int fixedItems: 4 + (focusOn ? 1 : 0) + (vpnShown ? 1 : 0)
+    // Apps using the microphone, camera or screen (dots after Control Centre).
+    Privacy {
+        id: privacy
+    }
+    readonly property int fixedItems: 4 + (focusOn ? 1 : 0) + (vpnShown ? 1 : 0) + (privacy.any ? 1 : 0)
     readonly property int trayShown: Math.max(0,
         Math.floor((maxWidth - clock.implicitWidth - Tokens.itemSpacing - fixedItems * slot) / slot))
 
@@ -208,6 +213,29 @@ Item {
                 anchors.margins: -6
                 hoverEnabled: true
                 onClicked: root.controlCentreRequested()
+            }
+        }
+
+        // Privacy: orange while an app has the microphone open, green the
+        // camera, purple the screen, as macOS marks them.
+        Row {
+            visible: privacy.any
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Tokens.privacyDotGap
+            Repeater {
+                model: [
+                    { on: privacy.mic, color: Tokens.privacyMic },
+                    { on: privacy.camera, color: Tokens.privacyCamera },
+                    { on: privacy.screen, color: Tokens.privacyScreen }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    visible: modelData.on
+                    width: Tokens.privacyDotSize
+                    height: width
+                    radius: width / 2
+                    color: modelData.color
+                }
             }
         }
 
