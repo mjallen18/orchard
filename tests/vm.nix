@@ -58,6 +58,8 @@ pkgs.testers.runNixOSTest {
         pkgs.foot
         pkgs.jq
         pkgs.libsecret
+        # A GTK 4 app for the Appearance screenshot.
+        pkgs.zenity
       ];
     };
 
@@ -386,6 +388,59 @@ pkgs.testers.runNixOSTest {
         settings_close()
         pref("reset keyboard.repeatRate")
         wait_opt("repeat_rate", 25)
+
+    with subtest("settings: Appearance reaches dconf, GTK, Qt, the portal and the cursor"):
+        cfg = "/home/alice/.config"
+        def dconf(key):
+            return machine.succeed(as_user("alice", f"dconf read /org/gnome/desktop/{key}")).strip()
+        def wait_dconf(key, want):
+            machine.wait_until_succeeds(as_user("alice", f"dconf read /org/gnome/desktop/{key}") + f" | grep -qxF {shlex.quote(want)}", timeout=30)
+        def portal_scheme():
+            out = machine.succeed(as_user("alice", "busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.Settings ReadOne ss org.freedesktop.appearance color-scheme"))
+            return out.split()[-1]
+        # The shell applied the Nix defaults at start, as plain files.
+        wait_dconf("interface/color-scheme", "'prefer-dark'")
+        assert dconf("interface/gtk-theme") == "'WhiteSur-Dark'"
+        assert dconf("interface/font-name") == "'Inter 11'"
+        assert dconf("wm/preferences/button-layout") == "'close,minimize,maximize:'"
+        machine.succeed(f"test -f {cfg}/gtk-4.0/gtk.css && test ! -L {cfg}/gtk-4.0/gtk.css")
+        machine.succeed(f"grep -q 'WhiteSur-Dark/gtk-4.0' {cfg}/gtk-4.0/gtk.css")
+        machine.succeed(f"grep -qx 'theme=WhiteSurDark' {cfg}/Kvantum/kvantum.kvconfig")
+        machine.succeed(f"grep -qx 'icon_theme=WhiteSur-dark' {cfg}/qt6ct/qt6ct.conf")
+        machine.succeed(f"grep -qx 'font-family = \"JetBrainsMono NFM\"' {cfg}/ghostty/orchard-font")
+        assert portal_scheme() == "1", portal_scheme()
+        # Everything at once, as System Settings would.
+        assert pref("set appearance.mode '\"light\"'") == "ok"
+        assert pref("set appearance.cursor.style '\"white\"'") == "ok"
+        assert pref("set appearance.cursor.size 32") == "ok"
+        assert pref("set appearance.fonts.sans '\"DejaVu Sans\"'") == "ok"
+        assert pref("set appearance.fonts.size 13") == "ok"
+        assert pref("set appearance.buttons '\"right\"'") == "ok"
+        assert pref("set appearance.fonts.sans '\"a,b\"'").startswith("error")
+        wait_dconf("interface/color-scheme", "'prefer-light'")
+        wait_dconf("interface/font-name", "'DejaVu Sans 13'")
+        wait_dconf("wm/preferences/button-layout", "':minimize,maximize,close'")
+        assert dconf("interface/gtk-theme") == "'WhiteSur-Light'"
+        assert dconf("interface/icon-theme") == "'WhiteSur-light'"
+        assert dconf("interface/cursor-theme") == "'macOS-White'"
+        assert dconf("interface/cursor-size") == "32"
+        machine.succeed(f"grep -q 'WhiteSur-Light/gtk-4.0' {cfg}/gtk-4.0/gtk.css")
+        machine.succeed(f"grep -qx 'theme=WhiteSur' {cfg}/Kvantum/kvantum.kvconfig")
+        machine.succeed(f"grep -qx 'general=\"DejaVu Sans,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"' {cfg}/qt6ct/qt6ct.conf")
+        env = machine.succeed(as_user("alice", "systemctl --user show-environment"))
+        assert "XCURSOR_THEME=macOS-White" in env and "XCURSOR_SIZE=32" in env, env
+        # libadwaita apps and Ghostty read the scheme from the portal.
+        machine.wait_until_succeeds(as_user("alice", "busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.Settings ReadOne ss org.freedesktop.appearance color-scheme") + " | grep -q ' 2$'", timeout=30)
+        dispatch('hl.dsp.exec_cmd("zenity --info --text=Appearance")')
+        machine.wait_until_succeeds(as_user("alice", "hyprctl clients -j") + " | jq -e 'any(.[]; .class == \"zenity\")'", timeout=60)
+        machine.sleep(3)
+        machine.screenshot("appearance-light-app")
+        dispatch('hl.dsp.exec_cmd("pkill zenity")')
+        for k in ["mode", "cursor.style", "cursor.size", "fonts.sans", "fonts.size", "buttons"]:
+            pref(f"reset appearance.{k}")
+        wait_dconf("interface/color-scheme", "'prefer-dark'")
+        wait_dconf("interface/font-name", "'Inter 11'")
+        machine.succeed(f"grep -q 'WhiteSur-Dark/gtk-4.0' {cfg}/gtk-4.0/gtk.css")
 
     with subtest("the greeter left no crashed services behind"):
         # Its Hyprland used to start graphical-session.target as `greeter`;

@@ -6,4 +6,5 @@
   mkShellConfig = import ./mkShellConfig.nix { inherit lib; };
   btAgent = import ./btAgent.nix;
   lockCmd = import ./lockCmd.nix;
+  themeCmd = import ./themeCmd.nix;
 }

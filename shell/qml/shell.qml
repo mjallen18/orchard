@@ -68,6 +68,11 @@ ShellRoot {
         prefs: preferencesService
     }
 
+    // System Settings > Appearance reaches apps through this.
+    ThemeSettings {
+        prefs: preferencesService
+    }
+
     DockState {
         id: dockStateService
         prefs: preferencesService

@@ -165,7 +165,12 @@ home-manager (`programs.orchard.*`):
 | `idle.lockAfter` | `300` | Seconds idle before the screen locks; null for never. |
 | `idle.displayOffAfter` | `305` | Seconds idle before the display turns off (on again at the next input); null for never. |
 | `wallpaper` | the NixOS `wallpaper` | Wallpaper file. When null, the Bing picture of the day is fetched. Use a Nix path literal (copied to the store) or a world-readable file; the login screen runs as greetd's `greeter` user. |
-| `appearance.enable` | `true` | macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts. |
+| `appearance.enable` | `true` | macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts. The shell applies it (see Settings), so home-manager's GTK theme, icon, cursor and font settings, `gtk-4.0/gtk.css`, the qtct and Kvantum configs, and Stylix's GTK, GNOME, Qt and KDE targets are switched off. |
+| `appearance.mode` | `"dark"` | `"light"` or `"dark"`: WhiteSur GTK, Qt and icons, and Ghostty's colours. Like the other `appearance` options but `enable` and the packages, a default System Settings > Appearance can override. |
+| `appearance.cursor.style` | `"black"` | Apple cursor colour, `"black"` or `"white"`. |
+| `appearance.cursor.size` | `24` | Cursor size in pixels (16–64). |
+| `appearance.buttons` | `"left"` | Side of GTK title bars the window buttons sit on, `"left"` or `"right"`. |
+| `appearance.fonts.size` | `11` | UI and monospace font size in points (8–20). |
 | `appearance.fonts.sans` | `"Inter"` | UI font family name. |
 | `appearance.fonts.sansPackage` | `pkgs.inter` | Package providing the UI font. |
 | `appearance.fonts.monospace` | `"JetBrainsMono NFM"` | Monospace font family name. |
@@ -247,12 +252,13 @@ windows are still open 3 seconds later.
 ## Settings
 
 Settings changed in System Settings (wallpaper, automatic brightness, the
-keyboard backlight in low light, the Dock, key repeat, tracking speed and
-scrolling) are overrides on top of defaults:
+keyboard backlight in low light, the Dock, key repeat, tracking speed,
+scrolling and the app appearance) are overrides on top of defaults:
 
 - `~/.config/orchard/defaults.json` holds the defaults. home-manager writes
   it from the options below (`wallpaper`, `display.*`, `keyboard.*`,
-  `pointer.*`, `trackpad.*`, `mouse.*`, `dock.*`); without home-manager, write it by hand. Missing keys fall back
+  `pointer.*`, `trackpad.*`, `mouse.*`, `dock.*`, and `appearance.*` but
+  `enable` and the font packages); without home-manager, write it by hand. Missing keys fall back
   to `/etc/xdg/orchard/defaults.json`, then to the shell's built-in ones.
 - `~/.config/orchard/overrides.json` holds what System Settings changed.
   An override is dropped once the default it replaced changes, so a new
@@ -267,7 +273,10 @@ From a terminal: `qs ipc call preferences get dock.magnify`,
 copies it; once it is in your configuration and rebuilt, the overrides
 match the new defaults and are dropped. Key repeat, tracking speed and scrolling are
 Hyprland input options: the shell applies them at start, on change and
-after `hyprctl reload`. The first start moves the old settings over from
+after `hyprctl reload`. The appearance keys are applied by `orchard-theme`,
+which writes the GNOME interface keys in dconf, `gtk-4.0/gtk.css`, the
+qtct and Kvantum configs, Ghostty's font include and the cursor; GTK apps,
+libadwaita and Ghostty follow at once, Qt apps when they next start. The first start moves the old settings over from
 `~/.local/state/orchard/desktop.json` and `dock.json`. See
 [docs/settings-model.md](docs/settings-model.md).
 

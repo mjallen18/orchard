@@ -160,4 +160,25 @@ TestCase {
                 verify(H.INPUT_OPTIONS.indexOf(P.SCHEMA[k].hypr) >= 0, k);
         });
     }
+
+    function test_enumAndFont() {
+        compare(P.validate("appearance.mode", "light"), "light");
+        compare(P.validate("appearance.mode", "sepia"), undefined);
+        compare(P.validate("appearance.fonts.sans", "SF Pro Display"), "SF Pro Display");
+        compare(P.validate("appearance.fonts.sans", "a'b"), undefined);
+        compare(P.validate("appearance.fonts.sans", "a,b"), undefined);
+        compare(P.validate("appearance.fonts.sans", "a\nb"), undefined);
+        compare(P.validate("appearance.fonts.sans", " Inter"), undefined);
+        compare(P.validate("appearance.fonts.sans", ""), undefined);
+        compare(P.exportNix(P.set({}, P.defaultsOf([]), "appearance.mode", "light")),
+                "programs.orchard = {\n  appearance.mode = \"light\";\n};\n");
+    }
+
+    function test_themeArgs() {
+        var v = P.defaultsOf([]);
+        compare(P.themeArgs(v), ["dark", "black", "24", "Inter", "JetBrainsMono NFM", "11", "left"]);
+        // THEME_ARGS is exactly the theme-route keys.
+        var theme = Object.keys(P.SCHEMA).filter(function (k) { return P.SCHEMA[k].route === "theme"; });
+        compare(P.THEME_ARGS.slice().sort(), theme.sort());
+    }
 }

@@ -412,8 +412,34 @@ in
       (lib.elem ''ORCHARD_WALLPAPER="/etc/wallpaper.jpg"'' wallpaperHm.systemd.user.services.quickshell.Service.Environment)
       "quickshell.service lacks the wallpaper: ${builtins.toJSON wallpaperHm.systemd.user.services.quickshell.Service.Environment}";
     assert lib.assertMsg (
-      full.home-manager.users.alice.programs.ghostty.settings.theme == [ "Apple System Colors" ]
+      full.home-manager.users.alice.programs.ghostty.settings.theme == [
+        "light:Apple System Colors Light,dark:Apple System Colors"
+      ]
     ) "Ghostty theme missing with appearance on";
+    # orchard-theme owns the app look: home-manager writes none of its files
+    # or dconf keys (an activation would undo System Settings' choice), and
+    # the shell knows where the script is.
+    assert lib.assertMsg (lib.all
+      (f: !(full.home-manager.users.alice.xdg.configFile.${f}.enable or false))
+      [
+        "gtk-4.0/gtk.css"
+        "Kvantum/kvantum.kvconfig"
+        "qt5ct/qt5ct.conf"
+        "qt6ct/qt6ct.conf"
+        "ghostty/orchard-font"
+      ]
+    ) "home-manager still writes a file orchard-theme owns";
+    assert lib.assertMsg
+      (!(full.home-manager.users.alice.dconf.settings ? "org/gnome/desktop/interface"))
+      "home-manager still writes org/gnome/desktop/interface: ${
+        builtins.toJSON (full.home-manager.users.alice.dconf.settings."org/gnome/desktop/interface" or { })
+      }";
+    assert lib.assertMsg
+      (lib.any (lib.hasPrefix "ORCHARD_THEME=/nix/store/") full.home-manager.users.alice.systemd.user.services.quickshell.Service.Environment)
+      "quickshell.service lacks ORCHARD_THEME";
+    assert lib.assertMsg
+      (lib.elem "ORCHARD_GHOSTTY_FONT=1" full.home-manager.users.alice.systemd.user.services.quickshell.Service.Environment)
+      "Ghostty's default font is Orchard's, but ORCHARD_GHOSTTY_FONT is unset";
     assert lib.assertMsg (
       plainGhostty == { window-decoration = [ "client" ]; }
     ) "appearance.enable = false still sets Ghostty settings: ${builtins.toJSON plainGhostty}";

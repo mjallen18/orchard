@@ -17,6 +17,16 @@ let
   wallpaperEnv = lib.optional (cfg.wallpaper != null) "ORCHARD_WALLPAPER=\"${cfg.wallpaper}\"";
   # The binds launch Ghostty: install and configure it.
   ghosttyTerminal = lib.head (lib.splitString " " cfg.terminal) == "ghostty";
+  # System Settings > Appearance's applier (programs.orchard.appearance).
+  themeCmd = shellLib.themeCmd {
+    inherit pkgs;
+    hyprctl = "${osConfig.programs.hyprland.package}/bin/hyprctl";
+  };
+  # Ghostty takes orchard-theme's font only while its own is Orchard's, so
+  # a font set in programs.ghostty.settings stays.
+  ghosttyFontIsOrchards =
+    lib.toList (config.programs.ghostty.settings.font-family or [ ])
+    == [ cfg.appearance.fonts.monospace ];
 in
 {
   options.programs.orchard = {
@@ -85,7 +95,45 @@ in
         default = true;
         description = "macOS look for apps: WhiteSur GTK/Qt/icons, Apple cursor, Ghostty, fonts.";
       };
+      # The next five, and the font names, are defaults System Settings >
+      # Appearance can override (docs/settings-model.md).
+      mode = lib.mkOption {
+        type = lib.types.enum [
+          "light"
+          "dark"
+        ];
+        default = "dark";
+        description = "Light or dark app theme (WhiteSur GTK, Qt and icons; Ghostty's colours).";
+      };
+      cursor = {
+        style = lib.mkOption {
+          type = lib.types.enum [
+            "black"
+            "white"
+          ];
+          default = "black";
+          description = "Apple cursor colour: black (macOS) or white.";
+        };
+        size = lib.mkOption {
+          type = lib.types.ints.between 16 64;
+          default = 24;
+          description = "Cursor size in pixels.";
+        };
+      };
+      buttons = lib.mkOption {
+        type = lib.types.enum [
+          "left"
+          "right"
+        ];
+        default = "left";
+        description = "Side of the window title bar the close, minimise and maximise buttons sit on (GTK apps).";
+      };
       fonts = {
+        size = lib.mkOption {
+          type = lib.types.ints.between 8 20;
+          default = 11;
+          description = "UI and monospace font size in points.";
+        };
         sans = lib.mkOption {
           type = lib.types.str;
           default = "Inter";
@@ -328,7 +376,15 @@ in
                 Restart = "on-failure";
                 # Dock-launched apps share this cgroup; don't kill them with the shell.
                 KillMode = "process";
-                Environment = lib.optional cfg.appearance.enable "QS_ICON_THEME=WhiteSur-dark" ++ wallpaperEnv;
+                Environment =
+                  lib.optionals cfg.appearance.enable (
+                    [
+                      "QS_ICON_THEME=WhiteSur-dark"
+                      "ORCHARD_THEME=${lib.getExe themeCmd}"
+                    ]
+                    ++ lib.optional ghosttyFontIsOrchards "ORCHARD_GHOSTTY_FONT=1"
+                  )
+                  ++ wallpaperEnv;
               };
               Install.WantedBy = [ "graphical-session.target" ];
             };
@@ -417,6 +473,13 @@ in
                 "trackpad.tapToClick" = cfg.trackpad.tapToClick;
                 "trackpad.naturalScroll" = cfg.trackpad.naturalScroll;
                 "mouse.naturalScroll" = cfg.mouse.naturalScroll;
+                "appearance.mode" = cfg.appearance.mode;
+                "appearance.cursor.style" = cfg.appearance.cursor.style;
+                "appearance.cursor.size" = cfg.appearance.cursor.size;
+                "appearance.fonts.sans" = cfg.appearance.fonts.sans;
+                "appearance.fonts.monospace" = cfg.appearance.fonts.monospace;
+                "appearance.fonts.size" = cfg.appearance.fonts.size;
+                "appearance.buttons" = cfg.appearance.buttons;
               };
               locked = [ ];
             };
@@ -501,79 +564,68 @@ in
 
           (lib.mkIf cfg.appearance.enable (
             {
-              # Ghostty's built-in macOS Terminal colours.
+              # Ghostty's built-in macOS Terminal colours, light or dark with
+              # the app theme (it follows the portal's colour scheme).
               programs.ghostty.settings = {
-                theme = lib.mkDefault "Apple System Colors";
+                theme = lib.mkDefault "light:Apple System Colors Light,dark:Apple System Colors";
                 font-family = lib.mkDefault cfg.appearance.fonts.monospace;
+                # orchard-theme's font; an empty file unless the font above
+                # is Orchard's (ORCHARD_GHOSTTY_FONT).
+                config-file = lib.mkDefault "?${config.xdg.configHome}/ghostty/orchard-font";
               };
 
               home.packages = [
                 cfg.appearance.fonts.sansPackage
                 cfg.appearance.fonts.monospacePackage
+                # Both variants of each, for System Settings > Appearance.
+                pkgs.whitesur-gtk-theme
+                pkgs.whitesur-icon-theme
               ];
 
-              # macOS look for apps. WhiteSur dark for GTK 3/4 and Qt (Kvantum),
-              # WhiteSur icons, the Apple cursor, buttons on the left.
+              # macOS look for apps: WhiteSur for GTK 3/4 and Qt (Kvantum),
+              # WhiteSur icons, the Apple cursor, buttons on the left. The
+              # shell's orchard-theme (lib/themeCmd.nix) applies them, with
+              # System Settings' overrides, at every start, so home-manager
+              # writes none of the dconf keys and files it owns: an
+              # activation would put the Nix values back over the user's.
+              # Stylix and the like lose them too.
               home.pointerCursor = {
                 # Other modules may disable it (e.g. on a desktop-less host).
                 enable = lib.mkForce true;
-                name = "macOS";
+                name = if cfg.appearance.cursor.style == "white" then "macOS-White" else "macOS";
                 package = pkgs.apple-cursor;
-                size = 24;
-                gtk.enable = true;
+                inherit (cfg.appearance.cursor) size;
+                gtk.enable = lib.mkForce false;
                 x11.enable = true;
               };
               gtk = {
+                theme = lib.mkForce null;
+                iconTheme = lib.mkForce null;
+                font = lib.mkForce null;
+                cursorTheme = lib.mkForce null;
+                colorScheme = lib.mkForce null;
+                gtk4.theme = lib.mkForce null;
+              };
+              xdg.configFile =
+                lib.genAttrs
+                  [
+                    "gtk-4.0/gtk.css"
+                    "Kvantum/kvantum.kvconfig"
+                    "qt5ct/qt5ct.conf"
+                    "qt6ct/qt6ct.conf"
+                    "ghostty/orchard-font"
+                  ]
+                  (_: {
+                    enable = lib.mkForce false;
+                  })
+                // {
+                  "Kvantum/WhiteSur".source = "${pkgs.whitesur-kde}/share/Kvantum/WhiteSur";
+                };
+              qt = {
                 enable = true;
-                theme = {
-                  name = "WhiteSur-Dark";
-                  package = pkgs.whitesur-gtk-theme;
-                };
-                # libadwaita ignores gtk-theme and only reads gtk-4.0/gtk.css.
-                gtk4.theme = config.gtk.theme;
-                iconTheme = {
-                  name = "WhiteSur-dark";
-                  package = pkgs.whitesur-icon-theme;
-                };
-                font = {
-                  name = cfg.appearance.fonts.sans;
-                  size = 11;
-                };
-                gtk3.extraConfig.gtk-decoration-layout = "close,minimize,maximize:";
-                gtk4.extraConfig.gtk-decoration-layout = "close,minimize,maximize:";
+                platformTheme.name = "qtct";
+                style.name = "kvantum";
               };
-              dconf.settings = {
-                "org/gnome/desktop/wm/preferences".button-layout = "close,minimize,maximize:";
-                "org/gnome/desktop/interface" = {
-                  color-scheme = "prefer-dark";
-                  gtk-theme = "WhiteSur-Dark";
-                };
-              };
-              # Kvantum is only a style plugin; qtct is the platform theme that
-              # carries the icon theme and font to Qt apps.
-              qt =
-                let
-                  ct = {
-                    Appearance = {
-                      style = "kvantum";
-                      icon_theme = "WhiteSur-dark";
-                      custom_palette = false;
-                    };
-                    Fonts = {
-                      general = ''"${cfg.appearance.fonts.sans},11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"'';
-                      fixed = ''"${cfg.appearance.fonts.monospace},11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"'';
-                    };
-                  };
-                in
-                {
-                  enable = true;
-                  platformTheme.name = "qtct";
-                  style.name = "kvantum";
-                  qt5ctSettings = ct;
-                  qt6ctSettings = ct;
-                };
-              xdg.configFile."Kvantum/kvantum.kvconfig".text = "[General]\ntheme=WhiteSurDark\n";
-              xdg.configFile."Kvantum/WhiteSur".source = "${pkgs.whitesur-kde}/share/Kvantum/WhiteSur";
 
               # WhiteSur Firefox theme. Only the two prefs the theme needs:
               # user.js prefs persist in prefs.js after the session is switched
@@ -589,9 +641,24 @@ in
               );
             }
             # Ghostty gets Stylix's colours and 0.85 opacity if Stylix is on;
-            # turn that off so Ghostty keeps its macOS Terminal look.
+            # turn that off so Ghostty keeps its macOS Terminal look. Its
+            # GTK, GNOME, Qt and KDE targets would write what orchard-theme
+            # owns.
             // lib.optionalAttrs (options ? stylix) {
-              stylix.targets.ghostty.enable = false;
+              stylix.targets = {
+                ghostty.enable = false;
+              }
+              //
+                lib.genAttrs
+                  (lib.filter (t: options.stylix.targets ? ${t}) [
+                    "gtk"
+                    "gnome"
+                    "qt"
+                    "kde"
+                  ])
+                  (_: {
+                    enable = lib.mkForce false;
+                  });
             }
           ))
 

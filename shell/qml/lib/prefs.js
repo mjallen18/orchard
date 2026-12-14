@@ -9,10 +9,13 @@ var VERSION = 1;
 
 // key -> {type, default, nix (option under programs.orchard, "" = none),
 // route}. `type`: "bool", "int" (+ min/max), "number" (+ min/max, two
-// decimals), "strings" (unique non-empty strings) or "wallpaper" ("" =
-// the configured one, "bing", or an absolute path). Route "compositor"
-// keys carry `hypr`, the input option orchard.set_input (hypr/base.lua)
-// sets. The home-manager options mirror these defaults; the
+// decimals), "enum" (one of `values`), "font" (a family name: no quotes,
+// commas, backslashes or control characters, which the theme files and
+// dconf can't carry), "strings" (unique non-empty strings) or "wallpaper"
+// ("" = the configured one, "bing", or an absolute path). Route
+// "compositor" keys carry `hypr`, the input option orchard.set_input
+// (hypr/base.lua) sets; route "theme" keys are applied together by
+// orchard-theme (lib/themeCmd.nix), in THEME_ARGS order. The home-manager options mirror these defaults; the
 // prefs-defaults check fails when they differ.
 var SCHEMA = {
     "wallpaper": { type: "wallpaper", default: "", nix: "wallpaper", route: "shell" },
@@ -51,8 +54,35 @@ var SCHEMA = {
     "mouse.naturalScroll": {
         type: "bool", default: false, nix: "mouse.naturalScroll",
         route: "compositor", hypr: "natural_scroll"
+    },
+    // The app look of programs.orchard.appearance (WhiteSur, the Apple
+    // cursor, fonts).
+    "appearance.mode": {
+        type: "enum", values: ["light", "dark"], default: "dark", nix: "appearance.mode", route: "theme"
+    },
+    "appearance.cursor.style": {
+        type: "enum", values: ["black", "white"], default: "black", nix: "appearance.cursor.style",
+        route: "theme"
+    },
+    "appearance.cursor.size": {
+        type: "int", min: 16, max: 64, default: 24, nix: "appearance.cursor.size", route: "theme"
+    },
+    "appearance.fonts.sans": { type: "font", default: "Inter", nix: "appearance.fonts.sans", route: "theme" },
+    "appearance.fonts.monospace": {
+        type: "font", default: "JetBrainsMono NFM", nix: "appearance.fonts.monospace", route: "theme"
+    },
+    "appearance.fonts.size": {
+        type: "int", min: 8, max: 20, default: 11, nix: "appearance.fonts.size", route: "theme"
+    },
+    "appearance.buttons": {
+        type: "enum", values: ["left", "right"], default: "left", nix: "appearance.buttons", route: "theme"
     }
 };
+
+// orchard-theme's arguments, in order.
+var THEME_ARGS = ["appearance.mode", "appearance.cursor.style", "appearance.cursor.size",
+                  "appearance.fonts.sans", "appearance.fonts.monospace", "appearance.fonts.size",
+                  "appearance.buttons"];
 
 function keys() {
     return Object.keys(SCHEMA).sort();
@@ -93,6 +123,10 @@ function validate(key, v) {
         if (typeof v !== "number" || !isFinite(v))
             return undefined;
         return Math.round(Math.max(s.min, Math.min(s.max, v)) * 100) / 100;
+    case "enum":
+        return s.values.indexOf(v) >= 0 ? v : undefined;
+    case "font":
+        return typeof v === "string" && /^[^"',\\\x00-\x1f\x7f]+$/.test(v) && v.trim() === v ? v : undefined;
     case "strings":
         if (!Array.isArray(v))
             return undefined;
@@ -307,4 +341,10 @@ function compositorCalls(values, key) {
     }).map(function (k) {
         return ["set_input", SCHEMA[k].hypr, values[k]];
     });
+}
+
+// orchard-theme's command line for `values`: the theme keys as strings, in
+// THEME_ARGS order.
+function themeArgs(values) {
+    return THEME_ARGS.map(function (k) { return String(values[k]); });
 }

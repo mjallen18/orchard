@@ -74,6 +74,12 @@ Apply routes:
   covers keyboard repeat, trackpad and pointer settings.
   `orchard.set_input` takes only whitelisted input options, and the shell
   applies every compositor key again after each config reload.
+- **theme**: the app look (programs.orchard.appearance). The shell runs
+  `orchard-theme` (lib/themeCmd.nix) with every theme key at start, on a
+  change and after a config reload. It writes the GNOME interface keys in
+  dconf, GTK 4's gtk.css, the qtct and Kvantum configs, Ghostty's font
+  include and the cursor, so home-manager writes none of them: an
+  activation would put the Nix values back over an override.
 - **service**: a daemon has to reload its own config (hypridle timers,
   hyprsunset). Not in version 1.
 
