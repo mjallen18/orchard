@@ -192,6 +192,9 @@ are also bound so Spotlight, a terminal and screenshots work when Toshy is not
 running. While Toshy runs, those chords come from physical Ctrl in GUI
 windows (Toshy turns Ctrl into Super there), so the terminal is Ctrl+Return.
 
+In `toshy` mode Alt+F4 also closes the front window, as GNOME and Plasma do;
+Toshy sends it to close some dialogs.
+
 Screenshots go to `~/Pictures/Screenshots` and the clipboard.
 
 The volume, display brightness and keyboard backlight keys work in both

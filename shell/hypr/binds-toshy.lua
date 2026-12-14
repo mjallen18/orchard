@@ -30,3 +30,11 @@ hl.bind("SUPER + UP", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))
 -- Cmd+Shift+` steps the front app's windows backwards (the slice sends
 -- it as the Ctrl+Cmd+` chord).
 hl.bind(ccmd .. " + grave", cycle_app_windows(-1))
+
+-- Alt+F4 closes the front window, as GNOME and Plasma do: Toshy sends it for
+-- Cmd+W in some dialogs (and as Cmd+Q where the slice doesn't apply, e.g.
+-- remote apps), expecting the desktop to act on it.
+hl.bind("ALT + F4", function()
+    local w = hl.get_active_window()
+    if w then hl.dispatch(hl.dsp.window.close({ window = w })) end
+end)

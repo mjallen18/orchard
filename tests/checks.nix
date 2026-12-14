@@ -180,9 +180,11 @@ in
         has ${hyprDefault} '"SUPER + SHIFT + TAB"'
         has ${hyprDefault} '"SUPER + RETURN"'
         # Cmd+W is the compositor's in super mode only (under Toshy the app
-        # gets Ctrl+W); Cmd+Q is bound in both.
+        # gets Ctrl+W); Cmd+Q is bound in both, and Toshy's Alt+F4 closes.
         has ${hyprDefault} 'hl.bind("SUPER + W"'
         hasnt ${hyprMacbook} 'hl.bind("SUPER + W"'
+        has ${hyprMacbook} 'hl.bind("ALT + F4"'
+        hasnt ${hyprDefault} 'hl.bind("ALT + F4"'
         has ${hyprDefault} 'hl.bind(cmd .. " + Q"'
         has ${hyprMacbook} 'hl.bind(cmd .. " + Q"'
         # ...and the Toshy slice sends Cmd+Q as that chord.
