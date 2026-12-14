@@ -28,6 +28,15 @@ TestCase {
         compare(H.call(null), "");
     }
 
+    function test_setInput() {
+        compare(H.call(["set_input", "repeat_rate", 40]), 'orchard.set_input("repeat_rate", 40)');
+        compare(H.call(["set_input", "sensitivity", -0.25]), 'orchard.set_input("sensitivity", -0.25)');
+        compare(H.call(["set_input", "touchpad.tap_to_click", false]), 'orchard.set_input("touchpad.tap_to_click", false)');
+        compare(H.call(["set_input", "kb_layout", "de"]), "");
+        compare(H.call(["set_input", "repeat_rate", "40"]), "");
+        compare(H.call(["set_input", "repeat_rate", NaN]), "");
+    }
+
     // Text arguments can't end their Lua string literal.
     function test_escaping() {
         compare(H.luaString('a"b\\c\n'), '"a\\034b\\092c\\010"');

@@ -11,6 +11,17 @@ let
     options = "";
   };
 
+  # Input settings (programs.orchard.keyboard/pointer/trackpad/mouse); the
+  # defaults are shell/qml/lib/prefs.js's.
+  defaultInput = {
+    repeat_rate = 25;
+    repeat_delay = 600;
+    sensitivity = 0;
+    natural_scroll = false;
+    touchpad_natural_scroll = true;
+    tap_to_click = true;
+  };
+
   monitorLines = monitors: lib.concatMapStrings (m: "hl.monitor(${toLua m})\n") monitors;
 
   # cmd = what Hyprland receives for Cmd+<key>, ccmd = for Ctrl+Cmd+<key>.
@@ -46,6 +57,7 @@ in
       xkb ? defaultXkb,
       # { name, size } of the cursor to set, or null to leave it alone.
       cursor ? null,
+      input ? defaultInput,
     }:
     assert lib.assertOneOf "keybindings" keybindings [
       "super"
@@ -59,7 +71,16 @@ in
         -- The shell itself (bar, Control Centre, menus) is started by
         -- quickshell.service, so nothing is autostarted here.
 
-        local settings = ${toLua { inherit terminal xkb cursor; }}
+        local settings = ${
+          toLua {
+            inherit
+              terminal
+              xkb
+              cursor
+              input
+              ;
+          }
+        }
 
         ------------------
         ---- MONITORS ----

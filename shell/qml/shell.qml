@@ -63,6 +63,11 @@ ShellRoot {
         id: preferencesService
     }
 
+    // Keyboard and trackpad settings reach Hyprland through this.
+    CompositorSettings {
+        prefs: preferencesService
+    }
+
     DockState {
         id: dockStateService
         prefs: preferencesService

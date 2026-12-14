@@ -17,8 +17,14 @@ var ACTIONS = {
     quit: ["class"],
     terminate: ["class"],
     kill: ["class"],
-    workspace: ["workspace"]
+    workspace: ["workspace"],
+    set_input: ["inputOption", "inputValue"]
 };
+
+// Input options the shell may set (Preferences' compositor keys);
+// orchard.set_input in hypr/base.lua accepts the same list.
+var INPUT_OPTIONS = ["repeat_rate", "repeat_delay", "sensitivity", "natural_scroll",
+                     "touchpad.natural_scroll", "touchpad.tap_to_click"];
 
 // A Lua string literal. Quotes, backslashes and control characters become
 // decimal escapes, so no text can end the literal.
@@ -46,6 +52,12 @@ function arg(kind, v) {
         return v === "minimized" || v === "hidden" ? luaString(v) : null;
     case "class":
         return typeof v === "string" && v !== "" ? luaString(v) : null;
+    case "inputOption":
+        return INPUT_OPTIONS.indexOf(v) >= 0 ? luaString(v) : null;
+    case "inputValue":
+        if (typeof v === "boolean")
+            return v ? "true" : "false";
+        return typeof v === "number" && isFinite(v) ? String(v) : null;
     }
     return null;
 }

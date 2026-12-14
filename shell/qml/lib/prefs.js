@@ -8,9 +8,11 @@
 var VERSION = 1;
 
 // key -> {type, default, nix (option under programs.orchard, "" = none),
-// route}. `type`: "bool", "int" (+ min/max), "strings" (unique non-empty
-// strings) or "wallpaper" ("" = the configured one, "bing", or an absolute
-// path). The home-manager options mirror these defaults; the
+// route}. `type`: "bool", "int" (+ min/max), "number" (+ min/max, two
+// decimals), "strings" (unique non-empty strings) or "wallpaper" ("" =
+// the configured one, "bing", or an absolute path). Route "compositor"
+// keys carry `hypr`, the input option orchard.set_input (hypr/base.lua)
+// sets. The home-manager options mirror these defaults; the
 // prefs-defaults check fails when they differ.
 var SCHEMA = {
     "wallpaper": { type: "wallpaper", default: "", nix: "wallpaper", route: "shell" },
@@ -24,7 +26,32 @@ var SCHEMA = {
     },
     "dock.magnify": { type: "bool", default: false, nix: "dock.magnify", route: "shell" },
     "dock.autohide": { type: "bool", default: false, nix: "dock.autohide", route: "shell" },
-    "dock.iconSize": { type: "int", min: 32, max: 80, default: 48, nix: "dock.iconSize", route: "shell" }
+    "dock.iconSize": { type: "int", min: 32, max: 80, default: 48, nix: "dock.iconSize", route: "shell" },
+    // Hyprland's own defaults, except natural scrolling on trackpads.
+    "keyboard.repeatRate": {
+        type: "int", min: 5, max: 60, default: 25, nix: "keyboard.repeatRate",
+        route: "compositor", hypr: "repeat_rate"
+    },
+    "keyboard.repeatDelay": {
+        type: "int", min: 150, max: 1500, default: 600, nix: "keyboard.repeatDelay",
+        route: "compositor", hypr: "repeat_delay"
+    },
+    "pointer.speed": {
+        type: "number", min: -1, max: 1, default: 0, nix: "pointer.speed",
+        route: "compositor", hypr: "sensitivity"
+    },
+    "trackpad.tapToClick": {
+        type: "bool", default: true, nix: "trackpad.tapToClick",
+        route: "compositor", hypr: "touchpad.tap_to_click"
+    },
+    "trackpad.naturalScroll": {
+        type: "bool", default: true, nix: "trackpad.naturalScroll",
+        route: "compositor", hypr: "touchpad.natural_scroll"
+    },
+    "mouse.naturalScroll": {
+        type: "bool", default: false, nix: "mouse.naturalScroll",
+        route: "compositor", hypr: "natural_scroll"
+    }
 };
 
 function keys() {
@@ -62,6 +89,10 @@ function validate(key, v) {
         if (typeof v !== "number" || !isFinite(v))
             return undefined;
         return Math.round(Math.max(s.min, Math.min(s.max, v)));
+    case "number":
+        if (typeof v !== "number" || !isFinite(v))
+            return undefined;
+        return Math.round(Math.max(s.min, Math.min(s.max, v)) * 100) / 100;
     case "strings":
         if (!Array.isArray(v))
             return undefined;
@@ -266,4 +297,14 @@ function exportNix(overrides) {
     if (runtime.length)
         out += "# Not in Nix (runtime only): " + runtime.join(", ") + "\n";
     return out;
+}
+
+// The calls (lib/hypr.js) that make the compositor match `values`: one
+// ["set_input", option, value] per compositor key, or only `key`'s.
+function compositorCalls(values, key) {
+    return keys().filter(function (k) {
+        return SCHEMA[k].route === "compositor" && (key === undefined || k === key);
+    }).map(function (k) {
+        return ["set_input", SCHEMA[k].hypr, values[k]];
+    });
 }

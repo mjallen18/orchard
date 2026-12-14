@@ -72,6 +72,8 @@ Apply routes:
   HyprActions when the value loads or changes. Before the shell starts,
   Hyprland runs with the Nix values baked into `hyprland.lua`. This route
   covers keyboard repeat, trackpad and pointer settings.
+  `orchard.set_input` takes only whitelisted input options, and the shell
+  applies every compositor key again after each config reload.
 - **service**: a daemon has to reload its own config (hypridle timers,
   hyprsunset). Not in version 1.
 

@@ -80,9 +80,16 @@ hl.config({
         kb_variant   = settings.xkb.variant,
         kb_options   = settings.xkb.options,
         follow_mouse = 1,
-        sensitivity  = 0,
+        -- programs.orchard.{keyboard,pointer,trackpad,mouse}.* (lib/render.nix).
+        -- System Settings' changes are applied over these by the shell
+        -- (orchard.set_input below), again after every config reload.
+        repeat_rate    = settings.input.repeat_rate,
+        repeat_delay   = settings.input.repeat_delay,
+        sensitivity    = settings.input.sensitivity,
+        natural_scroll = settings.input.natural_scroll,
         touchpad = {
-            natural_scroll = true,
+            natural_scroll = settings.input.touchpad_natural_scroll,
+            tap_to_click = settings.input.tap_to_click,
             -- Two-finger click = right-click, as on macOS. Off, Hyprland picks
             -- libinput's corner button areas, so a two-finger click is a left click.
             clickfinger_behavior = true,
@@ -222,6 +229,24 @@ end
 -- Switch the focused monitor to a workspace (Hyprland creates a new id).
 function orchard.workspace(id)
     hl.dispatch(hl.dsp.focus({ workspace = tostring(id) }))
+end
+
+-- One input option from System Settings (shell/qml/services/
+-- CompositorSettings.qml). Only these names: lib/hypr.js's INPUT_OPTIONS.
+local input_options = {
+    repeat_rate = true, repeat_delay = true, sensitivity = true, natural_scroll = true,
+    ["touchpad.natural_scroll"] = true, ["touchpad.tap_to_click"] = true,
+}
+function orchard.set_input(name, value)
+    if not input_options[name] then
+        return
+    end
+    local section, option = name:match("^(%w+)%.(.+)$")
+    if section then
+        hl.config({ input = { [section] = { [option] = value } } })
+    else
+        hl.config({ input = { [name] = value } })
+    end
 end
 
 -- Spaces, as Mission Control's Spaces bar shows them: the normal workspaces

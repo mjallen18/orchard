@@ -170,6 +170,38 @@ in
       default = false;
       description = "Light the keyboard in low light (System Settings > Displays).";
     };
+    keyboard.repeatRate = lib.mkOption {
+      type = lib.types.ints.between 5 60;
+      default = 25;
+      description = "Key repeat rate, in repeats per second (System Settings > Keyboard).";
+    };
+    keyboard.repeatDelay = lib.mkOption {
+      type = lib.types.ints.between 150 1500;
+      default = 600;
+      description = "Delay before a held key repeats, in milliseconds (System Settings > Keyboard).";
+    };
+    pointer.speed = lib.mkOption {
+      type = lib.types.numbers.between (-1) 1;
+      default = 0;
+      description = "Tracking speed of trackpads and mice, from -1 (slowest) to 1 (System Settings > Trackpad).";
+    };
+    trackpad = {
+      tapToClick = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Tap the trackpad to click.";
+      };
+      naturalScroll = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Trackpad content follows the fingers, as on macOS.";
+      };
+    };
+    mouse.naturalScroll = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Natural scrolling for mouse wheels.";
+    };
     dock = {
       pins = lib.mkOption {
         type = lib.types.listOf lib.types.str;
@@ -255,6 +287,14 @@ in
               xkb = { inherit (osConfig.services.xserver.xkb) layout variant options; };
               cursor =
                 if cfg.appearance.enable then { inherit (config.home.pointerCursor) name size; } else null;
+              input = {
+                repeat_rate = cfg.keyboard.repeatRate;
+                repeat_delay = cfg.keyboard.repeatDelay;
+                sensitivity = cfg.pointer.speed;
+                natural_scroll = cfg.mouse.naturalScroll;
+                touchpad_natural_scroll = cfg.trackpad.naturalScroll;
+                tap_to_click = cfg.trackpad.tapToClick;
+              };
               extraConfig = cfg.hyprland.extraConfig;
             };
             xdg.configFile."quickshell" = {
@@ -371,6 +411,12 @@ in
                 "dock.magnify" = cfg.dock.magnify;
                 "dock.autohide" = cfg.dock.autohide;
                 "dock.iconSize" = cfg.dock.iconSize;
+                "keyboard.repeatRate" = cfg.keyboard.repeatRate;
+                "keyboard.repeatDelay" = cfg.keyboard.repeatDelay;
+                "pointer.speed" = cfg.pointer.speed;
+                "trackpad.tapToClick" = cfg.trackpad.tapToClick;
+                "trackpad.naturalScroll" = cfg.trackpad.naturalScroll;
+                "mouse.naturalScroll" = cfg.mouse.naturalScroll;
               };
               locked = [ ];
             };

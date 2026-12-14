@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../lib/prefs.js" as P
+import "../lib/hypr.js" as H
 
 TestCase {
     name: "Prefs"
@@ -137,5 +138,26 @@ TestCase {
         compare(P.exportNix(P.set({}, d, "wallpaper", "/home/a/${x}.jpg")),
                 "programs.orchard = {\n  wallpaper = \"/home/a/\\${x}.jpg\";\n};\n");
         compare(P.exportNix({}), "");
+    }
+
+    function test_numberType() {
+        compare(P.validate("pointer.speed", 0.333), 0.33);
+        compare(P.validate("pointer.speed", -4), -1);
+        compare(P.validate("pointer.speed", "fast"), undefined);
+        compare(P.validate("keyboard.repeatDelay", 100), 150);
+    }
+
+    function test_compositorCalls() {
+        var v = P.defaultsOf([]);
+        var all = P.compositorCalls(v);
+        compare(all.length, 6);
+        verify(all.every(function (c) { return c[0] === "set_input"; }));
+        compare(P.compositorCalls(v, "keyboard.repeatRate"), [["set_input", "repeat_rate", 25]]);
+        compare(P.compositorCalls(v, "dock.magnify"), []);
+        // Every compositor key names an option orchard.set_input accepts.
+        Object.keys(P.SCHEMA).forEach(function (k) {
+            if (P.SCHEMA[k].route === "compositor")
+                verify(H.INPUT_OPTIONS.indexOf(P.SCHEMA[k].hypr) >= 0, k);
+        });
     }
 }

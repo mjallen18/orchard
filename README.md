@@ -176,7 +176,13 @@ home-manager (`programs.orchard.*`):
 | `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. |
 | `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. |
 | `display.autoBrightness` | `false` | Automatic brightness from the ambient light sensor. A default: System Settings can override it (see Settings). |
-| `keyboard.autoBacklight` | `false` | Light the keyboard in low light. A default, like the next four. |
+| `keyboard.autoBacklight` | `false` | Light the keyboard in low light. A default, like the next ten. |
+| `keyboard.repeatRate` | `25` | Key repeats per second (5–60). |
+| `keyboard.repeatDelay` | `600` | Milliseconds held before a key repeats (150–1500). |
+| `pointer.speed` | `0` | Pointer tracking speed, -1 to 1 (Hyprland's `sensitivity`), for trackpads and mice. |
+| `trackpad.tapToClick` | `true` | A tap on the trackpad clicks. |
+| `trackpad.naturalScroll` | `true` | Trackpad content follows the fingers. |
+| `mouse.naturalScroll` | `false` | Natural scrolling for mice. |
 | `dock.pins` | Nautilus, Firefox, Ghostty, VSCodium, Vesktop, Claude, Thunderbird | Desktop entry ids pinned to the Dock, left to right. |
 | `dock.magnify` | `false` | Magnify Dock icons under the pointer. |
 | `dock.autohide` | `false` | Hide the Dock until the pointer reaches the bottom edge. |
@@ -241,12 +247,12 @@ windows are still open 3 seconds later.
 ## Settings
 
 Settings changed in System Settings (wallpaper, automatic brightness, the
-keyboard backlight in low light, the Dock) are overrides on top of
-defaults:
+keyboard backlight in low light, the Dock, key repeat, tracking speed and
+scrolling) are overrides on top of defaults:
 
 - `~/.config/orchard/defaults.json` holds the defaults. home-manager writes
   it from the options below (`wallpaper`, `display.*`, `keyboard.*`,
-  `dock.*`); without home-manager, write it by hand. Missing keys fall back
+  `pointer.*`, `trackpad.*`, `mouse.*`, `dock.*`); without home-manager, write it by hand. Missing keys fall back
   to `/etc/xdg/orchard/defaults.json`, then to the shell's built-in ones.
 - `~/.config/orchard/overrides.json` holds what System Settings changed.
   An override is dropped once the default it replaced changes, so a new
@@ -259,7 +265,9 @@ From a terminal: `qs ipc call preferences get dock.magnify`,
 `programs.orchard` block. System Settings > General > Export to Nix (or
 `saveExport`) saves that block to `~/.config/orchard/overrides.nix` and
 copies it; once it is in your configuration and rebuilt, the overrides
-match the new defaults and are dropped. The first start moves the old settings over from
+match the new defaults and are dropped. Key repeat, tracking speed and scrolling are
+Hyprland input options: the shell applies them at start, on change and
+after `hyprctl reload`. The first start moves the old settings over from
 `~/.local/state/orchard/desktop.json` and `dock.json`. See
 [docs/settings-model.md](docs/settings-model.md).
 

@@ -339,6 +339,45 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds(as_user("alice", "qs ipc --any-display call preferences get dock.iconSize") + " | grep -qx 48", timeout=60)
         machine.wait_until_succeeds(as_user("alice", "hyprctl layers") + " | grep -q orchard-dock", timeout=60)
 
+    with subtest("settings: keyboard and trackpad keys reach Hyprland"):
+        def opt(name):
+            # hyprctl's spelling for a Lua key; the JSON names the value by type.
+            out = ""
+            for spelling in [f"input:{name.replace('.', ':')}", f"input.{name}"]:
+                rc, out = machine.execute(as_user("alice", f"hyprctl getoption {spelling} -j"))
+                if rc == 0 and out.strip().startswith("{"):
+                    j = json.loads(out)
+                    for k in ["int", "float", "bool"]:
+                        if k in j:
+                            return j[k]
+                    return j
+            raise Exception(f"no getoption for {name}: {out}")
+        def wait_opt(name, want):
+            got = None
+            for _ in range(30):
+                got = opt(name)
+                if got == want or (isinstance(got, float) and abs(got - want) < 1e-6):
+                    return
+                machine.sleep(1)
+            raise Exception(f"{name}: {got!r}, want {want!r}")
+        layout = machine.succeed(as_user("alice", "hyprctl getoption input:kb_layout"))
+        wait_opt("repeat_rate", 25)
+        assert pref("set keyboard.repeatRate 40") == "ok"
+        assert pref("set pointer.speed 0.5") == "ok"
+        assert pref("set trackpad.tapToClick false") == "ok"
+        wait_opt("repeat_rate", 40)
+        wait_opt("sensitivity", 0.5)
+        wait_opt("touchpad.tap_to_click", 0)
+        # A partial hl.config leaves the rest of the input block alone.
+        assert machine.succeed(as_user("alice", "hyprctl getoption input:kb_layout")) == layout
+        # A reload puts back hyprland.lua's values; the shell re-applies.
+        machine.succeed(as_user("alice", "hyprctl reload"))
+        machine.sleep(3)
+        wait_opt("repeat_rate", 40)
+        wait_opt("touchpad.tap_to_click", 0)
+        pref("reset keyboard.repeatRate")
+        wait_opt("repeat_rate", 25)
+
     with subtest("the greeter left no crashed services behind"):
         # Its Hyprland used to start graphical-session.target as `greeter`;
         # the portals and polkit agent then crashed at the hand-off.
