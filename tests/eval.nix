@@ -80,6 +80,8 @@ let
         services.udisks2.enable = false;
         services.gvfs.enable = false;
         services.power-profiles-daemon.enable = false;
+        services.printing.enable = false;
+        services.avahi.enable = false;
       }
     ]).config;
   # Whether a PAM service unlocks the login keyring.
@@ -314,6 +316,14 @@ in
     assert lib.assertMsg (
       !withTlp.services.power-profiles-daemon.enable && drvPathOf withTlp != ""
     ) "power-profiles-daemon is on next to TLP";
+    # CUPS stays local; Avahi brings printer discovery.
+    assert lib.assertMsg (
+      nixosOnly.services.printing.enable
+      && nixosOnly.services.printing.listenAddresses == [ "localhost:631" ]
+      && !nixosOnly.services.printing.openFirewall
+      && nixosOnly.services.avahi.enable
+      && nixosOnly.services.printing.browsed.enable
+    ) "CUPS is not local-only, or printer discovery is off";
     assert lib.assertMsg (
       !servicesOff.networking.networkmanager.enable
       && !servicesOff.services.pipewire.enable
@@ -323,6 +333,9 @@ in
       && !servicesOff.services.udisks2.enable
       && !servicesOff.services.gvfs.enable
       && !servicesOff.services.power-profiles-daemon.enable
+      && !servicesOff.services.printing.enable
+      && !servicesOff.services.avahi.enable
+      && !servicesOff.services.printing.browsed.enable
     ) "a plain `false` did not turn a default service off";
     pkgs.runCommand "eval-nixos-only" { } ''
       echo ${drvPathOf nixosOnly} > $out

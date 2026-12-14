@@ -52,6 +52,11 @@ them. By default Orchard shows Bing's picture of the day; set
   toggle hides without it). The NixOS module enables it with `mkDefault`
   unless TLP or auto-cpufreq is on; TuneD's power-profiles-daemon support
   also works.
+- CUPS (on localhost only) and Avahi, so apps can print and network printers
+  are found. The NixOS module enables both with `mkDefault`. Avahi answers
+  mDNS on the network (UDP 5353); set `services.avahi.enable = false` to
+  turn discovery off. There is no Printers pane yet: add printers from an
+  app's print dialog or http://localhost:631.
 - The default cursor, apple-cursor, is unfree. Allow it, even with
   `appearance.enable = false`: the NixOS module installs it for the login
   screen.

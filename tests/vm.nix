@@ -239,6 +239,14 @@ pkgs.testers.runNixOSTest {
         night("off")
         assert "off\nrc=0" in night("status"), machine.succeed("cat /tmp/night")
 
+    with subtest("printing: CUPS answers locally, discovery runs"):
+        machine.wait_until_succeeds("lpstat -r | grep -q 'scheduler is running'", timeout=60)
+        machine.wait_for_unit("avahi-daemon.service")
+        machine.wait_for_unit("cups-browsed.service")
+        # Local only: IPP listens on the loopback and nowhere else.
+        machine.succeed("ss -Hltn 'sport = :631' | grep -qE '127.0.0.1|\\[::1\\]'")
+        machine.fail("ss -Hltn 'sport = :631' | grep -vE '127.0.0.1|\\[::1\\]'")
+
     with subtest("lock and unlock"):
         machine.succeed("loginctl lock-sessions")
         machine.wait_until_succeeds("pgrep -u alice -f 'quickshell/lock.qml'", timeout=120)

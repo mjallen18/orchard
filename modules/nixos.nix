@@ -305,6 +305,17 @@ in
           !config.services.tlp.enable && !config.services.auto-cpufreq.enable
         );
 
+        # Printing: CUPS on localhost only (NixOS's default: nothing shared,
+        # no port opened), and Avahi so cups-browsed finds IPP Everywhere /
+        # AirPrint printers on the network. Avahi answers mDNS on UDP 5353
+        # (its openFirewall default opens that port); set
+        # services.avahi.enable = false to keep the machine quiet.
+        services.printing.enable = lib.mkDefault true;
+        services.avahi = {
+          enable = lib.mkDefault true;
+          nssmdns4 = lib.mkDefault true;
+        };
+
         environment.systemPackages = [
           cfg.quickshellPackage
         ]
