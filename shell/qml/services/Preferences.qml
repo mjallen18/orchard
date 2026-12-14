@@ -138,6 +138,19 @@ Item {
         onExited: overridesFile.setText(root._pending)
     }
 
+    // watchChanges follows a symlink to its target, so a defaults.json that is
+    // swapped for another file (a home-manager switch repoints its store
+    // link) raises no event. Look again now and then; both files are tiny.
+    Timer {
+        interval: 15000
+        running: true
+        repeat: true
+        onTriggered: {
+            userDefaults.reload();
+            systemDefaults.reload();
+        }
+    }
+
     FileView {
         id: userDefaults
         path: root.configDir + "/defaults.json"

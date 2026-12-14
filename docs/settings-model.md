@@ -103,8 +103,10 @@ Apply routes:
 ## Shell API
 
 A `Preferences` service (`services/Preferences.qml`) is instantiated in
-`shell.qml` and `lock.qml`. It watches both files, so the two processes stay
-in sync.
+`shell.qml` and `lock.qml`. It watches the overrides and defaults files, so the two
+processes stay in sync. A watch follows a symlink to its target, so a
+`defaults.json` that is repointed (a home-manager switch) is also re-read every
+15 seconds.
 
 - `value(key)`, `set(key, v)`, `reset(key)`, `isOverridden(key)`,
   `isLocked(key)`
