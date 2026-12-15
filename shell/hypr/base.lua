@@ -359,10 +359,12 @@ end
 -- Ctrl+Cmd+Z, an app's own maximize button) fills the usable area as an
 -- ordinary floating window. Hyprland's own maximized state is drawn below
 -- every floating window whatever the stacking order, so clicking a maximized
--- window left it behind a floating one it was meant to cover. The compositor
--- state goes back to none while the app is still told it is maximized (so
--- its button shows "restore"), and a second maximize, or the app's own
--- restore, gives the window its old box back.
+-- window left it behind a floating one it was meant to cover. Both states go
+-- back to none, and a second maximize gives the window its old box back.
+-- The app isn't told it is maximized: Hyprland reads every maximize or
+-- restore request from a Wayland app as a toggle of its own state, so an app
+-- told it was maximized asked to restore, Hyprland saw "maximize" again and
+-- nothing happened (Files' green button never restored the window).
 local zoomed = {}  -- address -> {x, y, w, h}, the box before it was filled
 
 local function zoom(w)
@@ -370,7 +372,7 @@ local function zoom(w)
     local m = w.monitor
     if not m then return end
     local addr = w.address
-    hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 1, window = w }))
+    hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0, window = w }))
     -- The window takes its old box back as the state clears; read it, then
     -- fill, on the next tick so the layout has settled.
     hl.timer(function()
@@ -402,7 +404,7 @@ hl.on("window.fullscreen", function(w)
         if w.fullscreen == 1 then
             if zoomed[w.address] then unzoom(w) else zoom(w) end
         elseif w.fullscreen == 0 and zoomed[w.address] then
-            unzoom(w) -- the app asked to be restored
+            unzoom(w) -- the state was cleared some other way
         end
     end)
 end)
