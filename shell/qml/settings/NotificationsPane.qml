@@ -62,7 +62,7 @@ Column {
         SettingsRow {
             first: true
             title: "Do Not Disturb"
-            subtitle: "Silences banners; they still reach Notification Centre. Critical ones come through."
+            subtitle: "Silences banners. Critical ones still show."
             MacSwitch {
                 checked: root.focusState ? root.focusState.on : false
                 onToggled: if (root.focusState)
