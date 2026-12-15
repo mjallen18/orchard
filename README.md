@@ -210,6 +210,7 @@ home-manager (`programs.orchard.*`):
 | `clock.showDate` | `true` | The month and day in the menu-bar clock. |
 | `clock.showSeconds` | `false` | Seconds in the menu-bar clock. |
 | `region.firstWeekday` | `"auto"` | First day of the week in Notification Centre's calendar: `"auto"` (the system locale's), `"sunday"`, `"monday"` or `"saturday"`. A default System Settings > Language & Region can override. |
+| `clipboard.history` | `false` | Keep what is copied (text and images) for Spotlight: type `clip` or `clipboard` and a space, then words to filter; Return copies the entry back. Off by default because it records everything copied, passwords included. |
 | `screenshot.location` | `"pictures"` | Where screenshots go: `"pictures"` (`~/Pictures/Screenshots`), `"desktop"`, `"documents"` or `"clipboard"` (nothing is saved). Recordings use the same folder (Videos for `"clipboard"`). A default the screenshot toolbar's Options can override. |
 | `screenshot.delay` | `0` | Seconds to wait before a screenshot or recording starts (0–30), after the selection. |
 | `screenshot.pointer` | `false` | Include the mouse pointer in screenshots. |
@@ -242,6 +243,7 @@ Toshy keymap rewrites each shortcut into a chord only the generated
 | App switcher, previous | Super+Shift+Tab, Super+Ctrl+Tab | Cmd+Shift+Tab |
 | Next / previous window of the front app | Super+\` / Super+Shift+\` | Cmd+\` / Cmd+Shift+\` |
 | Spotlight | Super+Space | Cmd+Space |
+| Clipboard history (Spotlight) | Super+Ctrl+V | Ctrl+Cmd+V |
 | Mission Control | F3, Ctrl+Up, three-finger swipe up | F3, Ctrl+Up, three-finger swipe up |
 | Previous / next Space | Super+Alt+Left / Right | Ctrl+Left / Right |
 | Desktop 1–9 | Super+Alt+1–9 | Ctrl+1–9 |

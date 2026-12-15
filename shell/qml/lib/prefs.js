@@ -50,6 +50,9 @@ var SCHEMA = {
     },
     "screenshot.delay": { type: "int", min: 0, max: 30, default: 0, nix: "screenshot.delay", route: "shell" },
     "screenshot.pointer": { type: "bool", default: false, nix: "screenshot.pointer", route: "shell" },
+    // Spotlight's clipboard history; off until asked for, since it keeps
+    // everything copied (passwords included).
+    "clipboard.history": { type: "bool", default: false, nix: "clipboard.history", route: "shell" },
     "dock.magnify": { type: "bool", default: false, nix: "dock.magnify", route: "shell" },
     "dock.autohide": { type: "bool", default: false, nix: "dock.autohide", route: "shell" },
     "dock.iconSize": { type: "int", min: 32, max: 80, default: 48, nix: "dock.iconSize", route: "shell" },

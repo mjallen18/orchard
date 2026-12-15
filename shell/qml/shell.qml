@@ -202,10 +202,15 @@ ShellRoot {
         notifications: notificationsService
     }
 
+    Clipboard {
+        id: clipboardService
+        prefs: preferencesService
+    }
     Spotlight {
         id: spotlight
         windows: windowsService
         launcher: launcherService
+        clipboard: clipboardService
         onOpenChanged: if (open)
             nc.open = false
     }
@@ -272,6 +277,13 @@ ShellRoot {
             if (!switcher.active) {
                 nc.open = false;
                 spotlight.toggle();
+            }
+        }
+        // Spotlight showing the clipboard history.
+        function clipboard(): void {
+            if (!switcher.active) {
+                nc.open = false;
+                spotlight.openClipboard();
             }
         }
     }

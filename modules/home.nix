@@ -511,6 +511,11 @@ in
         description = "Seconds in the menu-bar clock.";
       };
     };
+    clipboard.history = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Keep a history of what is copied (text and images) for Spotlight's \"clip\" search. It records everything copied, passwords included.";
+    };
     screenshot = {
       location = lib.mkOption {
         type = lib.types.enum [
@@ -733,6 +738,7 @@ in
                 "clock.showDate" = cfg.clock.showDate;
                 "clock.showSeconds" = cfg.clock.showSeconds;
                 "region.firstWeekday" = cfg.region.firstWeekday;
+                "clipboard.history" = cfg.clipboard.history;
                 "screenshot.location" = cfg.screenshot.location;
                 "screenshot.delay" = cfg.screenshot.delay;
                 "screenshot.pointer" = cfg.screenshot.pointer;

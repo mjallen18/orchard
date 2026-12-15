@@ -392,6 +392,8 @@ in
           grim
           slurp
           wl-clipboard
+          # Spotlight clipboard history
+          cliphist
           # Spotlight maths (qalc)
           libqalculate
           libnotify

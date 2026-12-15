@@ -70,6 +70,8 @@ end
 hl.bind(cmd .. " + TAB", switcher_step("next"))
 hl.bind(ccmd .. " + TAB", switcher_step("prev"))
 hl.bind(cmd .. " + SPACE", hl.dsp.exec_cmd("qs ipc call spotlight toggle"))
+-- Ctrl+Cmd+V: the clipboard history (clipboard.history), in Spotlight.
+hl.bind(ccmd .. " + V", hl.dsp.exec_cmd("qs ipc call spotlight clipboard"))
 
 -- Cmd+` / Cmd+Shift+`: step through the front app's windows (Cmd+Tab only
 -- switches apps). Parked (minimised/hidden) windows are skipped. The order

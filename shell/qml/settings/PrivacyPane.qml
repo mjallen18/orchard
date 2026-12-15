@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Io
+import "../controlcentre"
 import ".."
 import "../services"
 import "../lib/security.js" as S
@@ -128,6 +129,21 @@ Column {
             title: "Screen Recording"
             subtitleColor: privacy.screen ? Tokens.privacyScreen : Tokens.textSecondary
             subtitle: S.inUse(privacy.apps.screen)
+        }
+    }
+
+    SettingsGroup {
+        title: "Clipboard"
+        SettingsRow {
+            first: true
+            title: "Clipboard history"
+            subtitle: "Spotlight's “clip” search. Keeps everything copied, passwords included."
+            locked: root.prefs !== null && root.prefs.isLocked("clipboard.history")
+            MacSwitch {
+                enabled: root.prefs !== null
+                checked: root.prefs !== null && root.prefs.values["clipboard.history"] === true
+                onToggled: root.prefs.set("clipboard.history", !checked)
+            }
         }
     }
 

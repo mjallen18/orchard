@@ -7,6 +7,7 @@ import ".."
 import "../controlcentre"
 import "../services"
 import "../lib/spotlight.js" as S
+import "../lib/clipboard.js" as C
 
 // Spotlight (⌘Space): a full-screen transparent layer on the focused monitor
 // holding one glass card. The layer rule blurs only non-transparent pixels, so
@@ -17,6 +18,7 @@ PanelWindow {
 
     property var windows: null
     property var launcher: null
+    property var clipboard: null
     property bool open: false
 
     // Ranked apps for the current text; recomputed on every keystroke.
@@ -27,7 +29,14 @@ PanelWindow {
     property string selectedId: ""
 
     readonly property var q: S.classify(field.text)
-    readonly property var sections: S.sections(root.q, root.appItems(), calculator.result || null, fileSearch.files)
+    readonly property var sections: S.sections(root.q, root.appItems(), calculator.result || null, fileSearch.files, root.clipItems)
+    // Clipboard history items while the query is "clip ..." (else null).
+    readonly property var clipItems: {
+        var f = C.trigger(field.text);
+        if (f === null)
+            return null;
+        return C.items(C.filter(root.clipboard ? root.clipboard.entries : [], f));
+    }
     readonly property var flat: S.flatten(root.sections)
 
     function toggle() {
@@ -55,6 +64,14 @@ PanelWindow {
         root.touched = false;
         root.open = true;
         Qt.callLater(() => field.forceActiveFocus());
+    }
+
+    // Opens with the history showing (Cmd+Shift+V).
+    function openClipboard() {
+        if (!root.open)
+            root.toggle();
+        field.text = "clip ";
+        field.cursorPosition = field.text.length;
     }
 
     // Desktop entries as plain objects for lib/spotlight.js rankApps.
@@ -122,6 +139,8 @@ PanelWindow {
         var p = item.payload;
         if (item.kind === "app")
             root.launcher.activate(p);
+        else if (item.kind === "clip")
+            root.clipboard.copy(p);
         else if (item.kind === "maths")
             Quickshell.execDetached(["wl-copy", p]);
         else if (item.kind === "file")
@@ -204,6 +223,8 @@ PanelWindow {
                             root.touched = false;
                             root.select(0);
                             root.refreshApps();
+                            if (root.clipboard && C.trigger(field.text) !== null)
+                                root.clipboard.refresh();
                             calculator.query(field.text);
                             fileSearch.query(field.text);
                         }

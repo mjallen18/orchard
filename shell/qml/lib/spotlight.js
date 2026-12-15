@@ -144,9 +144,12 @@ function webUrl(text) {
 
 // Result sections for the panel. q: {text, url}; apps: [{key, name, icon}];
 // maths: string|null; files: [{path, name, folder}].
-function sections(q, apps, maths, files) {
+function sections(q, apps, maths, files, clips) {
     if (!q || !q.text)
         return [];
+    // The clipboard history replaces everything else (lib/clipboard.js).
+    if (clips)
+        return clips.length ? [{ title: "Clipboard", items: clips }] : [];
     var appItems = (apps || []).map(function (a) {
         return { id: "app:" + a.key, kind: "app", label: a.name, detail: "Application",
                  icon: a.icon, payload: a.key };
