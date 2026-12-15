@@ -44,12 +44,16 @@ Scope {
 
             // Once per visit: leaving and coming back fires again.
             property bool fired: false
+            property double lastFire: 0
 
             Timer {
                 id: dwell
                 interval: H.DWELL_MS
                 onTriggered: {
                     win.fired = true;
+                    if (Date.now() - win.lastFire < H.COOLDOWN_MS)
+                        return;
+                    win.lastFire = Date.now();
                     Quickshell.execDetached(H.argv(win.choice));
                 }
             }

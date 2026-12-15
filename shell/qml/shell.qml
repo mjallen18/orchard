@@ -128,6 +128,9 @@ ShellRoot {
         function toolbar(): void {
             screenshotService.toggleToolbar();
         }
+        function open(): void {
+            screenshotService.openToolbar();
+        }
         function stopRecording(): void {
             screenshotService.stopRecording();
         }

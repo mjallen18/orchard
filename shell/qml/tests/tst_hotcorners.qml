@@ -22,5 +22,7 @@ TestCase {
         compare(H.corner("bottomRight").key, "hotcorners.bottomRight");
         compare(H.corner("middle"), null);
         verify(H.DWELL_MS > 0);
+        verify(H.COOLDOWN_MS > H.DWELL_MS);
+        compare(H.argv("screenshot")[4], "open");
     }
 }

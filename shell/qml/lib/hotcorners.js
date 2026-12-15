@@ -7,6 +7,11 @@
 // a slip past a window button does not fire).
 var DWELL_MS = 300;
 
+// After a corner fires it stays quiet this long, ms: opening a panel can make
+// the compositor re-send enter/leave to the corner, which must not fire again
+// (a toggle would close what it just opened).
+var COOLDOWN_MS = 2000;
+
 var CORNERS = [
     { id: "topLeft", label: "Top Left", key: "hotcorners.topLeft" },
     { id: "topRight", label: "Top Right", key: "hotcorners.topRight" },
@@ -21,7 +26,7 @@ var ACTIONS = [
     { value: "missioncontrol", label: "Mission Control", argv: ["qs", "ipc", "call", "missioncontrol", "toggle"] },
     { value: "notifications", label: "Notification Centre", argv: ["qs", "ipc", "call", "notifications", "toggle"] },
     { value: "spotlight", label: "Spotlight", argv: ["qs", "ipc", "call", "spotlight", "toggle"] },
-    { value: "screenshot", label: "Screenshot Toolbar", argv: ["qs", "ipc", "call", "screenshot", "toolbar"] },
+    { value: "screenshot", label: "Screenshot Toolbar", argv: ["qs", "ipc", "call", "screenshot", "open"] },
     { value: "lock", label: "Lock Screen", argv: ["loginctl", "lock-session"] }
 ];
 

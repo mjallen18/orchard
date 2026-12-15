@@ -43,6 +43,12 @@ Item {
             root.toolbarOpen = !root.toolbarOpen;
     }
 
+    // Opens the toolbar and nothing else (hot corners): never closes it.
+    function openToolbar() {
+        if (!root.recording)
+            root.toolbarOpen = true;
+    }
+
     // The toolbar's main button: close it, then capture or record.
     function start() {
         var id = root.mode;
