@@ -309,6 +309,10 @@ in
         grep -qF 'loginUser: "alice"' ${shellConfig}/Machine.qml || { echo "generated Machine.qml lacks loginUser"; exit 1; }
         grep -qF 'wallpaper: "/nix/store/example-wallpaper.jpg"' ${shellConfig}/Machine.qml || { echo "generated Machine.qml lacks wallpaper"; exit 1; }
         [ -s ${shellConfig}/icons/wifi-2.svg ] || { echo "generated tree lacks resolved icons"; exit 1; }
+        # Every icon drawn for the shell reaches the generated tree.
+        for f in ${../shell/qml/icons}/*.svg; do
+          [ -s ${shellConfig}/icons/$(basename "$f") ] || { echo "generated tree lacks icons/$(basename "$f")"; exit 1; }
+        done
         touch $out
       '';
 

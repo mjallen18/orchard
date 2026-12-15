@@ -49,15 +49,30 @@ Column {
         font.pixelSize: Tokens.panelFontSize
     }
 
-    Repeater {
-        model: root.rows
+    // Many outputs scroll after about seven rows.
+    Flickable {
+        width: parent.width
+        height: Math.min(outList.implicitHeight, (Tokens.ccRowHeight + 4) * 7.5)
+        contentHeight: outList.implicitHeight
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        delegate: PickerRow {
-            required property var modelData
-            text: modelData.label
-            iconName: modelData.icon
-            checked: modelData.checked
-            onClicked: root.choose(modelData.id)
+        Column {
+            id: outList
+            width: parent.width
+
+            Repeater {
+                model: root.rows
+
+                delegate: PickerRow {
+                    required property var modelData
+                    text: modelData.label
+                    iconName: modelData.icon
+                    checked: modelData.checked
+                    onClicked: root.choose(modelData.id)
+                }
+            }
         }
     }
 

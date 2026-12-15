@@ -68,15 +68,10 @@ rec {
         ) slots
       )}
       cp ${logo} $out/apple-logo.svg
-      cp ${../shell/qml/icons/control-centre.svg} $out/control-centre.svg
-      cp ${../shell/qml/icons/lock.svg} $out/lock.svg
-      cp ${../shell/qml/icons/screenshot.svg} $out/screenshot.svg
-      cp ${../shell/qml/icons/gear.svg} $out/gear.svg
-      cp ${../shell/qml/icons/dock.svg} $out/dock.svg
-      cp ${../shell/qml/icons/keyboard.svg} $out/keyboard.svg
-      cp ${../shell/qml/icons/appearance.svg} $out/appearance.svg
-      cp ${../shell/qml/icons/trackpad.svg} $out/trackpad.svg
-      cp ${../shell/qml/icons/bell.svg} $out/bell.svg
-      cp ${../shell/qml/icons/caffeine.svg} $out/caffeine.svg
+      # Every icon drawn for this shell (shell/qml/icons/*.svg), so a new
+      # one cannot be left out of the generated tree.
+      for f in ${../shell/qml/icons}/*.svg; do
+        cp "$f" "$out/$(basename "$f")"
+      done
     '';
 }

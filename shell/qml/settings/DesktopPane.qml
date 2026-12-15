@@ -97,7 +97,9 @@ Column {
         delegate: Thumb {
             required property string filePath
             required property string fileName
-            visible: root.active && W.isImage(fileName) && filePath !== root.configured
+            // A folder that does not exist makes FolderListModel list the
+            // working directory instead: only show files that live in it.
+            visible: root.active && filePath.indexOf(folderRep.dir + "/") === 0 && W.isImage(fileName) && filePath !== root.configured
             width: visible ? 120 : 0
             source: visible ? "file://" + filePath : ""
             label: fileName.replace(/\.[^.]+$/, "")

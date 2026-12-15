@@ -120,56 +120,74 @@ FloatingWindow {
                 }
             }
 
-            Column {
+            // Scrolls when the window is shorter than the list.
+            Flickable {
+                id: sidebarScroll
                 x: 10
                 y: Tokens.setToolbarHeight
                 width: parent.width - 20
-                spacing: 14
+                height: parent.height - Tokens.setToolbarHeight - 8
+                contentHeight: sidebarList.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
 
-                Repeater {
-                    model: St.SIDEBAR
-                    delegate: Column {
-                        id: group
-                        required property var modelData
-                        width: parent.width
-                        spacing: 2
+                Column {
+                    id: sidebarList
+                    width: sidebarScroll.width
+                    spacing: 14
 
-                Repeater {
-                    model: group.modelData
-                    delegate: Rectangle {
-                        id: item
-                        required property var modelData
-                        readonly property bool selected: root.pane === item.modelData.id
-                        width: parent.width
-                        height: Tokens.setSidebarRowHeight
-                        radius: 8
-                        color: item.selected ? Tokens.accent : (area.containsMouse ? Tokens.setGroupFill : "transparent")
+                    Repeater {
+                        model: St.SIDEBAR
+                        delegate: Column {
+                            id: group
+                            required property var modelData
+                            width: parent.width
+                            spacing: 2
 
-                        SettingsTile {
-                            x: 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: Tokens.setSidebarTile
-                            glyph: item.modelData.glyph
-                            tint: item.modelData.tint
-                        }
-                        Text {
-                            x: 6 + Tokens.setSidebarTile + 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: item.modelData.label
-                            color: item.selected ? Tokens.textOnAccent : Tokens.textPrimary
-                            font.family: Tokens.fontFamily
-                            font.pixelSize: Tokens.setFontSize
-                        }
-                        MouseArea {
-                            id: area
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: root.pane = item.modelData.id
+                            Repeater {
+                                model: group.modelData
+                                delegate: Rectangle {
+                                    id: item
+                                    required property var modelData
+                                    readonly property bool selected: root.pane === item.modelData.id
+                                    width: parent.width
+                                    height: Tokens.setSidebarRowHeight
+                                    radius: 8
+                                    color: item.selected ? Tokens.accent : (area.containsMouse ? Tokens.setGroupFill : "transparent")
+
+                                    SettingsTile {
+                                        x: 6
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: Tokens.setSidebarTile
+                                        glyph: item.modelData.glyph
+                                        tint: item.modelData.tint
+                                    }
+                                    Text {
+                                        x: 6 + Tokens.setSidebarTile + 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: item.modelData.label
+                                        color: item.selected ? Tokens.textOnAccent : Tokens.textPrimary
+                                        font.family: Tokens.fontFamily
+                                        font.pixelSize: Tokens.setFontSize
+                                    }
+                                    MouseArea {
+                                        id: area
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        onClicked: root.pane = item.modelData.id
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-                    }
-                }
+            }
+            ScrollThumb {
+                target: sidebarScroll
+                x: sidebar.width - width - 3
+                y: sidebarScroll.y
+                height: sidebarScroll.height
             }
         }
 
@@ -221,6 +239,12 @@ FloatingWindow {
                         sound: soundPane
                     })[root.pane] || generalPane
             }
+        }
+        ScrollThumb {
+            target: scroller
+            x: scroller.x + scroller.width + Tokens.setPadding - width - 2
+            y: scroller.y
+            height: scroller.height
         }
 
         Component {

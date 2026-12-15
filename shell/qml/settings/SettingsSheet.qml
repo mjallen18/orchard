@@ -31,7 +31,8 @@ Item {
     Rectangle {
         id: card
         width: root.cardWidth
-        height: column.implicitHeight + Tokens.setPadding * 2
+        // A tall sheet scrolls inside the window.
+        height: Math.min(column.implicitHeight + Tokens.setPadding * 2, root.height - 32)
         anchors.centerIn: parent
         radius: Tokens.sheetRadius
         color: Tokens.setSheetFill
@@ -43,11 +44,20 @@ Item {
             focus: root.open
             Keys.onEscapePressed: root.dismissed()
 
-            Column {
-                id: column
+            Flickable {
+                id: scroll
                 x: Tokens.setPadding
                 y: Tokens.setPadding
                 width: parent.width - Tokens.setPadding * 2
+                height: parent.height - Tokens.setPadding * 2
+                contentHeight: column.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+
+            Column {
+                id: column
+                width: scroll.width
                 spacing: 14
 
                 Text {
@@ -60,6 +70,7 @@ Item {
                     font.pixelSize: Tokens.setFontSize
                     font.weight: Font.Bold
                 }
+            }
             }
         }
     }

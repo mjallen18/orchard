@@ -118,19 +118,34 @@ Column {
         font.pixelSize: Tokens.panelFontSize
     }
 
-    Repeater {
-        model: root.on ? root.rows : []
+    // Many paired devices scroll after about seven rows.
+    Flickable {
+        width: parent.width
+        height: Math.min(btList.implicitHeight, (Tokens.ccRowHeight + 4) * 7.5)
+        contentHeight: btList.implicitHeight
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        delegate: PickerRow {
-            id: row
-            required property var modelData
-            text: modelData.name
-            iconName: "bluetooth-on"
-            checked: modelData.connected
-            subtitle: modelData.subtitle
-            busy: modelData.status === "connecting" || modelData.status === "disconnecting"
-            failed: modelData.status === "failed"
-            onClicked: root.click(modelData)
+        Column {
+            id: btList
+            width: parent.width
+
+            Repeater {
+                model: root.on ? root.rows : []
+
+                delegate: PickerRow {
+                    id: row
+                    required property var modelData
+                    text: modelData.name
+                    iconName: "bluetooth-on"
+                    checked: modelData.connected
+                    subtitle: modelData.subtitle
+                    busy: modelData.status === "connecting" || modelData.status === "disconnecting"
+                    failed: modelData.status === "failed"
+                    onClicked: root.click(modelData)
+                }
+            }
         }
     }
 
