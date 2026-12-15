@@ -3,6 +3,8 @@ XWayland iconify) as the `minimized` IPC event and the `window.minimize`
 Lua event, as foreign-toplevel minimize requests already are. Stock
 Hyprland drops it in CWindow::onUpdateState, so a title-bar minimize button
 does nothing; Orchard's config (hypr/base.lua) parks the window on the event.
+It also advertises the minimize wm_capability: GTK 4 apps (Files) don't
+send set_minimized to a compositor without it.
 Applied by modules/nixos.nix (programs.orchard.hyprlandMinimizePatch).
 
 --- a/src/desktop/view/window/Window.cpp
@@ -21,3 +23,16 @@ Applied by modules/nixos.nix (programs.orchard.hyprlandMinimizePatch).
      requestClientFullscreen({
          .fullscreen        = request.fullscreen,
          .maximized         = request.maximized,
+--- a/src/protocols/XDGShell.cpp
++++ b/src/protocols/XDGShell.cpp
+@@ -173,6 +173,10 @@
+         *p     = XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN;
+         p      = sc<uint32_t*>(wl_array_add(&arr, sizeof(uint32_t)));
+         *p     = XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE;
++        // set_minimized is reported as the minimized event (CWindow::onUpdateState). Without this
++        // capability GTK 4 apps never send it, so their minimize button does nothing.
++        p      = sc<uint32_t*>(wl_array_add(&arr, sizeof(uint32_t)));
++        *p     = XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE;
+         m_resource->sendWmCapabilities(&arr);
+         wl_array_release(&arr);
+     }
