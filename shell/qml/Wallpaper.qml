@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import "bar"
 import "lib/wallpaper.js" as W
 
 // Desktop background: Bing picture of the day, refreshed every few hours.
@@ -30,6 +31,17 @@ PanelWindow {
         bottom: true
         left: true
         right: true
+    }
+
+    // Right-click on the desktop: Change Wallpaper…, Open Desktop Folder.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: mouse => desktopMenu.showAt(mouse.x, mouse.y)
+    }
+    DesktopMenu {
+        id: desktopMenu
+        screen: root.screen
     }
 
     readonly property string configured: Quickshell.env("ORCHARD_WALLPAPER") ?? ""

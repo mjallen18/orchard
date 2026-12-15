@@ -117,3 +117,22 @@ function bottomStrip(iw, ih, w, h, stripH) {
     r.y = r.y + vh - r.h;
     return r;
 }
+
+// Right-click menu of the desktop (bar/DesktopMenu.qml), as on macOS.
+function desktopMenuModel() {
+    return [
+        { label: "Change Wallpaper…", action: "wallpaper", separator: false },
+        { label: "", action: null, separator: true },
+        { label: "Open Desktop Folder", action: "desktop-folder", separator: false }
+    ];
+}
+
+// Top-left corner for a w x h menu opened at the pointer (x, y) on a
+// screenW x screenH screen: to the right of and below the pointer, flipped
+// to the left / above where it would run off the screen, never off its
+// top-left edge.
+function menuOrigin(x, y, w, h, screenW, screenH) {
+    var ox = x + w > screenW ? x - w : x;
+    var oy = y + h > screenH ? y - h : y;
+    return { x: Math.max(0, Math.round(ox)), y: Math.max(0, Math.round(oy)) };
+}

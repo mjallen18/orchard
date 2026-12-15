@@ -99,4 +99,20 @@ TestCase {
         r = W.bottomStrip(100, 200, 100, 100, 10);
         compare([r.x, r.y, r.w, r.h], [0, 140, 100, 10]);
     }
+    function test_desktopMenuModel() {
+        var m = W.desktopMenuModel();
+        compare(m[0].label, "Change Wallpaper…"); compare(m[0].action, "wallpaper");
+        verify(m[1].separator);
+        compare(m[2].action, "desktop-folder");
+    }
+    function test_menuOrigin() {
+        // Room on both sides: at the pointer.
+        compare(W.menuOrigin(100, 200, 220, 90, 1728, 1117), {x: 100, y: 200});
+        // Near the right edge: to the left of the pointer.
+        compare(W.menuOrigin(1700, 200, 220, 90, 1728, 1117), {x: 1480, y: 200});
+        // Near the bottom: above the pointer.
+        compare(W.menuOrigin(100, 1100, 220, 90, 1728, 1117), {x: 100, y: 1010});
+        // Never past the top-left corner, and whole pixels.
+        compare(W.menuOrigin(10.6, 20.2, 220, 90, 100, 50), {x: 0, y: 0});
+    }
 }

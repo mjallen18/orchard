@@ -23,6 +23,9 @@ PanelWindow {
     // Dock menus open upward from the bottom edge; bar menus drop from the top.
     property bool fromBottom: false
     property real bottomMargin: 0
+    // Distance from the top edge; bar menus drop just below the bar, the
+    // desktop menu opens at the pointer.
+    property real topMargin: Tokens.barHeight + Tokens.menuTopGap
 
     // Emitted (after the menu closes) with the clicked item's `action`.
     signal activated(var action)
@@ -64,7 +67,7 @@ PanelWindow {
     // The linter has no member info for Quickshell's opaque Margins type.
     // qmllint disable missing-property
     margins {
-        top: Tokens.barHeight + Tokens.menuTopGap
+        top: root.topMargin
         left: root.anchorX
         bottom: root.bottomMargin
     }
