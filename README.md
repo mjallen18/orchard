@@ -163,7 +163,7 @@ home-manager (`programs.orchard.*`):
 | Option | Default | Description |
 | --- | --- | --- |
 | `enable` | `false` | Enable the session for this user. |
-| `keybindings` | `"super"` | `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to Super+Alt+Ctrl+key. |
+| `keybindings` | `"super"` | `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to Super+Alt+Ctrl+key. `windows`: Windows-style shortcuts (below). |
 | `terminal` | `"ghostty"` | Terminal command the Hyprland binds launch. Ghostty is installed and configured only when this command runs it; install any other terminal yourself. |
 | `hyprland.extraConfig` | `""` | Lua appended to the generated `hyprland.lua`. |
 | `idle.dimAfter` | `270` | Seconds idle before the display dims to 10% (restored on activity); null for never. A default: System Settings > Battery can override it. |
@@ -247,6 +247,32 @@ windows (Toshy turns Ctrl into Super there), so the terminal is Ctrl+Return.
 
 In `toshy` mode Alt+F4 also closes the front window, as GNOME and Plasma do;
 Toshy sends it to close some dialogs.
+
+### `windows` mode
+
+For a PC keyboard, where Ctrl stays the apps' modifier and no Toshy is
+involved. The Mac chords above are parked on a four-modifier chord nobody
+presses.
+
+| Action | Keys |
+| --- | --- |
+| App switcher, next / previous | Alt+Tab / Alt+Shift+Tab |
+| Next / previous window of the front app | Alt+\` / Alt+Shift+\` |
+| Close window | Alt+F4 |
+| Mission Control | Win+Tab, F3, three-finger swipe up |
+| Spotlight | Win+S |
+| Lock screen | Win+L |
+| Force Quit Applications | Ctrl+Shift+Esc |
+| Snap window to left / right half | Win+Left / Right |
+| Zoom (maximised, bar visible) / fullscreen | Win+Up / Win+Shift+Up |
+| Minimise window | Win+Down, Win+M |
+| Bring minimised/hidden windows back | Win+Shift+M |
+| Previous / next Space | Win+Ctrl+Left / Right |
+| Desktop 1–9 | Win+Ctrl+1–9 |
+| Take the front window to the previous / next Space, or Desktop 1–9 | Win+Ctrl+Shift+Left / Right, 1–9 |
+| Screenshot, full screen / region | Print / Win+Shift+S |
+| Terminal | Ctrl+Alt+T |
+| Move / resize a window | Alt+drag / Alt+right-drag |
 
 Spaces are the desktops in Mission Control's Spaces bar, in its order; the
 keys don't wrap around at the first or last one, and taking a window along

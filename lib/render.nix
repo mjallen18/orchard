@@ -30,11 +30,21 @@ let
       -- Toshy's chords; see the comment at the top of the Toshy binds below.
       local cmd  = "SUPER + ALT + CTRL"
       local ccmd = "SUPER + ALT + CTRL + SHIFT"
+      local release_keys = { "Control_L", "Control_R", "Super_L", "Super_R" }
     '';
     super = ''
       -- No Toshy: physical Super is Cmd.
       local cmd  = "SUPER"
       local ccmd = "SUPER + CTRL"
+      local release_keys = { "Control_L", "Control_R", "Super_L", "Super_R" }
+    '';
+    windows = ''
+      -- Windows-style: the Mac chords bound by binds-shared are parked on
+      -- chords nobody presses (as under Toshy), and binds-windows adds the
+      -- Windows ones. Alt+Tab commits when Alt is released.
+      local cmd  = "SUPER + ALT + CTRL"
+      local ccmd = "SUPER + ALT + CTRL + SHIFT"
+      local release_keys = { "Alt_L", "Alt_R" }
     '';
   };
 in
@@ -62,6 +72,7 @@ in
     assert lib.assertOneOf "keybindings" keybindings [
       "super"
       "toshy"
+      "windows"
     ];
     lib.concatStringsSep "\n" [
       ''

@@ -54,6 +54,12 @@ let
       size = 24;
     };
   });
+  hyprWindows = pkgs.writeText "hyprland-windows.lua" (renderHyprland {
+    monitors = defaultMonitors;
+    keybindings = "windows";
+    terminal = "ghostty";
+    extraConfig = "";
+  });
   macbookXkb = {
     layout = "de";
     variant = "nodeadkeys";
@@ -155,12 +161,12 @@ in
 
         # Session renders: the default (no monitor overrides, physical Super
         # is Cmd) and a MacBook-like one (notch panel, Toshy chords).
-        for lua in ${hyprDefault} ${hyprMacbook}; do
+        for lua in ${hyprDefault} ${hyprMacbook} ${hyprWindows}; do
           verify "$lua"
           for lit in 'float = true' 'special:minimized' \
             'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
             'orchard-dock' 'orchard-spotlight' 'orchard-switcher' 'orchard-banners' 'orchard-notifcentre' 'orchard-osd' 'orchard-forcequit' 'orchard-missioncontrol' 'ipc call spotlight' 'ipc call osd flash ' 'ipc call missioncontrol toggle' 'XF86LaunchA' \
-            'allow_session_lock_restore' 'loginctl lock-session' 'snap_to(' 'cycle_app_windows(-1)' 'ipc call switcher release' 'direction = "up"' 'ipc call missioncontrol close' 'ipc call snap preview' 'ipc call snap clear' '"SUPER + SHIFT + 3"'; do
+            'allow_session_lock_restore' 'loginctl lock-session' 'snap_to(' 'cycle_app_windows(-1)' 'ipc call switcher release' 'direction = "up"' 'ipc call missioncontrol close' 'ipc call snap preview' 'ipc call snap clear'; do
             has "$lua" "$lit"
           done
           # Apps' own maximize (title-bar button, double-click) must work.
@@ -183,6 +189,18 @@ in
         hasnt ${hyprDefault} '"eDP-1"'
         hasnt ${hyprDefault} 'SUPER + ALT + CTRL'
         has ${hyprDefault} 'local cmd  = "SUPER"'
+        has ${hyprDefault} '"SUPER + SHIFT + 3"'
+        has ${hyprMacbook} '"SUPER + SHIFT + 3"'
+        # `windows` mode: Alt+Tab drives the switcher and its release watcher
+        # follows Alt, Win+Tab is Mission Control, the Mac chords are parked.
+        has ${hyprWindows} 'hl.bind("ALT + TAB", switcher_step("next"))'
+        has ${hyprWindows} 'local release_keys = { "Alt_L", "Alt_R" }'
+        has ${hyprWindows} 'hl.bind("ALT + F4"'
+        has ${hyprWindows} 'hl.bind("SUPER + TAB", hl.dsp.exec_cmd("qs ipc call missioncontrol toggle"))'
+        has ${hyprWindows} 'space_binds("SUPER + CTRL", "SUPER + CTRL + SHIFT")'
+        has ${hyprWindows} 'local cmd  = "SUPER + ALT + CTRL"'
+        hasnt ${hyprWindows} 'hl.bind("SUPER + W"'
+        has ${hyprDefault} 'local release_keys = { "Control_L", "Control_R", "Super_L", "Super_R" }'
         has ${hyprDefault} '"SUPER + SHIFT + TAB"'
         has ${hyprDefault} '"SUPER + RETURN"'
         # Cmd+W is the compositor's in super mode only (under Toshy the app

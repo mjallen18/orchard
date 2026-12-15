@@ -42,8 +42,8 @@ end)
 -- let go of Cmd before its surface has keyboard focus, and it then waits
 -- for a click. So Hyprland watches the keys too: once no Ctrl or Super key
 -- is down (Toshy sends physical Cmd as Right Ctrl; without Toshy Cmd is
--- Super), it tells the switcher. A release it already saw is a no-op.
-local CMD_KEYS = { "Control_L", "Control_R", "Super_L", "Super_R" }
+-- Super; in `windows` mode the held key is Alt), it tells the switcher. A release it already saw is a no-op.
+local CMD_KEYS = release_keys -- per keybindings mode, see lib/render.nix
 local watching_cmd = false
 local function watch_cmd_release()
     if watching_cmd then return end

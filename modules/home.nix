@@ -176,11 +176,14 @@ in
       type = lib.types.enum [
         "super"
         "toshy"
+        "windows"
       ];
       default = "super";
       description = ''
         `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to
         Super+Alt+Ctrl+<key>, and its keymap is spliced into Toshy's config.
+        `windows`: Windows-style shortcuts (Alt+Tab, Alt+F4, Win+arrows) for a
+        PC keyboard, where Ctrl stays the apps' modifier.
       '';
     };
 
