@@ -312,6 +312,50 @@ in
         touch $out
       '';
 
+  # The shell actually loads. qmllint and the unit tests don't instantiate
+  # most components, so a load error (two Component.onCompleted in one
+  # file, a bad binding) passes them and then takes down the whole shell
+  # after a rebuild. This starts shell.qml of the generated tree on a
+  # headless sway (it has the layer-shell Quickshell's windows need) and
+  # wants "Configuration Loaded". lock.qml and greeter.qml are not run
+  # (a session lock must never be tried on a live session).
+  shell-load =
+    pkgs.runCommand "orchard-shell-load"
+      {
+        nativeBuildInputs = [
+          # Not the wrapper: that starts itself under dbus-run-session,
+          # which needs a system dbus config the sandbox lacks.
+          pkgs.sway-unwrapped
+          pkgs.quickshell
+        ];
+      }
+      ''
+        export XDG_RUNTIME_DIR=$TMPDIR/xdg HOME=$TMPDIR/home
+        mkdir -m 700 -p "$XDG_RUNTIME_DIR" "$HOME"
+        export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+        : > "$TMPDIR/sway.conf"
+        sway -c "$TMPDIR/sway.conf" > "$TMPDIR/sway.log" 2>&1 &
+        sway=$!
+        for _ in $(seq 50); do
+          [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break
+          sleep 0.2
+        done
+        [ -S "$XDG_RUNTIME_DIR/wayland-1" ] || { cat "$TMPDIR/sway.log"; echo "headless sway did not start"; exit 1; }
+        export WAYLAND_DISPLAY=wayland-1
+        # No GPU in the sandbox.
+        export QT_QUICK_BACKEND=software
+
+        rc=0
+        timeout 15 quickshell -p ${shellConfig}/shell.qml > "$TMPDIR/qs.log" 2>&1 || rc=$?
+        kill $sway 2>/dev/null || true
+        cat "$TMPDIR/qs.log"
+        # timeout's 124 is the shell still running when we stopped it.
+        [ "$rc" -eq 124 ] || { echo "quickshell exited early (exit $rc)"; exit 1; }
+        grep -q 'Configuration Loaded' "$TMPDIR/qs.log" || { echo "shell.qml did not finish loading"; exit 1; }
+        ! grep -qE 'Failed to load configuration|caused by' "$TMPDIR/qs.log" || { echo "shell.qml failed to load"; exit 1; }
+        touch $out
+      '';
+
   # The lock wrapper restarts a crashed lock screen, and only a crashed one:
   # an unlock (exit 0) or a newer instance's SIGTERM ends it, and a lock
   # that crashes every time is given up on.
