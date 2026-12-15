@@ -20,6 +20,8 @@ Item {
     property real maxWidth: 0
     signal controlCentreRequested
     signal notificationCentreRequested
+    property bool recording: false
+    signal stopRecordingRequested
     property bool notificationCentreOpen: false
     // Clicking the Wi-Fi or Bluetooth glyph opens that list ("wifi" / "bluetooth").
     signal pickerRequested(string name)
@@ -50,7 +52,7 @@ Item {
     Privacy {
         id: privacy
     }
-    readonly property int fixedItems: 4 + (focusOn ? 1 : 0) + (caffeineOn ? 1 : 0) + (vpnShown ? 1 : 0) + (privacy.any ? 1 : 0)
+    readonly property int fixedItems: 4 + (focusOn ? 1 : 0) + (caffeineOn ? 1 : 0) + (vpnShown ? 1 : 0) + (privacy.any ? 1 : 0) + (recording ? 1 : 0)
     readonly property int trayShown: Math.max(0,
         Math.floor((maxWidth - clock.implicitWidth - Tokens.itemSpacing - fixedItems * slot) / slot))
 
@@ -251,6 +253,27 @@ Item {
                     radius: width / 2
                     color: modelData.color
                 }
+            }
+        }
+
+        // A screen recording is running: a red stop button, as macOS shows.
+        Rectangle {
+            visible: root.recording
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.iconSize
+            height: width
+            radius: width / 2
+            color: "#ff3b30"
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width * 0.38
+                height: width
+                radius: 2
+                color: "white"
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.stopRecordingRequested()
             }
         }
 

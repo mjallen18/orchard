@@ -24,10 +24,10 @@ if DESKTOP_ENV == 'hyprland':
         # Cmd+Q: quit the front app. Toshy's General GUI sends Alt+F4,
         # which only a few apps act on under Hyprland.
         C("RC-q"):              C("Super-Alt-C-q"),
-        # Cmd+Shift+3 / Cmd+Shift+4 / Cmd+Shift+5: screenshots.
+        # Cmd+Shift+3 / 4 / 5: screenshot, selection, toolbar.
         C("Shift-RC-3"):        C("Super-Alt-C-3"),
         C("Shift-RC-4"):        C("Super-Alt-C-4"),
-        C("Shift-RC-5"):        C("Super-Alt-C-4"),
+        C("Shift-RC-5"):        C("Super-Alt-C-5"),
         # Cmd+Option+H: restore every minimised/hidden window.
         C("RC-Alt-h"):          C("Super-Alt-C-Shift-h"),
         # Cmd+Option+Esc: Force Quit.

@@ -511,6 +511,28 @@ in
         description = "Seconds in the menu-bar clock.";
       };
     };
+    screenshot = {
+      location = lib.mkOption {
+        type = lib.types.enum [
+          "pictures"
+          "desktop"
+          "documents"
+          "clipboard"
+        ];
+        default = "pictures";
+        description = "Where screenshots go: ~/Pictures/Screenshots, the Desktop, Documents, or only the clipboard. Screen recordings use the same folder (Videos when this is the clipboard).";
+      };
+      delay = lib.mkOption {
+        type = lib.types.ints.between 0 30;
+        default = 0;
+        description = "Seconds to wait before a screenshot or recording starts, after the selection.";
+      };
+      pointer = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Include the mouse pointer in screenshots.";
+      };
+    };
     region.firstWeekday = lib.mkOption {
       type = lib.types.enum [
         "auto"
@@ -711,6 +733,9 @@ in
                 "clock.showDate" = cfg.clock.showDate;
                 "clock.showSeconds" = cfg.clock.showSeconds;
                 "region.firstWeekday" = cfg.region.firstWeekday;
+                "screenshot.location" = cfg.screenshot.location;
+                "screenshot.delay" = cfg.screenshot.delay;
+                "screenshot.pointer" = cfg.screenshot.pointer;
                 "dock.pins" = cfg.dock.pins;
                 "dock.magnify" = cfg.dock.magnify;
                 "dock.autohide" = cfg.dock.autohide;

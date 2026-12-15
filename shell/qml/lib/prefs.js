@@ -42,6 +42,14 @@ var SCHEMA = {
         type: "enum", values: ["auto", "sunday", "monday", "saturday"], default: "auto",
         nix: "region.firstWeekday", route: "shell"
     },
+    // Screenshots and recordings (the Cmd+Shift+5 toolbar's Options;
+    // orchard-screenshot reads them over IPC when a bind runs it).
+    "screenshot.location": {
+        type: "enum", values: ["pictures", "desktop", "documents", "clipboard"], default: "pictures",
+        nix: "screenshot.location", route: "shell"
+    },
+    "screenshot.delay": { type: "int", min: 0, max: 30, default: 0, nix: "screenshot.delay", route: "shell" },
+    "screenshot.pointer": { type: "bool", default: false, nix: "screenshot.pointer", route: "shell" },
     "dock.magnify": { type: "bool", default: false, nix: "dock.magnify", route: "shell" },
     "dock.autohide": { type: "bool", default: false, nix: "dock.autohide", route: "shell" },
     "dock.iconSize": { type: "int", min: 32, max: 80, default: 48, nix: "dock.iconSize", route: "shell" },

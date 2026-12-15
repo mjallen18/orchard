@@ -9,18 +9,20 @@
 --   Ctrl+Cmd+<key>   -> SUPER+ALT+CTRL+SHIFT+<key>
 -- Without Toshy running these shortcuts simply don't exist (by design).
 
--- Screenshots (Cmd+Shift+3 whole screen, Cmd+Shift+4/5 region) to
--- ~/Pictures/Screenshots, also copied to the clipboard.
+-- Screenshots (Cmd+Shift+3 whole screen, Cmd+Shift+4 region, Cmd+Shift+5 the
+-- toolbar) to ~/Pictures/Screenshots, also copied to the clipboard.
 hl.bind(cmd .. " + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
 hl.bind(cmd .. " + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
+hl.bind(cmd .. " + 5", hl.dsp.exec_cmd("qs ipc call screenshot toolbar"))
 
 -- Escape hatches that work without Toshy (physical Cmd is SUPER then):
--- Cmd+Space launcher, Cmd+Return terminal, Cmd+Shift+3/4 screenshots.
+-- Cmd+Space launcher, Cmd+Return terminal, Cmd+Shift+3/4/5 screenshots.
 -- With Toshy running these are physical Ctrl chords in GUI windows only.
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs ipc call spotlight toggle"))
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(settings.terminal))
 hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
 hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
+hl.bind("SUPER + SHIFT + 5", hl.dsp.exec_cmd("qs ipc call screenshot toolbar"))
 
 -- Mission Control on Ctrl+Up: physical Ctrl reaches Hyprland as SUPER in
 -- GUI windows. Only here: in `super` mode Super+Up is Cmd+Up, which

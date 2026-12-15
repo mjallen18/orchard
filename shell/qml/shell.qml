@@ -11,6 +11,7 @@ import "missioncontrol"
 import "notifications"
 import "osd"
 import "snap"
+import "screenshot"
 import "settings"
 import "services"
 import "spotlight"
@@ -110,6 +111,25 @@ ShellRoot {
     Vpn {
         id: vpnService
         detailed: root.anyCcOpen || settingsWindow.vpnShown
+    }
+
+    // The screenshot toolbar (Cmd+Shift+5) and recordings.
+    Screenshot {
+        id: screenshotService
+        prefs: preferencesService
+    }
+    Toolbar {
+        service: screenshotService
+    }
+    // `qs ipc call screenshot toolbar` opens it (or stops a recording).
+    IpcHandler {
+        target: "screenshot"
+        function toolbar(): void {
+            screenshotService.toggleToolbar();
+        }
+        function stopRecording(): void {
+            screenshotService.stopRecording();
+        }
     }
 
     // CUPS queues for the Printers pane.
@@ -439,6 +459,8 @@ ShellRoot {
                 wifi: wifiService
                 bt: btService
                 prefs: preferencesService
+                recording: screenshotService.recording
+                onStopRecordingRequested: screenshotService.stopRecording()
                 textDark: wallpaper.barTextDark
                 notificationCentreOpen: nc.open
                 onPickerRequested: name => {

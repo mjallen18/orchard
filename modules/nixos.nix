@@ -402,29 +402,8 @@ in
           whitesur-icon-theme
           # The greeter (no home) finds the macOS cursor here.
           apple-cursor
-          (writeShellApplication {
-            name = "orchard-screenshot";
-            runtimeInputs = [
-              grim
-              slurp
-              wl-clipboard
-              libnotify
-            ];
-            # macOS naming and location; also copies to the clipboard.
-            text = ''
-              dir="''${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
-              mkdir -p "$dir"
-              f="$dir/Screenshot $(date '+%Y-%m-%d at %-I.%M.%S %p').png"
-              if [ "''${1:-area}" = full ]; then
-                grim "$f"
-              else
-                region=$(slurp) || exit 0
-                grim -g "$region" "$f"
-              fi
-              wl-copy <"$f"
-              notify-send -i "$f" "Screenshot" "$(basename "$f")"
-            '';
-          })
+          # Cmd+Shift+3/4/5, the Control Centre button and the toolbar.
+          (shellLib.screenshotCmd { inherit pkgs; })
           networkmanagerapplet # nm-applet: NetworkManager's secret agent (Wi-Fi/VPN passwords)
           blueman
           pavucontrol

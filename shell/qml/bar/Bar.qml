@@ -11,6 +11,9 @@ PanelWindow {
 
     signal controlCentreRequested
     signal notificationCentreRequested
+    // A screen recording is running; its stop button was pressed.
+    property bool recording: false
+    signal stopRecordingRequested
     property bool notificationCentreOpen: false
     property bool controlCentreOpen: false
     property bool focusOn: false
@@ -136,6 +139,8 @@ PanelWindow {
             wifi: bar.wifi
             bt: bar.bt
             prefs: bar.prefs
+            recording: bar.recording
+            onStopRecordingRequested: bar.stopRecordingRequested()
             fg: bar.fg
             hover: bar.hover
             onPickerRequested: name => bar.pickerRequested(name)

@@ -210,6 +210,9 @@ home-manager (`programs.orchard.*`):
 | `clock.showDate` | `true` | The month and day in the menu-bar clock. |
 | `clock.showSeconds` | `false` | Seconds in the menu-bar clock. |
 | `region.firstWeekday` | `"auto"` | First day of the week in Notification Centre's calendar: `"auto"` (the system locale's), `"sunday"`, `"monday"` or `"saturday"`. A default System Settings > Language & Region can override. |
+| `screenshot.location` | `"pictures"` | Where screenshots go: `"pictures"` (`~/Pictures/Screenshots`), `"desktop"`, `"documents"` or `"clipboard"` (nothing is saved). Recordings use the same folder (Videos for `"clipboard"`). A default the screenshot toolbar's Options can override. |
+| `screenshot.delay` | `0` | Seconds to wait before a screenshot or recording starts (0–30), after the selection. |
+| `screenshot.pointer` | `false` | Include the mouse pointer in screenshots. |
 | `dock.pins` | Nautilus, Firefox, Ghostty, VSCodium, Vesktop, Claude, Thunderbird | Desktop entry ids pinned to the Dock, left to right. |
 | `dock.magnify` | `false` | Magnify Dock icons under the pointer. |
 | `dock.autohide` | `false` | Hide the Dock until the pointer reaches the bottom edge. |
@@ -245,7 +248,8 @@ Toshy keymap rewrites each shortcut into a chord only the generated
 | Take the front window to the previous / next Space | Super+Alt+Shift+Left / Right | Ctrl+Option+Left / Right |
 | Take the front window to Desktop 1–9 | Super+Alt+Shift+1–9 | Ctrl+Option+1–9 |
 | Screenshot, full screen | Super+Shift+3 | Cmd+Shift+3 |
-| Screenshot, region | Super+Shift+4 | Cmd+Shift+4, Cmd+Shift+5 |
+| Screenshot, region | Super+Shift+4 | Cmd+Shift+4 |
+| Screenshot and recording toolbar | Super+Shift+5 | Cmd+Shift+5 |
 | Terminal | Super+Return | Ctrl+Return in GUI windows (see below) |
 | Move / resize a window | Alt+drag / Alt+right-drag | Option+drag / Option+right-drag |
 
@@ -288,7 +292,13 @@ keys don't wrap around at the first or last one, and taking a window along
 switches to that Space too. `super` mode uses Super+Alt instead of macOS's
 Ctrl because in Linux apps Ctrl+arrows move by word and Ctrl+1–9 pick tabs.
 
-Screenshots go to `~/Pictures/Screenshots` and the clipboard.
+Screenshots go to `~/Pictures/Screenshots` and the clipboard. The toolbar
+(Cmd+Shift+5) adds a window capture, screen recordings (whole screen or a
+selection, H.264 in a Matroska file), a timer, the place to save to and the
+pointer; its Options are the `screenshot.*` settings. While a recording runs a
+stop button sits in the menu bar. `orchard-screenshot full|area|window|
+record-full|record-area|record-stop [--delay N] [--to pictures|desktop|
+documents|clipboard] [--pointer]` does the same from a terminal.
 
 The volume, display brightness and keyboard backlight keys work in both
 modes, also on the lock screen, and show an overlay.

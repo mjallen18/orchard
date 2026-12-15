@@ -11,6 +11,8 @@ hl.bind("SUPER + SHIFT + grave", cycle_app_windows(-1))
 -- ~/Pictures/Screenshots, also copied to the clipboard.
 hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("orchard-screenshot full"))
 hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("orchard-screenshot area"))
+-- Cmd+Shift+5: the shell's screenshot and recording toolbar.
+hl.bind("SUPER + SHIFT + 5", hl.dsp.exec_cmd("qs ipc call screenshot toolbar"))
 
 -- Force Quit (Cmd+Option+Esc).
 hl.bind("SUPER + ALT + Escape", hl.dsp.exec_cmd("qs ipc call forcequit open"))

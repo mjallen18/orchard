@@ -356,6 +356,120 @@ in
         touch $out
       '';
 
+  # orchard-screenshot (lib/screenshotCmd.nix), with stubs in place of grim,
+  # slurp, Hyprland, the preferences and the recorder: each mode and option
+  # reaches the right command.
+  screenshot-cmd =
+    let
+      stub = name: body: pkgs.writeShellScriptBin name body;
+      log = ''echo "${"$"}{0##*/} $*" >> "$TMPDIR/log"'';
+      stubs = [
+        (stub "grim" ''
+          ${log}
+          last=''${!#}
+          if [ "$last" = - ]; then echo PNG; else echo PNG > "$last"; fi
+        '')
+        # The selection: a fixed region; stdin (window boxes) is recorded.
+        (stub "slurp" ''
+          ${log}
+          [ -t 0 ] || cat > "$TMPDIR/slurp-stdin"
+          echo "10,20 300x200"
+        '')
+        (stub "wl-copy" ''
+          ${log}
+          cat > /dev/null
+        '')
+        (stub "notify-send" "${log}")
+        (stub "hyprctl" ''
+          case $1 in
+            monitors) echo '[{"activeWorkspace":{"id":1}},{"activeWorkspace":{"id":3}}]' ;;
+            clients) echo '[
+              {"mapped":true,"hidden":false,"workspace":{"id":1},"at":[5,6],"size":[700,500]},
+              {"mapped":true,"hidden":false,"workspace":{"id":2},"at":[9,9],"size":[10,10]},
+              {"mapped":true,"hidden":true,"workspace":{"id":1},"at":[1,1],"size":[20,20]},
+              {"mapped":false,"hidden":false,"workspace":{"id":3},"at":[2,2],"size":[30,30]},
+              {"mapped":true,"hidden":false,"workspace":{"id":3},"at":[800,40],"size":[400,300]}]' ;;
+          esac
+        '')
+        # Preferences: only screenshot.location answers (as JSON).
+        (stub "qs" ''
+          [ "$5" = screenshot.location ] && [ -n "''${PREF_LOCATION:-}" ] && echo "\"$PREF_LOCATION\""
+          exit 0
+        '')
+        (stub "wf-recorder" ''
+          ${log}
+          while [ $# -gt 0 ]; do [ "$1" = -f ] && out=$2; shift; done
+          echo VIDEO > "$out"
+        '')
+      ];
+      cmd = import ../lib/screenshotCmd.nix {
+        inherit pkgs;
+        runtimeInputs = stubs ++ [
+          pkgs.jq
+          pkgs.coreutils
+        ];
+      };
+    in
+    pkgs.runCommand "screenshot-cmd" { } ''
+      export HOME=$TMPDIR/home XDG_RUNTIME_DIR=$TMPDIR/run
+      mkdir -p $HOME $XDG_RUNTIME_DIR
+      unset XDG_PICTURES_DIR XDG_DESKTOP_DIR XDG_DOCUMENTS_DIR XDG_VIDEOS_DIR
+      sc=${lib.getExe cmd}
+      run() { : > $TMPDIR/log; rm -f $TMPDIR/slurp-stdin; $sc "$@"; }
+      has() { grep -qE "$1" $TMPDIR/log || { echo "log lacks: $1"; cat $TMPDIR/log; exit 1; }; }
+      hasnt() { ! grep -qE "$1" $TMPDIR/log || { echo "log has: $1"; cat $TMPDIR/log; exit 1; }; }
+
+      # Whole screen, saved to Pictures/Screenshots (macOS naming) and copied.
+      run full --to pictures --no-pointer
+      has "grim $HOME/Pictures/Screenshots/Screenshot [0-9]{4}-[0-9]{2}-[0-9]{2} at "
+      hasnt "grim -c"
+      has "wl-copy"
+      has "notify-send -i"
+      ls $HOME/Pictures/Screenshots/*.png > /dev/null
+
+      # A region with the pointer, to the clipboard only.
+      run area --to clipboard --pointer
+      has "grim -c -g 10,20 300x200 -$"
+      has "wl-copy"
+      hasnt "notify-send -i"
+
+      # Window mode offers only mapped, visible windows on the shown workspaces.
+      run window --to desktop
+      [ "$(wc -l < $TMPDIR/slurp-stdin)" = 2 ] || { echo "window boxes:"; cat $TMPDIR/slurp-stdin; exit 1; }
+      grep -qx "5,6 700x500" $TMPDIR/slurp-stdin
+      grep -qx "800,40 400x300" $TMPDIR/slurp-stdin
+      has "slurp -r"
+      has "grim -g 10,20 300x200 $HOME/Desktop/Screenshot "
+
+      # The preference answers when no option is given; a bad one falls back.
+      PREF_LOCATION=documents run full
+      has "grim $HOME/Documents/Screenshot "
+      PREF_LOCATION=elsewhere run full
+      has "grim $HOME/Pictures/Screenshots/Screenshot "
+      run full --delay abc --to nope
+      has "grim $HOME/Pictures/Screenshots/Screenshot "
+
+      # A delay waits, after the selection.
+      start=$(date +%s)
+      run area --delay 2 --to clipboard
+      [ $(( $(date +%s) - start )) -ge 2 ] || { echo "delay did not wait"; exit 1; }
+
+      # Recording: the recorder gets the region and a file; no pid file left.
+      run record-area --to desktop
+      has "wf-recorder -g 10,20 300x200 -f $HOME/Desktop/Screen Recording "
+      [ ! -e $XDG_RUNTIME_DIR/orchard-recording.pid ] || { echo "pid file left"; exit 1; }
+      run record-full --to clipboard
+      has "wf-recorder -f $HOME/Videos/Screen Recording "
+      # Nothing recording: stop is a no-op.
+      run record-stop
+      hasnt "wf-recorder"
+
+      # Unknown mode or option: usage error.
+      ! $sc bogus 2> /dev/null || { echo "bogus mode accepted"; exit 1; }
+      ! $sc full --bogus 2> /dev/null || { echo "bogus option accepted"; exit 1; }
+      touch $out
+    '';
+
   # The lock wrapper restarts a crashed lock screen, and only a crashed one:
   # an unlock (exit 0) or a newer instance's SIGTERM ends it, and a lock
   # that crashes every time is given up on.
