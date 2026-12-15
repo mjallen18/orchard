@@ -28,6 +28,12 @@ ShellRoot {
     signal ipcMissionControl
     signal ipcMissionControlClose
 
+    // True while the bar and Dock are unmapped (`qs ipc call chrome hide`), so
+    // a window can cover the whole screen: Hyprland draws floating windows
+    // below the top layer, and a real fullscreen window covers only its own
+    // monitor.
+    property bool chromeHidden: false
+
     // screen name -> true while that screen's Control Centre is open.
     property var ccOpen: ({})
     readonly property bool anyCcOpen: Object.keys(root.ccOpen).length > 0
@@ -211,6 +217,17 @@ ShellRoot {
         // As System Settings > General's Export to Nix: saves and copies.
         function saveExport(): string {
             return preferencesService.saveExport();
+        }
+    }
+
+    // `qs ipc call chrome hide|show`: for a window that spans monitors.
+    IpcHandler {
+        target: "chrome"
+        function hide(): void {
+            root.chromeHidden = true;
+        }
+        function show(): void {
+            root.chromeHidden = false;
         }
     }
 
@@ -406,6 +423,7 @@ ShellRoot {
 
             Bar {
                 screen: scope.modelData
+                visible: !root.chromeHidden
                 controlCentreOpen: cc.open
                 focusOn: focusService.on
                 caffeineOn: caffeineService.on
@@ -436,6 +454,7 @@ ShellRoot {
 
             Dock {
                 screen: scope.modelData
+                visible: !root.chromeHidden
                 windows: windowsService
                 launcher: launcherService
                 dockState: dockStateService
