@@ -53,7 +53,9 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "orchard-menu"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    // The keyboard while open, as other panels take it, so Escape closes the
+    // menu instead of reaching the app behind it.
+    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: !root.fromBottom
         bottom: root.fromBottom
@@ -83,6 +85,8 @@ PanelWindow {
         // last on (this menu, when an item was hovered), then clears the
         // grab; the release that follows must not fire that item.
         enabled: root.open
+        focus: root.open
+        Keys.onEscapePressed: root.open = false
         width: parent.width
         height: parent.height - Tokens.menuSlide
         y: root.fromBottom ? (root.open ? Tokens.menuSlide : Tokens.menuSlide * 2)
