@@ -511,6 +511,39 @@ in
         description = "Seconds in the menu-bar clock.";
       };
     };
+    hotCorners =
+      let
+        actionType = lib.types.enum [
+          "none"
+          "missioncontrol"
+          "notifications"
+          "spotlight"
+          "screenshot"
+          "lock"
+        ];
+      in
+      {
+        topLeft = lib.mkOption {
+          type = actionType;
+          default = "none";
+          description = "What the top left screen corner does.";
+        };
+        topRight = lib.mkOption {
+          type = actionType;
+          default = "none";
+          description = "What the top right screen corner does.";
+        };
+        bottomLeft = lib.mkOption {
+          type = actionType;
+          default = "none";
+          description = "What the bottom left screen corner does.";
+        };
+        bottomRight = lib.mkOption {
+          type = actionType;
+          default = "none";
+          description = "What the bottom right screen corner does.";
+        };
+      };
     clipboard.history = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -739,6 +772,10 @@ in
                 "clock.showSeconds" = cfg.clock.showSeconds;
                 "region.firstWeekday" = cfg.region.firstWeekday;
                 "clipboard.history" = cfg.clipboard.history;
+                "hotcorners.topLeft" = cfg.hotCorners.topLeft;
+                "hotcorners.topRight" = cfg.hotCorners.topRight;
+                "hotcorners.bottomLeft" = cfg.hotCorners.bottomLeft;
+                "hotcorners.bottomRight" = cfg.hotCorners.bottomRight;
                 "screenshot.location" = cfg.screenshot.location;
                 "screenshot.delay" = cfg.screenshot.delay;
                 "screenshot.pointer" = cfg.screenshot.pointer;

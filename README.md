@@ -210,6 +210,7 @@ home-manager (`programs.orchard.*`):
 | `clock.showDate` | `true` | The month and day in the menu-bar clock. |
 | `clock.showSeconds` | `false` | Seconds in the menu-bar clock. |
 | `region.firstWeekday` | `"auto"` | First day of the week in Notification Centre's calendar: `"auto"` (the system locale's), `"sunday"`, `"monday"` or `"saturday"`. A default System Settings > Language & Region can override. |
+| `hotCorners.topLeft` / `topRight` / `bottomLeft` / `bottomRight` | `"none"` | What resting the pointer in that screen corner does: `"none"`, `"missioncontrol"`, `"notifications"`, `"spotlight"`, `"screenshot"` (the toolbar) or `"lock"`. Also set in System Settings > Desktop & Dock. |
 | `clipboard.history` | `false` | Keep what is copied (text and images) for Spotlight: type `clip` or `clipboard` and a space, then words to filter; Return copies the entry back. Off by default because it records everything copied, passwords included. |
 | `screenshot.location` | `"pictures"` | Where screenshots go: `"pictures"` (`~/Pictures/Screenshots`), `"desktop"`, `"documents"` or `"clipboard"` (nothing is saved). Recordings use the same folder (Videos for `"clipboard"`). A default the screenshot toolbar's Options can override. |
 | `screenshot.delay` | `0` | Seconds to wait before a screenshot or recording starts (0–30), after the selection. |

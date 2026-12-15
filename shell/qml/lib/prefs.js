@@ -53,6 +53,23 @@ var SCHEMA = {
     // Spotlight's clipboard history; off until asked for, since it keeps
     // everything copied (passwords included).
     "clipboard.history": { type: "bool", default: false, nix: "clipboard.history", route: "shell" },
+    // What each screen corner does (lib/hotcorners.js ACTIONS).
+    "hotcorners.topLeft": {
+        type: "enum", values: ["none", "missioncontrol", "notifications", "spotlight", "screenshot", "lock"],
+        default: "none", nix: "hotCorners.topLeft", route: "shell"
+    },
+    "hotcorners.topRight": {
+        type: "enum", values: ["none", "missioncontrol", "notifications", "spotlight", "screenshot", "lock"],
+        default: "none", nix: "hotCorners.topRight", route: "shell"
+    },
+    "hotcorners.bottomLeft": {
+        type: "enum", values: ["none", "missioncontrol", "notifications", "spotlight", "screenshot", "lock"],
+        default: "none", nix: "hotCorners.bottomLeft", route: "shell"
+    },
+    "hotcorners.bottomRight": {
+        type: "enum", values: ["none", "missioncontrol", "notifications", "spotlight", "screenshot", "lock"],
+        default: "none", nix: "hotCorners.bottomRight", route: "shell"
+    },
     "dock.magnify": { type: "bool", default: false, nix: "dock.magnify", route: "shell" },
     "dock.autohide": { type: "bool", default: false, nix: "dock.autohide", route: "shell" },
     "dock.iconSize": { type: "int", min: 32, max: 80, default: 48, nix: "dock.iconSize", route: "shell" },

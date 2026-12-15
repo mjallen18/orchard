@@ -7,6 +7,7 @@ import "bar"
 import "controlcentre"
 import "dock"
 import "forcequit"
+import "hotcorners"
 import "missioncontrol"
 import "notifications"
 import "osd"
@@ -453,6 +454,11 @@ ShellRoot {
                     else
                         cc.open = true;
                 }
+            }
+
+            HotCorners {
+                screen: scope.modelData
+                prefs: preferencesService
             }
 
             Wallpaper {

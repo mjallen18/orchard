@@ -318,6 +318,7 @@ FloatingWindow {
                 sheetHost: sheets
                 dockState: root.dockState
                 desktopState: root.desktopState
+                prefs: root.prefs
             }
         }
         Component {

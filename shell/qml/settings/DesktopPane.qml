@@ -5,6 +5,7 @@ import Quickshell
 import "../controlcentre"
 import ".."
 import "../lib/dock.js" as D
+import "../lib/hotcorners.js" as H
 import "../lib/wallpaper.js" as W
 
 // System Settings > Desktop & Dock: the wallpaper (picture of the day, the
@@ -18,6 +19,7 @@ Column {
     property var sheetHost: null
     property var dockState: null
     property var desktopState: null
+    property var prefs: null
 
     // The settings behind these controls (programs.orchard.lockedSettings).
     function isLocked(key) {
@@ -203,6 +205,28 @@ Column {
                 enabled: root.dockState !== null
                 checked: root.dockState ? root.dockState.autohide : false
                 onToggled: root.dockState.setAutohide(!root.dockState.autohide)
+            }
+        }
+    }
+
+    SettingsGroup {
+        title: "Hot Corners"
+        Repeater {
+            model: H.CORNERS
+            delegate: SettingsRow {
+                id: cornerRow
+                required property var modelData
+                required property int index
+                first: cornerRow.index === 0
+                title: cornerRow.modelData.label
+                locked: root.prefs !== null && root.prefs.isLocked(cornerRow.modelData.key)
+                SettingsPopUp {
+                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: root.prefs !== null
+                    model: H.ACTIONS.map(a => ({ value: a.value, label: a.label }))
+                    value: root.prefs ? String(root.prefs.values[cornerRow.modelData.key] ?? "none") : "none"
+                    onPicked: v => root.prefs.set(cornerRow.modelData.key, v)
+                }
             }
         }
     }
