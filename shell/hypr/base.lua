@@ -355,6 +355,62 @@ local function snap_to(w, m, zone)
     hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = w }))
 end
 
+-- Maximize (the green button, a double-click on the bar, Super+Up,
+-- Ctrl+Cmd+Z, an app's own maximize button) fills the usable area as an
+-- ordinary floating window. Hyprland's own maximized state is drawn below
+-- every floating window whatever the stacking order, so clicking a maximized
+-- window left it behind a floating one it was meant to cover. The compositor
+-- state goes back to none while the app is still told it is maximized (so
+-- its button shows "restore"), and a second maximize, or the app's own
+-- restore, gives the window its old box back.
+local zoomed = {}  -- address -> {x, y, w, h}, the box before it was filled
+
+local function zoom(w)
+    if not w or not w.floating then return end
+    local m = w.monitor
+    if not m then return end
+    local addr = w.address
+    hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 1, window = w }))
+    -- The window takes its old box back as the state clears; read it, then
+    -- fill, on the next tick so the layout has settled.
+    hl.timer(function()
+        local w2 = hl.get_window("address:" .. addr)
+        if not w2 or not w2.floating then return end
+        local at, size = w2.at, w2.size
+        zoomed[addr] = { x = at.x, y = at.y, w = size.x, h = size.y }
+        local x, y, width, height = zone_box(usable_area(m), "fill")
+        hl.dispatch(hl.dsp.window.resize({ x = width, y = height, relative = false, window = w2 }))
+        hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = w2 }))
+    end, { timeout = 30, type = "oneshot" })
+end
+
+local function unzoom(w)
+    local box = zoomed[w.address]
+    zoomed[w.address] = nil
+    hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0, window = w }))
+    if box then
+        hl.dispatch(hl.dsp.window.resize({ x = box.w, y = box.h, relative = false, window = w }))
+        hl.dispatch(hl.dsp.window.move({ x = box.x, y = box.y, window = w }))
+    end
+end
+
+-- Hyprland raises this for the dispatchers above and for an app's own
+-- request. pcall: an error in an event handler must never reach the screen.
+hl.on("window.fullscreen", function(w)
+    pcall(function()
+        if not w then return end
+        if w.fullscreen == 1 then
+            if zoomed[w.address] then unzoom(w) else zoom(w) end
+        elseif w.fullscreen == 0 and zoomed[w.address] then
+            unzoom(w) -- the app asked to be restored
+        end
+    end)
+end)
+
+hl.on("window.close", function(w)
+    pcall(function() if w then zoomed[w.address] = nil end end)
+end)
+
 -- Drag-to-edge: dropping a window with the pointer at the left or right
 -- screen edge fills that half, at the top edge fills the screen, and near
 -- a corner (on the side edges) fills that quarter. A drop anywhere else
@@ -434,22 +490,44 @@ local function poll_drag(p)
     end
 end
 
--- Whether the pointer is inside window w's box.
-local function over(w)
-    local c = hl.get_cursor_pos()
-    if not c then return false end
+-- Whether point c is inside window w's box.
+local function inside(w, c)
     local at, size = w.at, w.size
     return c.x >= at.x and c.x < at.x + size.x and c.y >= at.y and c.y < at.y + size.y
 end
 
+-- The floating window the pointer is over, topmost first: what a click
+-- lands on. hl.get_windows() is in stacking order (last is on top). The
+-- active window is no use here: with follow_mouse = 1 the bind can run
+-- before focus has moved to the window clicked, so it still names the
+-- previous one. Only windows of the shown workspace count.
+local function floating_under_pointer()
+    local c = hl.get_cursor_pos()
+    if not c then return nil end
+    -- The menu bar is not a window: a click on it raises nothing.
+    local m = hl.get_monitor_at_cursor()
+    if m and c.y < m.y + BAR_H then return nil end
+    local ws = hl.get_active_workspace()
+    local special = hl.get_active_special_workspace()
+    local hit
+    for _, w in ipairs(hl.get_windows()) do
+        local wid = w.workspace and w.workspace.id
+        if w.mapped and not w.hidden and w.floating and wid
+            and (wid == (ws and ws.id) or wid == (special and special.id))
+            and inside(w, c) then
+            hit = w
+        end
+    end
+    return hit
+end
+
 hl.bind("mouse:272", function()
     local w = hl.get_active_window()
-    -- Clicking a window raises it: follow_mouse has focused it already, but
-    -- focus alone leaves a floating window behind the one covering it. Only
-    -- when the pointer is in its box, so a click on the bar or Dock (which
-    -- leave the focus where it was) does not bring the old window forward.
-    if w and w.floating and over(w) then
-        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = w }))
+    -- Clicking a window raises it: follow_mouse focuses it but leaves a
+    -- floating window behind the one covering it.
+    local hit = floating_under_pointer()
+    if hit then
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = hit }))
     end
     pressed = (w and w.floating) and { addr = w.address, at = w.at, size = w.size } or nil
     if pressed then hl.timer(poll_drag(pressed), { timeout = POLL_MS, type = "oneshot" }) end

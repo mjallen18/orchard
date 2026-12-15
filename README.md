@@ -290,6 +290,12 @@ presses.
 | Terminal | Ctrl+Alt+T |
 | Move / resize a window | Alt+drag / Alt+right-drag |
 
+Maximising (the green button, Zoom, a bar double-click, an app's own button)
+fills the area below the menu bar as an ordinary floating window and gives the
+old size back when toggled. Hyprland's own maximised state is drawn below
+every floating window, so a maximised window could never be clicked to the
+front of a floating one.
+
 Spaces are the desktops in Mission Control's Spaces bar, in its order; the
 keys don't wrap around at the first or last one, and taking a window along
 switches to that Space too. `super` mode uses Super+Alt instead of macOS's
