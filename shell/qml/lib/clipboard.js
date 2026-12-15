@@ -65,3 +65,9 @@ function watchArgvs() {
 function listArgv() {
     return ["cliphist", "list"];
 }
+
+// What "clip" shows while the history is off: one row that opens the setting.
+function offItems() {
+    return [{ id: "clip-off", kind: "clipoff", label: "Clipboard history is off",
+              detail: "Turn it on in Privacy & Security", icon: "", payload: "" }];
+}

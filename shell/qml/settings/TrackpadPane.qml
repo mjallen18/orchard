@@ -31,7 +31,11 @@ Column {
 
     spacing: Tokens.setSectionGap
 
+    // A fixed width, so the sliders of different rows start at the same
+    // place whatever their end labels ("Slow", "Short"...) are.
     component Caption: Text {
+        width: Tokens.setSliderCaptionWidth
+        horizontalAlignment: Text.AlignHCenter
         color: Tokens.textSecondary
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.setCaptionSize

@@ -39,6 +39,11 @@ TestCase {
         compare(it[1].payload, "4");
     }
 
+    function test_off() {
+        compare(C.offItems().length, 1);
+        compare(C.offItems()[0].kind, "clipoff");
+    }
+
     function test_argv() {
         compare(C.copyArgv("42").slice(3), ["sh", "42"]);
         compare(C.copyArgv("4; rm"), []);

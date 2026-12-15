@@ -35,6 +35,8 @@ PanelWindow {
         var f = C.trigger(field.text);
         if (f === null)
             return null;
+        if (root.clipboard && !root.clipboard.enabled)
+            return C.offItems();
         return C.items(C.filter(root.clipboard ? root.clipboard.entries : [], f));
     }
     readonly property var flat: S.flatten(root.sections)
@@ -141,6 +143,8 @@ PanelWindow {
             root.launcher.activate(p);
         else if (item.kind === "clip")
             root.clipboard.copy(p);
+        else if (item.kind === "clipoff")
+            Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "privacy"]);
         else if (item.kind === "maths")
             Quickshell.execDetached(["wl-copy", p]);
         else if (item.kind === "file")

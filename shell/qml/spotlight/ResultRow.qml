@@ -23,7 +23,7 @@ Item {
             return root.item.icon;
         if (root.kind === "file")
             return Quickshell.iconPath("text-x-generic");
-        if (root.kind === "clip")
+        if (root.kind === "clip" || root.kind === "clipoff")
             return Quickshell.iconPath("edit-paste", "text-x-generic");
         if (root.kind === "maths")
             return Quickshell.iconPath("accessories-calculator", "text-x-generic");
@@ -68,7 +68,7 @@ Item {
         }
         Text {
             width: parent.width
-            visible: (root.topHit || root.kind === "file" || root.kind === "clip") && text !== ""
+            visible: (root.topHit || root.kind === "file" || root.kind === "clip" || root.kind === "clipoff") && text !== ""
             text: root.item ? root.item.detail : ""
             elide: Text.ElideMiddle
             color: root.selected ? Tokens.spotlightSelectedText : Tokens.textSecondary
