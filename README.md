@@ -143,6 +143,7 @@ NixOS (`programs.orchard.*`):
 | `enable` | `false` | Enable the session (greetd, UWSM, Quickshell, system packages). |
 | `user` | required | Login user the greeter and lock screen are for. |
 | `displayName` | `""` | Name shown on the greeter and lock screen. |
+| `lock.fingerprint` | `services.fprintd.enable` | A fingerprint unlocks the lock screen as well as the password. It runs as a second PAM conversation (`orchard-lock-fingerprint`, only `pam_fprintd`), so typing a password never waits for a finger; it does not unlock the keyring. Needed even where fingerprint auth is off for services by default (Aurora). |
 | `monitors` | one rule: preferred mode, auto position, scale 1 | Monitor rules for the session's and the greeter's Hyprland configs (list of attrsets). |
 | `notch` | `null` | Notch geometry for the menu bar, or null: `output`, and `left` / `right`, the x-coordinates (logical px from the output's left edge) where the notch starts and ends. |
 | `wallpaper` | `null` | Local image for the login screen and the default for the home-manager `wallpaper`; when set, nothing is fetched from Bing. Use a Nix path literal (copied to the store) or a world-readable file: the login screen runs as greetd's `greeter` user. |

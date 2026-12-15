@@ -103,6 +103,13 @@ let
         services.avahi.enable = false;
       }
     ]).config;
+  # fprintd on: the lock screen takes a fingerprint, in a service of its own.
+  withFingerprint =
+    (mkSystem [
+      self.nixosModules.default
+      enableShell
+      { services.fprintd.enable = true; }
+    ]).config;
   # Whether a PAM service unlocks the login keyring.
   unlocksKeyring =
     config: name: lib.hasInfix "pam_gnome_keyring.so" config.security.pam.services.${name}.text;
@@ -347,6 +354,17 @@ in
     assert lib.assertMsg (
       !unlocksKeyring servicesOff "login" && !unlocksKeyring servicesOff "orchard-lock"
     ) "with the keyring off, login/orchard-lock still load pam_gnome_keyring";
+    # The fingerprint is a conversation of its own: the password service
+    # never waits behind pam_fprintd, and without fprintd there is none.
+    assert lib.assertMsg (
+      !(nixosOnly.security.pam.services ? orchard-lock-fingerprint)
+      && !lib.hasInfix "pam_fprintd.so" nixosOnly.security.pam.services.orchard-lock.text
+    ) "orchard-lock-fingerprint is defined without fprintd, or orchard-lock offers a fingerprint";
+    assert lib.assertMsg (
+      lib.hasInfix "pam_fprintd.so" withFingerprint.security.pam.services.orchard-lock-fingerprint.text
+      && !lib.hasInfix "pam_fprintd.so" withFingerprint.security.pam.services.orchard-lock.text
+      && !lib.hasInfix "pam_unix.so" withFingerprint.security.pam.services.orchard-lock-fingerprint.text
+    ) "with fprintd, orchard-lock-fingerprint is not fingerprint-only";
     assert lib.assertMsg (
       nixosOnly.services.udisks2.enable && nixosOnly.services.gvfs.enable
     ) "udisks2 or gvfs is not enabled";

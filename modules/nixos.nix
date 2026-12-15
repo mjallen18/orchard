@@ -102,6 +102,20 @@ in
       '';
     };
 
+    lock.fingerprint = lib.mkOption {
+      type = lib.types.bool;
+      default = config.services.fprintd.enable;
+      defaultText = lib.literalExpression "config.services.fprintd.enable";
+      description = ''
+        Let a fingerprint unlock the lock screen as well as the password. It
+        runs as a second PAM conversation (`orchard-lock-fingerprint`, only
+        pam_fprintd), so typing a password never waits for a finger. A
+        distribution that turns fingerprint authentication off for services
+        by default (Aurora does) needs nothing else: this service is defined
+        here, not by `security.pam.services.<name>.fprintAuth`.
+      '';
+    };
+
     greeter.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -265,6 +279,23 @@ in
         # unlocks the login keyring, should something have locked it.
         security.pam.services.orchard-lock.enableGnomeKeyring =
           lib.mkDefault config.services.gnome.gnome-keyring.enable;
+        # nixpkgs would put pam_fprintd ahead of the password here once
+        # fprintd is on, and the password prompt would wait for a finger
+        # (or its timeout). The fingerprint has its own service below.
+        security.pam.services.orchard-lock.fprintAuth = lib.mkIf cfg.lock.fingerprint (
+          lib.mkOverride 900 false
+        );
+
+        # Fingerprint for the lock screen (lock.qml starts it only when this
+        # file exists). A separate service, so the password conversation never
+        # sits behind pam_fprintd. A fingerprint does not unlock the keyring.
+        security.pam.services.orchard-lock-fingerprint = lib.mkIf cfg.lock.fingerprint {
+          text = ''
+            auth sufficient ${config.services.fprintd.package}/lib/security/pam_fprintd.so
+            auth required pam_deny.so
+            account required pam_permit.so
+          '';
+        };
 
         systemd.user.services.hyprpolkitagent = {
           description = "Hyprland polkit authentication agent";

@@ -59,6 +59,9 @@ ShellRoot {
             return root.failure;
         if (!pamContext.responseRequired && pamContext.message !== "")
             return pamContext.message;
+        // "Place your finger on the reader", or why a touch did not match.
+        if (root.fingerprint && fingerprintContext.active && fingerprintContext.message !== "")
+            return fingerprintContext.message;
         return "";
     }
     readonly property bool shownIsError: root.pamError || root.failure !== ""
@@ -92,6 +95,54 @@ ShellRoot {
             pamContext.respond(text);
         else
             root.pendingText = text;
+    }
+
+    // A fingerprint unlocks too, in a conversation of its own: pam_fprintd
+    // waits for a finger, and the password must not wait behind it. The PAM
+    // service only exists where programs.orchard.lock.fingerprint is on.
+    FileView {
+        id: fingerprintService
+        path: "/etc/pam.d/orchard-lock-fingerprint"
+        printErrors: false
+        blockLoading: true
+    }
+    readonly property bool fingerprint: {
+        try {
+            fingerprintService.text();
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function startFingerprint() {
+        if (root.fingerprint && !unlockFade.running && !fingerprintContext.start())
+            fingerprintRetry.restart();
+    }
+
+    Timer {
+        id: fingerprintRetry
+        // The sensor not ready, no print enrolled, or tries used up: ask
+        // again later instead of spinning.
+        interval: 3000
+        onTriggered: root.startFingerprint()
+    }
+
+    PamContext {
+        id: fingerprintContext
+        config: "orchard-lock-fingerprint"
+        Component.onCompleted: root.startFingerprint()
+
+        onCompleted: result => {
+            if (result === PamResult.Success) {
+                root.authBusy = false;
+                root.pendingText = "";
+                unlockFade.start();
+                return;
+            }
+            fingerprintRetry.restart();
+        }
+        onError: fingerprintRetry.restart()
     }
 
     Timer {
