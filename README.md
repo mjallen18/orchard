@@ -296,6 +296,10 @@ old size back when toggled. Hyprland's own maximised state is drawn below
 every floating window, so a maximised window could never be clicked to the
 front of a floating one.
 
+New windows open centred at a default size; one that would land exactly on
+another window of its Space cascades down and to the right, as on macOS,
+starting again at the top-left once it would run past the Dock.
+
 Spaces are the desktops in Mission Control's Spaces bar, in its order; the
 keys don't wrap around at the first or last one, and taking a window along
 switches to that Space too. `super` mode uses Super+Alt instead of macOS's

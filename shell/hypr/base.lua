@@ -337,6 +337,57 @@ local function zone_box(a, zone)
     return x, bottom and a.y + hh or a.y, w, bottom and a.h - hh or hh
 end
 
+-- New windows cascade, as on macOS: one that opens exactly over another
+-- window of its workspace (every top-level is centred at the same default
+-- size, so a second Files or terminal window used to hide the first) moves
+-- CASCADE px right and down until its corner is free. One that would leave
+-- the usable area starts again from its top-left corner.
+local CASCADE = 28
+local function cascade(w)
+    if not w or not w.floating or (w.fullscreen and w.fullscreen ~= 0) then return end
+    local m = w.monitor
+    local wid = w.workspace and w.workspace.id
+    if not m or not wid then return end
+    local corners = {}
+    for _, o in ipairs(hl.get_windows({})) do
+        if o.address ~= w.address and o.mapped and not o.hidden and o.floating
+            and o.workspace and o.workspace.id == wid then
+            corners[#corners + 1] = o.at
+        end
+    end
+    local function taken(x, y)
+        for _, c in ipairs(corners) do
+            if math.abs(c.x - x) <= 4 and math.abs(c.y - y) <= 4 then return true end
+        end
+        return false
+    end
+    local a = usable_area(m)
+    local x0, y0 = w.at.x, w.at.y
+    local x, y = x0, y0
+    -- Bounded: a full screen of windows ends wherever the steps run out.
+    for _ = 1, 40 do
+        if not taken(x, y) then break end
+        x, y = x + CASCADE, y + CASCADE
+        if x + w.size.x > a.x + a.w or y + w.size.y > a.y + a.h then
+            x, y = a.x, a.y
+        end
+    end
+    if x ~= x0 or y ~= y0 then
+        hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = w }))
+    end
+end
+
+-- On the next tick, so the centring and size rules have settled.
+hl.on("window.open", function(w)
+    pcall(function()
+        local addr = w and w.address
+        if not addr then return end
+        hl.timer(function()
+            pcall(cascade, hl.get_window("address:" .. addr))
+        end, { timeout = 30, type = "oneshot" })
+    end)
+end)
+
 -- Size each window had before it was first snapped, by address: dragging
 -- it off a snapped place gives it back, as on macOS.
 local presnap = {}
