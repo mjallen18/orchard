@@ -25,6 +25,8 @@ PanelWindow {
     // The shared Night Shift service (services/NightShift.qml): the Display
     // card's round button, hidden when Night Shift isn't available.
     property var nightShift: null
+    // The shared Caffeine service (services/Caffeine.qml).
+    property var caffeine: null
     // "wifi" | "bluetooth" | "sound" | "" -- which picker is expanded.
     property string picker: ""
     // The picker drawn in the expanded module: follows `picker`, but keeps the
@@ -241,6 +243,15 @@ PanelWindow {
                             Quickshell.execDetached(["loginctl", "lock-session"]);
                         }
                     }
+                }
+
+                Tile {
+                    title: "Caffeine"
+                    subtitle: root.caffeine ? root.caffeine.subtitle : ""
+                    iconName: "caffeine"
+                    on: root.caffeine ? root.caffeine.on : false
+                    expandable: false
+                    onToggled: if (root.caffeine) root.caffeine.toggle()
                 }
 
                 // VPN: one capsule per Nebula network (macOS's VPN module),

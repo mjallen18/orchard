@@ -14,6 +14,7 @@ PanelWindow {
     property bool notificationCentreOpen: false
     property bool controlCentreOpen: false
     property bool focusOn: false
+    property bool caffeineOn: false
     // The shared VPN service (services/Vpn.qml), for the status indicator.
     property var vpn: null
     // The shared Wi-Fi service (services/Wifi.qml), for the status icon.
@@ -128,6 +129,7 @@ PanelWindow {
             controlCentreOpen: bar.controlCentreOpen
             notificationCentreOpen: bar.notificationCentreOpen
             focusOn: bar.focusOn
+            caffeineOn: bar.caffeineOn
             vpn: bar.vpn
             wifi: bar.wifi
             bt: bar.bt

@@ -77,5 +77,6 @@ rec {
       cp ${../shell/qml/icons/appearance.svg} $out/appearance.svg
       cp ${../shell/qml/icons/trackpad.svg} $out/trackpad.svg
       cp ${../shell/qml/icons/bell.svg} $out/bell.svg
+      cp ${../shell/qml/icons/caffeine.svg} $out/caffeine.svg
     '';
 }

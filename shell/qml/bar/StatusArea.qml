@@ -29,6 +29,7 @@ Item {
     property var openTrayItem: null
     property bool controlCentreOpen: false
     property bool focusOn: false
+    property bool caffeineOn: false
     // The shared VPN service (services/Vpn.qml): its glyph shows while a
     // network is connected, as macOS's VPN status item.
     property var vpn: null
@@ -48,7 +49,7 @@ Item {
     Privacy {
         id: privacy
     }
-    readonly property int fixedItems: 4 + (focusOn ? 1 : 0) + (vpnShown ? 1 : 0) + (privacy.any ? 1 : 0)
+    readonly property int fixedItems: 4 + (focusOn ? 1 : 0) + (caffeineOn ? 1 : 0) + (vpnShown ? 1 : 0) + (privacy.any ? 1 : 0)
     readonly property int trayShown: Math.max(0,
         Math.floor((maxWidth - clock.implicitWidth - Tokens.itemSpacing - fixedItems * slot) / slot))
 
@@ -167,6 +168,13 @@ Item {
                 anchors.margins: -6
                 onClicked: Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "vpn"])
             }
+        }
+
+        // Caffeine is keeping the screen awake.
+        Glyph {
+            visible: root.caffeineOn
+            name: "caffeine"
+            color: root.fg
         }
 
         // Focus is on (Do Not Disturb).

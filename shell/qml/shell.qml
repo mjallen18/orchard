@@ -150,6 +150,11 @@ ShellRoot {
         id: nightShiftService
     }
 
+    Caffeine {
+        id: caffeineService
+        windows: windowsService
+    }
+
     BatteryWarning {}
 
     Notifications {
@@ -403,6 +408,7 @@ ShellRoot {
                 screen: scope.modelData
                 controlCentreOpen: cc.open
                 focusOn: focusService.on
+                caffeineOn: caffeineService.on
                 vpn: vpnService
                 wifi: wifiService
                 bt: btService
@@ -442,6 +448,7 @@ ShellRoot {
                 screen: scope.modelData
                 focus: focusService
                 nightShift: nightShiftService
+                caffeine: caffeineService
                 vpn: vpnService
                 wifi: wifiService
                 bt: btService
