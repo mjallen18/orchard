@@ -163,6 +163,7 @@ home-manager (`programs.orchard.*`):
 | Option | Default | Description |
 | --- | --- | --- |
 | `enable` | `false` | Enable the session for this user. |
+| `windowBars.enable` | `false` | Title bars on windows that draw none (X11 apps), from the hyprbars plugin: minimise / maximise / close on the `appearance.buttons` side, drag the bar to move the window, double-click to maximise. Wayland windows keep their own header bars. Exclude a window with `["hyprbars:no_bar"] = true` in a `hl.window_rule` in `hyprland.extraConfig`, inside `if hl.plugin.hyprbars then ... end`: Hyprland loads the plugin after the first parse. |
 | `keybindings` | `"super"` | `super`: physical Super is Cmd. `toshy`: Toshy rewrites Cmd chords to Super+Alt+Ctrl+key. `windows`: Windows-style shortcuts (below). |
 | `terminal` | `"ghostty"` | Terminal command the Hyprland binds launch. Ghostty is installed and configured only when this command runs it; install any other terminal yourself. |
 | `hyprland.extraConfig` | `""` | Lua appended to the generated `hyprland.lua`. |

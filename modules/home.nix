@@ -227,6 +227,15 @@ in
       '';
     };
 
+    windowBars.enable = lib.mkEnableOption ''
+      title bars on windows that draw none (X11 apps, Horizon...), from the
+      hyprbars plugin: minimise / maximise / close buttons on the side
+      `appearance.buttons` names, drag the bar to move the window, double-click
+      to maximise. Wayland apps are left to their own header bars. Add
+      `["hyprbars:no_bar"] = true` to a window_rule in `hyprland.extraConfig`
+      to exclude a window
+    '';
+
     hyprland.extraConfig = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -573,6 +582,14 @@ in
                 touchpad_natural_scroll = cfg.trackpad.naturalScroll;
                 tap_to_click = cfg.trackpad.tapToClick;
               };
+              titleBars =
+                if cfg.windowBars.enable then
+                  {
+                    plugin = "${pkgs.hyprlandPlugins.hyprbars}/lib/libhyprbars.so";
+                    alignment = cfg.appearance.buttons;
+                  }
+                else
+                  null;
               extraConfig = cfg.hyprland.extraConfig;
             };
             xdg.configFile."quickshell" = {

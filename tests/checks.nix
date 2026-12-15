@@ -60,6 +60,16 @@ let
     terminal = "ghostty";
     extraConfig = "";
   });
+  hyprBars = pkgs.writeText "hyprland-bars.lua" (renderHyprland {
+    monitors = defaultMonitors;
+    keybindings = "windows";
+    terminal = "ghostty";
+    extraConfig = "";
+    titleBars = {
+      plugin = "${pkgs.hyprlandPlugins.hyprbars}/lib/libhyprbars.so";
+      alignment = "right";
+    };
+  });
   macbookXkb = {
     layout = "de";
     variant = "nodeadkeys";
@@ -161,7 +171,7 @@ in
 
         # Session renders: the default (no monitor overrides, physical Super
         # is Cmd) and a MacBook-like one (notch panel, Toshy chords).
-        for lua in ${hyprDefault} ${hyprMacbook} ${hyprWindows}; do
+        for lua in ${hyprDefault} ${hyprMacbook} ${hyprWindows} ${hyprBars}; do
           verify "$lua"
           for lit in 'float = true' 'special:minimized' \
             'special:hidden' 'orchard-bar' 'orchard-controlcentre' 'orchard-menu' \
@@ -200,6 +210,10 @@ in
         has ${hyprWindows} 'space_binds("SUPER + CTRL", "SUPER + CTRL + SHIFT")'
         has ${hyprWindows} 'local cmd  = "SUPER + ALT + CTRL"'
         hasnt ${hyprWindows} 'hl.bind("SUPER + W"'
+        # Title bars are off unless asked for, and load the plugin when on.
+        hasnt ${hyprWindows} 'hyprbars'
+        has ${hyprBars} 'hl.plugin.load(settings.titleBars.plugin)'
+        has ${hyprBars} 'alignment = "right"'
         has ${hyprDefault} 'local release_keys = { "Control_L", "Control_R", "Super_L", "Super_R" }'
         has ${hyprDefault} '"SUPER + SHIFT + TAB"'
         has ${hyprDefault} '"SUPER + RETURN"'

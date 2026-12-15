@@ -68,6 +68,8 @@ in
       # { name, size } of the cursor to set, or null to leave it alone.
       cursor ? null,
       input ? defaultInput,
+      # { plugin, alignment } for the hyprbars title bars, or null for none.
+      titleBars ? null,
     }:
     assert lib.assertOneOf "keybindings" keybindings [
       "super"
@@ -89,6 +91,7 @@ in
               xkb
               cursor
               input
+              titleBars
               ;
           }
         }
@@ -107,6 +110,7 @@ in
         ${preludes.${keybindings}}''
       (hypr "binds-shared")
       (hypr "binds-${keybindings}")
+      (if titleBars == null then "" else hypr "bars")
       (if extraConfig == "" then "" else lib.removeSuffix "\n" extraConfig + "\n")
     ];
 
