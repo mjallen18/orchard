@@ -21,11 +21,14 @@ FloatingWindow {
     property var desktopState: null
     property var autoBrightness: null
     property var vpn: null
+    property var printers: null
     property var wifi: null
     property var bt: null
     property var btAgent: null
     // The VPN pane is on screen: the VPN service polls for it.
     readonly property bool vpnShown: root.visible && root.pane === "vpn"
+    // The Printers pane is on screen: the Printers service polls for it.
+    readonly property bool printersShown: root.visible && root.pane === "printers"
     // The Wi-Fi pane is on screen: the Wi-Fi service lists and scans for it.
     readonly property bool wifiShown: root.visible && root.pane === "wifi"
     // The Bluetooth pane is on screen: the adapter scans and is discoverable.
@@ -211,6 +214,7 @@ FloatingWindow {
                         keyboard: keyboardPane,
                         trackpad: trackpadPane,
                         notifications: notificationsPane,
+                        printers: printersPane,
                         sound: soundPane
                     })[root.pane] || generalPane
             }
@@ -246,6 +250,14 @@ FloatingWindow {
                 active: true
                 sheetHost: sheets
                 vpn: root.vpn
+            }
+        }
+        Component {
+            id: printersPane
+            PrintersPane {
+                active: true
+                sheetHost: sheets
+                printers: root.printers
             }
         }
         Component {

@@ -112,6 +112,12 @@ ShellRoot {
         detailed: root.anyCcOpen || settingsWindow.vpnShown
     }
 
+    // CUPS queues for the Printers pane.
+    Printers {
+        id: printersService
+        detailed: settingsWindow.printersShown
+    }
+
     // The Wi-Fi device for the bar, the Control Centre and the Wi-Fi pane.
     Wifi {
         id: wifiService
@@ -341,6 +347,7 @@ ShellRoot {
         desktopState: desktopStateService
         autoBrightness: autoBrightnessService
         vpn: vpnService
+        printers: printersService
         wifi: wifiService
         bt: btService
         btAgent: btAgentService
@@ -349,7 +356,7 @@ ShellRoot {
     IpcHandler {
         target: "settings"
         // pane: wifi, bluetooth, network, vpn, battery, general, appearance,
-        // desktop (or dock), displays, keyboard, trackpad, notifications or sound; anything
+        // desktop (or dock), displays, keyboard, trackpad, printers, notifications or sound; anything
         // else keeps the last pane.
         function open(pane: string): void {
             spotlight.open = false;

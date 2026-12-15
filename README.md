@@ -5,7 +5,7 @@ Hyprland. It is a
 Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
 Mission Control, a System Settings window (Wi-Fi, Bluetooth, Network, VPN,
 Battery, General, Appearance, Desktop & Dock, Displays, Keyboard, Trackpad,
-Sound),
+Printers, Sound),
 notifications (Notification Centre, opened from the clock, has a month
 calendar), lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
@@ -60,8 +60,11 @@ them. By default Orchard shows Bing's picture of the day; set
 - CUPS (on localhost only) and Avahi, so apps can print and network printers
   are found. The NixOS module enables both as a default. Avahi answers
   mDNS on the network (UDP 5353); set `services.avahi.enable = false` to
-  turn discovery off. There is no Printers pane yet: add printers from an
-  app's print dialog or http://localhost:631.
+  turn discovery off. System Settings > Printers lists the queues, sets
+  the default, pauses, prints a test page, cancels jobs and adds or removes
+  printers (driverless, IPP Everywhere); pausing, adding and removing need a
+  CUPS administrator (NixOS: the `wheel` or `lpadmin` group). More options are
+  at http://localhost:631.
 - "As a default" above means one step weaker than `mkDefault`
   (`mkOverride 1100`): your own setting wins, even your own `mkDefault`.
 - The default cursor, apple-cursor, is unfree. Allow it, even with

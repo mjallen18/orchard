@@ -158,6 +158,8 @@ QtObject {
     // Nebula VPN (services/Vpn.qml): status poll while a view lists the
     // networks; settle time after a tun link event; ip monitor restart delay.
     readonly property int vpnPollMs: 2000
+    // Printers pane: queue and job refresh while it is shown.
+    readonly property int printersPollMs: 3000
     readonly property int vpnLinkDebounceMs: 300
     readonly property int vpnMonitorRespawnMs: 5000
     // Keyboard backlight in low light: lit at or below kbdOnLux, off at or
