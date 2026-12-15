@@ -124,6 +124,8 @@ pkgs.writeShellApplication {
     # Hyprland's own cursor and, for apps started from now on, the
     # environment (UWSM starts apps as systemd user units).
     ${hyprctl} setcursor "$cursorTheme" "$cursorSize" >/dev/null 2>&1 || true
+    # Title bars (hyprbars, if loaded) reload once if their mode differs.
+    ${hyprctl} eval "if orchard.bars_theme then orchard.bars_theme('$mode') end" >/dev/null 2>&1 || true
     systemctl --user set-environment "XCURSOR_THEME=$cursorTheme" "XCURSOR_SIZE=$cursorSize" || true
   '';
 }
