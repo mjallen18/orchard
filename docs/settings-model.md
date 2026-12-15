@@ -175,6 +175,19 @@ user's. This is not a security boundary: whoever can write
 3. Locked keys: `lockedSettings`, enforcement in `resolve`/`set`/`reset`,
    disabled rows.
 
+## Notifications and Focus
+
+Plain shell-route keys that the shell's own services read as they change:
+`notifications.banners` (off keeps new notifications in Notification Centre
+only), `notifications.bannerSeconds` (2-30, how long a banner stays unless the
+app asks for less), `notifications.muted` (apps whose banners are off, by
+desktop entry, or by the name sent when there is none) and Focus's schedule,
+`focus.schedule` (on or off), `.from` and `.to`, one nullable attrset in Nix
+like Night Shift's. Critical notifications show through all of them, as they
+do through Focus. A scheduled Focus is on inside its window; switching it off
+from Control Centre or System Settings holds it off until that window ends.
+System Settings > Notifications lists an app once it has sent a notification.
+
 ## Tests
 
 - Unit (`tst_prefs`): resolution order, a stale override dropped when its

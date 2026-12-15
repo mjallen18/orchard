@@ -43,6 +43,16 @@ function isDark(mode, lightAt, darkAt, now) {
     return !light;
 }
 
+// Whether `now` (minutes since midnight) is in the window that starts at
+// `from` and ends at `to` ("HH:MM"; it may cross midnight). An empty window
+// (from == to) or a bad time is never in.
+function inWindow(from, to, now) {
+    var f = minutes(from), t = minutes(to);
+    if (f < 0 || t < 0 || f === t)
+        return false;
+    return f < t ? (now >= f && now < t) : (now >= f || now < t);
+}
+
 // Milliseconds from `now` (a Date) until the next whole minute, for the
 // timer that re-checks Auto.
 function msToNextMinute(now) {

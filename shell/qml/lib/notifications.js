@@ -54,6 +54,41 @@ function showsBanner(urgency, focusOn, centreOpen) {
     return urgency === "critical" || !focusOn;
 }
 
+// The key a notification's app is muted by: its desktop entry, else its name.
+function muteKey(e) {
+    return e.key !== "" ? e.key : e.appName;
+}
+
+// Whether a banner may show for entry `e` under the user's settings. A
+// critical notification always does, as it does through Focus.
+function bannerAllowed(e, bannersOn, muted) {
+    if (e.urgency === "critical")
+        return true;
+    return bannersOn && muted.indexOf(muteKey(e)) < 0;
+}
+
+// The apps the Notifications pane lists: every app in `history` once, plus
+// muted ones that have nothing in it, by name. [{key, name, icon, muted}]
+function appsOf(history, muted) {
+    var seen = {};
+    var out = [];
+    history.forEach(function (e) {
+        var k = muteKey(e);
+        if (seen[k])
+            return;
+        seen[k] = true;
+        out.push({ key: k, name: e.appName !== "" ? e.appName : k, icon: e.appIcon, muted: muted.indexOf(k) >= 0 });
+    });
+    muted.forEach(function (k) {
+        if (!seen[k])
+            out.push({ key: k, name: k, icon: "", muted: true });
+    });
+    out.sort(function (a, b) {
+        return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0;
+    });
+    return out;
+}
+
 function relativeTime(thenMs, nowMs) {
     var d = nowMs - thenMs;
     if (d < 60000)

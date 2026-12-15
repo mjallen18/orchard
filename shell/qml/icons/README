@@ -17,5 +17,6 @@ Kept in this directory (drawn for this shell, CC0 / public domain):
 - appearance.svg: a circle, half filled (Appearance).
 - keyboard.svg: a keyboard with a row of keys and a space bar (Keyboard).
 - trackpad.svg: a trackpad with its click edge (Trackpad).
+- bell.svg: a bell (System Settings > Notifications).
 - night-shift.svg: a sun, half filled (Night Shift); not every icon theme
   has a night-light icon.

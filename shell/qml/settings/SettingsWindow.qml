@@ -15,6 +15,8 @@ FloatingWindow {
     property string pane: "general"
     // Services the Desktop & Dock pane edits (shell.qml passes them in).
     property var prefs: null
+    property var focusState: null
+    property var notifications: null
     property var dockState: null
     property var desktopState: null
     property var autoBrightness: null
@@ -208,6 +210,7 @@ FloatingWindow {
                         displays: displaysPane,
                         keyboard: keyboardPane,
                         trackpad: trackpadPane,
+                        notifications: notificationsPane,
                         sound: soundPane
                     })[root.pane] || generalPane
             }
@@ -243,6 +246,14 @@ FloatingWindow {
                 active: true
                 sheetHost: sheets
                 vpn: root.vpn
+            }
+        }
+        Component {
+            id: notificationsPane
+            NotificationsPane {
+                prefs: root.prefs
+                focusState: root.focusState
+                notifications: root.notifications
             }
         }
         Component {

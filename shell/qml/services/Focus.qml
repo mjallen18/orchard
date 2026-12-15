@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../lib/notifications.js" as N
+import "../lib/appearance.js" as A
 
 // Focus (do-not-disturb), owned once at ShellRoot and shared by the bar, the
 // Control Centre and the notification server. Persisted so it survives a
@@ -9,8 +10,18 @@ import "../lib/notifications.js" as N
 Item {
     id: root
 
-    readonly property bool on: root._on
+    // On by hand, or inside the schedule (Preferences focus.*) unless it was
+    // switched off for the rest of this window.
+    readonly property bool on: root._on || (root.scheduled && !root._suppressed)
     property bool _on: false
+    property var prefs: null
+    property int _now: root._minutes()
+    readonly property bool scheduled: root.prefs !== null && root.prefs.values["focus.schedule"]
+        && A.inWindow(root.prefs.values["focus.from"], root.prefs.values["focus.to"], root._now)
+    // Switched off during a scheduled window: stays off until it ends.
+    property bool _suppressed: false
+    onScheduledChanged: if (!root.scheduled)
+        root._suppressed = false
 
     readonly property string dir: Quickshell.env("HOME") + "/.local/state/orchard"
     property string _pending: ""
@@ -34,7 +45,27 @@ Item {
     }
 
     function toggle() {
-        root.setOn(!root._on);
+        if (!root.on) {
+            root._suppressed = false;
+            root.setOn(true);
+            return;
+        }
+        root.setOn(false);
+        if (root.scheduled)
+            root._suppressed = true;
+    }
+
+    function _minutes() {
+        var d = new Date();
+        return d.getHours() * 60 + d.getMinutes();
+    }
+
+    Timer {
+        interval: 20000
+        running: root.prefs !== null && root.prefs.values["focus.schedule"]
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root._now = root._minutes()
     }
 
     Process {

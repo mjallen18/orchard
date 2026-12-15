@@ -386,6 +386,51 @@ in
       };
     };
 
+    notifications = {
+      banners = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Show banners for new notifications. Off still keeps them in Notification Centre; critical ones always show.";
+      };
+      bannerSeconds = lib.mkOption {
+        type = lib.types.ints.between 2 30;
+        default = 5;
+        description = "How long a banner stays, unless the app asks for less. Critical ones stay until dismissed.";
+      };
+      muted = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "firefox" ];
+        description = "Apps whose banners are off, by desktop entry (or the name they send). Their notifications still reach Notification Centre.";
+      };
+    };
+
+    focus.schedule = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.submodule {
+          options =
+            let
+              hhmm =
+                description:
+                lib.mkOption {
+                  type = lib.types.strMatching "([01][0-9]|2[0-3]):[0-5][0-9]";
+                  inherit description;
+                };
+            in
+            {
+              from = hhmm "Local time (HH:MM) Focus turns on.";
+              to = hhmm "Local time (HH:MM) Focus turns off.";
+            };
+        }
+      );
+      default = null;
+      example = {
+        from = "22:00";
+        to = "07:00";
+      };
+      description = "Turn Focus (Do Not Disturb) on at fixed times. Without it, Focus is only switched from Control Centre.";
+    };
+
     # Settings System Settings can change (docs/settings-model.md). These
     # become ~/.config/orchard/defaults.json; System Settings' changes
     # override them until the value here changes. The defaults mirror
@@ -636,6 +681,12 @@ in
                 "nightShift.schedule" = nightSchedule != null;
                 "nightShift.from" = if nightSchedule == null then "22:00" else nightSchedule.from;
                 "nightShift.to" = if nightSchedule == null then "07:00" else nightSchedule.to;
+                "notifications.banners" = cfg.notifications.banners;
+                "notifications.bannerSeconds" = cfg.notifications.bannerSeconds;
+                "notifications.muted" = cfg.notifications.muted;
+                "focus.schedule" = cfg.focus.schedule != null;
+                "focus.from" = if cfg.focus.schedule == null then "22:00" else cfg.focus.schedule.from;
+                "focus.to" = if cfg.focus.schedule == null then "07:00" else cfg.focus.schedule.to;
               };
               locked = cfg.lockedSettings;
             };

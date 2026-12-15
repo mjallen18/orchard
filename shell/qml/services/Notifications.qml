@@ -14,6 +14,8 @@ Item {
     property var launcher: null
     property var windows: null
     property var focusSource: null
+    // Preferences: banners on or off, how long they stay, muted apps.
+    property var prefs: null
 
     // Entries, newest first. Shape: see lib/notifications.js.
     property var history: []
@@ -123,10 +125,12 @@ Item {
         return (n && n.hasInlineReply) ? String(n.inlineReplyPlaceholder) : "";
     }
 
+    readonly property int _defaultMs: root.prefs ? root.prefs.values["notifications.bannerSeconds"] * 1000 : Tokens.notifTimeoutMs
+
     // Banner timeout in ms for a banner id; 0 means sticky.
     function bannerTimeout(id) {
         var t = root._timeouts[id];
-        return t === undefined ? Tokens.notifTimeoutMs : t;
+        return t === undefined ? root._defaultMs : t;
     }
 
     // ---- internals ----
@@ -193,7 +197,7 @@ Item {
     // (notification.cpp:115), whatever the Quickshell docs say.
     function _setTimeout(n) {
         var t = Object.assign({}, root._timeouts);
-        t[n.id] = N.bannerTimeoutMs(root._urgency(n.urgency), n.expireTimeout, Tokens.notifTimeoutMs);
+        t[n.id] = N.bannerTimeoutMs(root._urgency(n.urgency), n.expireTimeout, root._defaultMs);
         root._timeouts = t;
     }
 
@@ -277,7 +281,10 @@ Item {
         root._serial++;
         var b = Object.assign({}, e);
         b.serial = root._serial;
-        if (N.showsBanner(e.urgency, root.focusSource ? root.focusSource.on : false, root.centreOpen || root.controlCentreOpen)) {
+        var bannersOn = root.prefs ? root.prefs.values["notifications.banners"] : true;
+        var muted = root.prefs ? root.prefs.values["notifications.muted"] : [];
+        if (N.bannerAllowed(e, bannersOn, muted)
+                && N.showsBanner(e.urgency, root.focusSource ? root.focusSource.on : false, root.centreOpen || root.controlCentreOpen)) {
             root.banners = N.upsert(root.banners, b);
         } else {
             root.banners = N.removeId(root.banners, e.id);

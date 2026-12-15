@@ -189,6 +189,10 @@ home-manager (`programs.orchard.*`):
 | `nightShift.enable` | `true` | Night Shift: runs hyprsunset and puts its button on Control Centre's Display card. |
 | `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. A default: System Settings > Displays can override it. |
 | `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. A default: System Settings > Displays can override it. |
+| `notifications.banners` | `true` | Show banners for new notifications. Off keeps them in Notification Centre only; critical ones always show. A default: System Settings > Notifications can override it. |
+| `notifications.bannerSeconds` | `5` | Seconds a banner stays (2–30), unless the app asks for less. A default System Settings can override. |
+| `notifications.muted` | `[ ]` | Apps whose banners are off, by desktop entry (or the name they send); their notifications still reach Notification Centre. A default System Settings can override. |
+| `focus.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Focus (Do Not Disturb) on at those local times. A default System Settings > Notifications can override. |
 | `display.autoBrightness` | `false` | Automatic brightness from the ambient light sensor. A default: System Settings can override it (see Settings). |
 | `keyboard.autoBacklight` | `false` | Light the keyboard in low light. A default, like the next ten. |
 | `keyboard.repeatRate` | `25` | Key repeats per second (5–60). |

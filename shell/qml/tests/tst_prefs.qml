@@ -226,4 +226,23 @@ TestCase {
         var t = P.set({}, d, "nightShift.to", "06:30");
         compare(P.exportNix(t, P.resolve(d, t).values), "programs.orchard = {\n  nightShift.schedule = null;\n};\n");
     }
+
+    function test_notificationKeys() {
+        var d = P.defaultsOf([]);
+        compare(d["notifications.banners"], true);
+        compare(d["notifications.bannerSeconds"], 5);
+        compare(d["notifications.muted"].length, 0);
+        compare(P.validate("notifications.bannerSeconds", 1), 2); // clamped
+        compare(P.validate("notifications.bannerSeconds", 30), 30);
+        compare(P.validate("notifications.muted", ["firefox", "firefox"]).length, 1); // de-duplicated
+        compare(P.validate("notifications.muted", [1]), undefined);
+        // Focus's schedule exports like Night Shift's, as one nullable attrset.
+        var f = P.set({}, d, "focus.schedule", true);
+        f = P.set(f, d, "focus.from", "21:30");
+        compare(P.exportNix(f, P.resolve(d, f).values),
+                "programs.orchard = {\n  focus.schedule = { from = \"21:30\"; to = \"07:00\"; };\n};\n");
+        var m = P.set({}, d, "notifications.muted", ["firefox"]);
+        compare(P.exportNix(m, P.resolve(d, m).values),
+                "programs.orchard = {\n  notifications.muted = [ \"firefox\" ];\n};\n");
+    }
 }

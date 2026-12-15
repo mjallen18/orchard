@@ -143,6 +143,7 @@ ShellRoot {
 
     Focus {
         id: focusService
+        prefs: preferencesService
     }
 
     NightShift {
@@ -156,6 +157,7 @@ ShellRoot {
         launcher: launcherService
         windows: windowsService
         focusSource: focusService
+        prefs: preferencesService
         controlCentreOpen: root.anyCcOpen
     }
 
@@ -311,6 +313,8 @@ ShellRoot {
     SettingsWindow {
         id: settingsWindow
         prefs: preferencesService
+        focusState: focusService
+        notifications: notificationsService
         dockState: dockStateService
         desktopState: desktopStateService
         autoBrightness: autoBrightnessService
@@ -323,7 +327,7 @@ ShellRoot {
     IpcHandler {
         target: "settings"
         // pane: wifi, bluetooth, network, vpn, battery, general, appearance,
-        // desktop (or dock), displays, keyboard, trackpad or sound; anything
+        // desktop (or dock), displays, keyboard, trackpad, notifications or sound; anything
         // else keeps the last pane.
         function open(pane: string): void {
             spotlight.open = false;

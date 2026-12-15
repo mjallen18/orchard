@@ -145,4 +145,34 @@ TestCase {
         compare(N.sanitizeBody(undefined), "");
         compare(N.sanitizeBody(5), "");
     }
+
+    function test_bannerAllowed() {
+        var e = { key: "firefox", appName: "Firefox", urgency: "normal" };
+        verify(N.bannerAllowed(e, true, []));
+        verify(!N.bannerAllowed(e, false, []));
+        verify(!N.bannerAllowed(e, true, ["firefox"]));
+        verify(N.bannerAllowed(e, true, ["thunderbird"]));
+        // Critical ones get through both.
+        var c = { key: "firefox", appName: "Firefox", urgency: "critical" };
+        verify(N.bannerAllowed(c, false, ["firefox"]));
+        // No desktop entry: muted by the name the app sends.
+        var n = { key: "", appName: "notify-send", urgency: "normal" };
+        verify(!N.bannerAllowed(n, true, ["notify-send"]));
+    }
+
+    function test_appsOf() {
+        var h = [
+            { key: "firefox", appName: "Firefox", appIcon: "ff", urgency: "normal" },
+            { key: "", appName: "notify-send", appIcon: "", urgency: "normal" },
+            { key: "firefox", appName: "Firefox", appIcon: "ff", urgency: "normal" }
+        ];
+        var a = N.appsOf(h, ["firefox", "gone"]);
+        compare(a.length, 3);
+        compare(a[0].name, "Firefox");
+        verify(a[0].muted);
+        compare(a[1].name, "gone");
+        verify(a[1].muted);
+        compare(a[2].key, "notify-send");
+        verify(!a[2].muted);
+    }
 }

@@ -48,4 +48,16 @@ TestCase {
         compare(A.msToNextMinute(new Date(2026, 0, 1, 12, 0, 59, 500)), 500);
         compare(A.msToNextMinute(new Date(2026, 0, 1, 12, 0, 0, 0)), 60000);
     }
+
+    function test_inWindow() {
+        verify(A.inWindow("09:00", "17:00", 12 * 60));
+        verify(!A.inWindow("09:00", "17:00", 17 * 60));
+        // Across midnight.
+        verify(A.inWindow("22:00", "07:00", 23 * 60));
+        verify(A.inWindow("22:00", "07:00", 6 * 60 + 59));
+        verify(!A.inWindow("22:00", "07:00", 7 * 60));
+        // Empty or bad windows are never in.
+        verify(!A.inWindow("08:00", "08:00", 8 * 60));
+        verify(!A.inWindow("x", "07:00", 60));
+    }
 }

@@ -27,6 +27,7 @@ var SIDEBAR = [
         { id: "trackpad", label: "Trackpad", glyph: "trackpad", tint: "#8e8e93" }
     ],
     [
+        { id: "notifications", label: "Notifications", glyph: "bell", tint: "#ff3b30" },
         { id: "sound", label: "Sound", glyph: "speaker-3", tint: "#ff375f" }
     ]
 ];

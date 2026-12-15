@@ -119,7 +119,18 @@ var SCHEMA = {
     "nightShift.to": {
         type: "time", default: "07:00", nix: "", group: "nightShift.schedule",
         route: "service", service: "nightshift"
-    }
+    },
+    // Notifications and Focus: the notification server and the Focus service
+    // read these. Focus's schedule is a nullable attrset in Nix, like Night
+    // Shift's.
+    "notifications.banners": { type: "bool", default: true, nix: "notifications.banners", route: "shell" },
+    "notifications.bannerSeconds": {
+        type: "int", min: 2, max: 30, default: 5, nix: "notifications.bannerSeconds", route: "shell"
+    },
+    "notifications.muted": { type: "strings", default: [], nix: "notifications.muted", route: "shell" },
+    "focus.schedule": { type: "bool", default: false, nix: "", group: "focus.schedule", route: "shell" },
+    "focus.from": { type: "time", default: "22:00", nix: "", group: "focus.schedule", route: "shell" },
+    "focus.to": { type: "time", default: "07:00", nix: "", group: "focus.schedule", route: "shell" }
 };
 
 // orchard-services' subcommands and their arguments' keys.
@@ -394,14 +405,15 @@ function exportNix(overrides, values) {
             ? "null" : nixValue(v);
         lines.push("  " + s.nix + " = " + lit + ";");
     });
+    // A group is one nullable attrset: `<group>` says whether it is on, and
+    // its `.from` and `.to` siblings are the times.
     groups.forEach(function (g) {
-        if (g === "nightShift.schedule") {
-            var d = defaultsOf([]);
-            var get = function (k) { return vals[k] !== undefined ? vals[k] : d[k]; };
-            lines.push("  " + g + " = " + (get("nightShift.schedule")
-                ? "{ from = " + nixValue(get("nightShift.from")) + "; to = " + nixValue(get("nightShift.to")) + "; }"
-                : "null") + ";");
-        }
+        var d = defaultsOf([]);
+        var base = g.replace(/\.schedule$/, "");
+        var get = function (k) { return vals[k] !== undefined ? vals[k] : d[k]; };
+        lines.push("  " + g + " = " + (get(g)
+            ? "{ from = " + nixValue(get(base + ".from")) + "; to = " + nixValue(get(base + ".to")) + "; }"
+            : "null") + ";");
     });
     var out = "programs.orchard = {\n" + lines.join("\n") + (lines.length ? "\n" : "") + "};\n";
     if (runtime.length)
