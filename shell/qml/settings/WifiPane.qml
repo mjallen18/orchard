@@ -1,13 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
 import Quickshell.Networking
 import "../bar"
 import "../controlcentre"
 import ".."
 import "../lib/icons.js" as Icons
 import "../lib/ccmodel.js" as Model
-import "../lib/settings.js" as St
 
 // System Settings > Wi-Fi: the switch and current network (with Details),
 // Known Networks (connect, auto-join, forget) and Other Networks (connect,
@@ -268,232 +266,19 @@ Column {
         }
     }
 
-    // Details sheet (also "Network Settings…").
     property var sheetHost: null
-    SettingsSheet {
+    WifiDetailsSheet {
         id: details
         parent: root.sheetHost
-        property var net: null
-        property string ip: "—"
-        property string router: "—"
-        property var autojoin: null
-        title: details.net ? details.net.name : ""
-        onDismissed: open = false
-
-        function show(r) {
-            details.net = r;
-            details.ip = "—";
-            details.router = "—";
-            details.autojoin = null;
-            details.open = true;
-            if (r && r.connected && root.device) {
-                detailsProc.command = St.detailsArgs(root.device.name);
-                detailsProc.running = true;
-            }
-            if (r) {
-                autoRead.command = St.autoconnectReadArgs(r.name);
-                autoRead.running = true;
-            }
-        }
-
-        Process {
-            id: detailsProc
-            stdout: StdioCollector {
-                id: detailsOut
-                onStreamFinished: {
-                    var d = St.parseDeviceShow(detailsOut.text);
-                    details.ip = d.ip;
-                    details.router = d.router;
-                }
-            }
-        }
-        Process {
-            id: autoRead
-            stdout: StdioCollector {
-                id: autoOut
-                onStreamFinished: details.autojoin = St.parseAutoconnect(autoOut.text)
-            }
-        }
-        Process {
-            id: autoSet
-        }
-
-        SettingsGroup {
-            SettingsRow {
-                first: true
-                title: "Automatically join this network"
-                MacSwitch {
-                    enabled: details.autojoin !== null
-                    opacity: enabled ? 1 : 0.4
-                    checked: details.autojoin === true
-                    onToggled: {
-                        details.autojoin = !details.autojoin;
-                        autoSet.command = St.autoconnectSetArgs(details.net.name, details.autojoin);
-                        autoSet.running = true;
-                    }
-                }
-            }
-            SettingsRow {
-                visible: details.net !== null && details.net.connected
-                height: visible ? Tokens.setRowHeight : 0
-                title: "IP address"
-                Text {
-                    text: details.ip
-                    color: Tokens.textSecondary
-                    font.family: Tokens.fontFamily
-                    font.pixelSize: Tokens.setFontSize
-                }
-            }
-            SettingsRow {
-                visible: details.net !== null && details.net.connected
-                height: visible ? Tokens.setRowHeight : 0
-                title: "Router"
-                Text {
-                    text: details.router
-                    color: Tokens.textSecondary
-                    font.family: Tokens.fontFamily
-                    font.pixelSize: Tokens.setFontSize
-                }
-            }
-        }
-
-        Item {
-            width: parent.width
-            height: Tokens.setButtonHeight
-            SettingsButton {
-                text: "Forget This Network…"
-                destructive: true
-                onClicked: {
-                    details.open = false;
-                    forget.ask(details.net);
-                }
-            }
-            SettingsButton {
-                anchors.right: parent.right
-                text: "Done"
-                prominent: true
-                onClicked: details.open = false
-            }
-        }
+        device: root.device
+        onForgetRequested: net => forget.ask(net)
     }
-
-    // Forget confirmation.
-    SettingsSheet {
+    WifiForgetSheet {
         id: forget
         parent: root.sheetHost
-        property var net: null
-        title: forget.net ? "Forget Wi-Fi network “" + forget.net.name + "”?" : ""
-        onDismissed: open = false
-
-        function ask(r) {
-            forget.net = r;
-            forget.open = true;
-        }
-
-        Text {
-            width: parent.width
-            wrapMode: Text.Wrap
-            text: "This computer will no longer join this network automatically."
-            color: Tokens.textSecondary
-            font.family: Tokens.fontFamily
-            font.pixelSize: Tokens.setFontSize
-        }
-        Row {
-            anchors.right: parent.right
-            spacing: 8
-            SettingsButton {
-                text: "Cancel"
-                onClicked: forget.open = false
-            }
-            SettingsButton {
-                text: "Forget"
-                prominent: true
-                onClicked: {
-                    if (forget.net)
-                        forget.net.net.forget();
-                    forget.open = false;
-                }
-            }
-        }
     }
-
-    // "Other…": join a hidden network. The password goes to nmcli on stdin.
-    SettingsSheet {
+    WifiHiddenSheet {
         id: hidden
         parent: root.sheetHost
-        title: "Find and join a Wi-Fi network."
-        property string error: ""
-        onDismissed: close()
-
-        function show() {
-            hidden.error = "";
-            ssid.text = "";
-            pass.text = "";
-            hidden.open = true;
-            ssid.focusField();
-        }
-        function close() {
-            pass.text = "";
-            hidden.open = false;
-        }
-
-        Process {
-            id: hiddenProc
-            stdinEnabled: true
-            property string secret: ""
-            onStarted: {
-                write(hiddenProc.secret + "\n");
-                hiddenProc.secret = "";
-            }
-            onExited: (code, status) => {
-                if (code === 0)
-                    hidden.close();
-                else
-                    hidden.error = "Couldn't join “" + ssid.text + "”.";
-            }
-        }
-
-        SettingsField {
-            id: ssid
-            placeholder: "Network Name"
-        }
-        SettingsField {
-            id: pass
-            placeholder: "Password (leave empty for an open network)"
-            secret: true
-            onAccepted: joinHidden.clicked()
-        }
-        Text {
-            visible: hidden.error !== ""
-            width: parent.width
-            text: hidden.error
-            color: Tokens.errorColor
-            font.family: Tokens.fontFamily
-            font.pixelSize: Tokens.setCaptionSize
-        }
-        Row {
-            anchors.right: parent.right
-            spacing: 8
-            SettingsButton {
-                text: "Cancel"
-                onClicked: hidden.close()
-            }
-            SettingsButton {
-                id: joinHidden
-                text: "Join"
-                prominent: true
-                enabled: ssid.text.trim().length > 0 && !hiddenProc.running
-                onClicked: {
-                    var args = St.hiddenJoinArgs(ssid.text);
-                    if (args.length === 0)
-                        return;
-                    hidden.error = "";
-                    hiddenProc.secret = pass.text;
-                    pass.text = "";
-                    hiddenProc.command = args;
-                    hiddenProc.running = true;
-                }
-            }
-        }
     }
 }
