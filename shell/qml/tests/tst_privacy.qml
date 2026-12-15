@@ -28,4 +28,15 @@ TestCase {
         compare(r, { mic: false, camera: true, screen: true });
         compare(P.inUse([link("video-source", "xdpw-stream-3", true)]).camera, false);
     }
+
+    function test_apps() {
+        var l = function (src, name, app) {
+            return { source: src, sourceName: name, targetIsStream: true, targetName: app };
+        };
+        var a = P.apps([l("audio-source", "alsa_input", "Firefox"), l("audio-source", "alsa_input", "Discord"),
+                        l("audio-source", "alsa_input", "Firefox"), l("video-source", "xdph-streaming-0", "OBS")]);
+        compare(a, { mic: ["Discord", "Firefox"], camera: null, screen: ["OBS"] });
+        compare(P.summary(a), "Microphone: Discord, Firefox\nScreen recording: OBS");
+        compare(P.summary(P.apps([])), "");
+    }
 }

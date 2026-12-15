@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Networking
@@ -227,9 +228,14 @@ Item {
         // Privacy: orange while an app has the microphone open, green the
         // camera, purple the screen, as macOS marks them.
         Row {
+            id: privacyDots
             visible: privacy.any
             anchors.verticalCenter: parent.verticalCenter
             spacing: Tokens.privacyDotGap
+            HoverHandler {
+                id: dotsHover
+                margin: 6
+            }
             Repeater {
                 model: [
                     { on: privacy.mic, color: Tokens.privacyMic },
@@ -269,6 +275,57 @@ Item {
                 anchors.margins: -6
                 hoverEnabled: true
                 onClicked: root.notificationCentreRequested()
+            }
+        }
+    }
+
+    // Which apps are behind the dots: a small blurred label under the bar
+    // after the pointer rests on them. A layer-shell window, as the bar's
+    // menus, because the bar window would clip it; it takes no input.
+    Timer {
+        id: tipDelay
+        interval: Tokens.dockTooltipDelayMs
+        running: dotsHover.hovered && privacy.any
+    }
+    PanelWindow {
+        id: privacyTip
+        // qmllint disable missing-property
+        screen: root.QsWindow.window ? root.QsWindow.window.screen : null
+        // qmllint enable missing-property
+        visible: dotsHover.hovered && !tipDelay.running && privacy.any && privacy.summary !== ""
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "orchard-menu"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
+        anchors {
+            top: true
+            left: true
+        }
+        // qmllint disable missing-property
+        margins {
+            top: Tokens.barHeight + Tokens.menuTopGap
+            left: Math.max(0, privacyDots.mapToItem(null, 0, 0).x + privacyDots.width / 2 - privacyTip.implicitWidth / 2)
+        }
+        // qmllint enable missing-property
+        implicitWidth: tipText.implicitWidth + Tokens.dockTooltipPadX * 2
+        implicitHeight: tipText.implicitHeight + Tokens.dockTooltipPadX
+
+        Rectangle {
+            anchors.fill: parent
+            color: Tokens.menuTint
+            border.width: 1
+            border.color: Tokens.ccRim
+            radius: Tokens.menuRadius
+            Text {
+                id: tipText
+                anchors.centerIn: parent
+                text: privacy.summary
+                horizontalAlignment: Text.AlignLeft
+                color: Tokens.textPrimary
+                font.family: Tokens.fontFamily
+                font.pixelSize: Tokens.panelFontSize
             }
         }
     }
