@@ -4,9 +4,11 @@ import Quickshell
 import ".."
 import "../controlcentre"
 import "../lib/calendar.js" as Cal
+import "../lib/datetime.js" as D
 
 // macOS's Calendar widget for Notification Centre: this month, today circled
-// in red. Weeks start on the locale's first day.
+// in red. Weeks start on the first day chosen in System Settings > Language
+// & Region (preferences key region.firstWeekday), else the locale's.
 GlassModule {
     id: root
 
@@ -16,7 +18,8 @@ GlassModule {
     }
 
     readonly property date now: clock.date
-    readonly property int firstDay: Qt.locale().firstDayOfWeek
+    property var prefs: null
+    readonly property int firstDay: D.firstDay(root.prefs ? root.prefs.values["region.firstWeekday"] : "auto", Qt.locale().firstDayOfWeek)
     readonly property var weeks: Cal.monthGrid(root.now.getFullYear(), root.now.getMonth(), root.firstDay, root.now)
 
     radius: Tokens.notifRadius

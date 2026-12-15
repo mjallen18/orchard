@@ -18,6 +18,8 @@ var SIDEBAR = [
     ],
     [
         { id: "general", label: "General", glyph: "gear", tint: "#8e8e93" },
+        { id: "datetime", label: "Date & Time", glyph: "clock", tint: "#0a84ff" },
+        { id: "language", label: "Language & Region", glyph: "globe", tint: "#0a84ff" },
         { id: "appearance", label: "Appearance", glyph: "appearance", tint: "#1c1c1e" },
         { id: "desktop", label: "Desktop & Dock", glyph: "dock", tint: "#636366" },
         { id: "displays", label: "Displays", glyph: "sun", tint: "#0a84ff" }
@@ -47,6 +49,10 @@ function pane(name, current) {
     var n = String(name || "").toLowerCase().replace(/[^a-z]/g, "");
     if (n === "dock")
         n = "desktop";
+    else if (n === "dateandtime" || n === "time")
+        n = "datetime";
+    else if (n === "languageregion" || n === "languageandregion" || n === "region")
+        n = "language";
     var ids = paneIds();
     if (ids.indexOf(n) >= 0)
         return n;

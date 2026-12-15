@@ -5,7 +5,7 @@ Hyprland. It is a
 Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
 Mission Control, a System Settings window (Wi-Fi, Bluetooth, Network, VPN,
 Battery, General, Appearance, Desktop & Dock, Displays, Keyboard, Trackpad,
-Printers, Sound),
+Printers, Date & Time, Language & Region, Sound),
 notifications (Notification Centre, opened from the clock, has a month
 calendar), lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
@@ -205,6 +205,11 @@ home-manager (`programs.orchard.*`):
 | `trackpad.tapToClick` | `true` | A tap on the trackpad clicks. |
 | `trackpad.naturalScroll` | `true` | Trackpad content follows the fingers. |
 | `mouse.naturalScroll` | `false` | Natural scrolling for mice. |
+| `clock.hour24` | `false` | The menu-bar clock in 24-hour time. A default System Settings > Date & Time can override. |
+| `clock.showWeekday` | `true` | The day of the week in the menu-bar clock. |
+| `clock.showDate` | `true` | The month and day in the menu-bar clock. |
+| `clock.showSeconds` | `false` | Seconds in the menu-bar clock. |
+| `region.firstWeekday` | `"auto"` | First day of the week in Notification Centre's calendar: `"auto"` (the system locale's), `"sunday"`, `"monday"` or `"saturday"`. A default System Settings > Language & Region can override. |
 | `dock.pins` | Nautilus, Firefox, Ghostty, VSCodium, Vesktop, Claude, Thunderbird | Desktop entry ids pinned to the Dock, left to right. |
 | `dock.magnify` | `false` | Magnify Dock icons under the pointer. |
 | `dock.autohide` | `false` | Hide the Dock until the pointer reaches the bottom edge. |
@@ -371,9 +376,10 @@ comes from PipeWire, so a camera an app opens directly through
 
 Status and app icons come from the icon theme you configure (Adwaita by
 default, WhiteSur for apps) and are resolved at build time; none are vendored,
-and each theme keeps its own licence. Eight icons shipped here are CC0:
+and each theme keeps its own licence. Fourteen icons shipped here are CC0:
 `control-centre.svg`, `lock.svg`, `screenshot.svg`, `gear.svg`,
-`appearance.svg`, `dock.svg`, `keyboard.svg` and `trackpad.svg`.
+`appearance.svg`, `dock.svg`, `keyboard.svg`, `trackpad.svg`, `bell.svg`,
+`caffeine.svg`, `night-shift.svg`, `printer.svg`, `clock.svg` and `globe.svg`.
 
 ## Disclaimer
 

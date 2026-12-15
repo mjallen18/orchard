@@ -215,6 +215,8 @@ FloatingWindow {
                         trackpad: trackpadPane,
                         notifications: notificationsPane,
                         printers: printersPane,
+                        datetime: dateTimePane,
+                        language: languagePane,
                         sound: soundPane
                     })[root.pane] || generalPane
             }
@@ -250,6 +252,22 @@ FloatingWindow {
                 active: true
                 sheetHost: sheets
                 vpn: root.vpn
+            }
+        }
+        Component {
+            id: dateTimePane
+            DateTimePane {
+                active: true
+                sheetHost: sheets
+                prefs: root.prefs
+            }
+        }
+        Component {
+            id: languagePane
+            LanguagePane {
+                active: true
+                sheetHost: sheets
+                prefs: root.prefs
             }
         }
         Component {

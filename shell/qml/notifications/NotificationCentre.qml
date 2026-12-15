@@ -16,6 +16,8 @@ PanelWindow {
 
     // The Notifications service.
     property var notifications: null
+    // services/Preferences.qml: the calendar's first day of the week.
+    property var prefs: null
     property bool open: false
 
     // What is rendered. While the pointer is inside the panel this is a frozen
@@ -271,6 +273,7 @@ PanelWindow {
 
                     CalendarWidget {
                         width: list.width
+                        prefs: root.prefs
                     }
 
                     Text {

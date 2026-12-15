@@ -21,6 +21,8 @@ PanelWindow {
     property var wifi: null
     // The shared Bluetooth service (services/BluetoothDevices.qml).
     property var bt: null
+    // services/Preferences.qml: the clock's look.
+    property var prefs: null
     // Set from the wallpaper's brightness under the bar.
     property bool textDark: false
     readonly property color fg: textDark ? Tokens.barTextDarkColor : Tokens.barTextLightColor
@@ -133,6 +135,7 @@ PanelWindow {
             vpn: bar.vpn
             wifi: bar.wifi
             bt: bar.bt
+            prefs: bar.prefs
             fg: bar.fg
             hover: bar.hover
             onPickerRequested: name => bar.pickerRequested(name)

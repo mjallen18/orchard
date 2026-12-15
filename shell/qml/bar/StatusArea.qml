@@ -70,6 +70,7 @@ Item {
 
     // services/BluetoothDevices (shell.qml).
     property var bt: null
+    property var prefs: null
 
     // services/Wifi (shell.qml).
     property var wifi: null
@@ -255,6 +256,7 @@ Item {
 
         Clock {
             id: clock
+            prefs: root.prefs
             anchors.verticalCenter: parent.verticalCenter
             color: root.fg
 

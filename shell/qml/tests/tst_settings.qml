@@ -14,7 +14,10 @@ TestCase {
         compare(St.pane("nope", "battery"), "battery");
         compare(St.paneTitle("bluetooth"), "Bluetooth");
         compare(St.paneTitle("desktop"), "Desktop & Dock");
-        compare(St.paneIds().length, 14);
+        compare(St.paneIds().length, 16);
+        compare(St.pane("Date & Time"), "datetime");
+        compare(St.pane("language-region"), "language");
+        compare(St.paneTitle("language"), "Language & Region");
         compare(St.pane("Printers"), "printers");
         compare(St.paneTitle("printers"), "Printers");
         compare(St.pane("VPN"), "vpn");

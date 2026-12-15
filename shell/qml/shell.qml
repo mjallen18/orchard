@@ -193,6 +193,7 @@ ShellRoot {
     NotificationCentre {
         id: nc
         notifications: notificationsService
+        prefs: preferencesService
         onOpenChanged: if (open) {
             spotlight.open = false;
             root.closeControlCentres();
@@ -356,7 +357,7 @@ ShellRoot {
     IpcHandler {
         target: "settings"
         // pane: wifi, bluetooth, network, vpn, battery, general, appearance,
-        // desktop (or dock), displays, keyboard, trackpad, printers, notifications or sound; anything
+        // desktop (or dock), displays, keyboard, trackpad, printers, datetime, language, notifications or sound; anything
         // else keeps the last pane.
         function open(pane: string): void {
             spotlight.open = false;
@@ -437,6 +438,7 @@ ShellRoot {
                 vpn: vpnService
                 wifi: wifiService
                 bt: btService
+                prefs: preferencesService
                 textDark: wallpaper.barTextDark
                 notificationCentreOpen: nc.open
                 onPickerRequested: name => {

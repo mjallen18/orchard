@@ -489,6 +489,38 @@ in
       default = false;
       description = "Natural scrolling for mouse wheels.";
     };
+    clock = {
+      hour24 = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "The menu-bar clock in 24-hour time (System Settings > Date & Time).";
+      };
+      showWeekday = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "The day of the week in the menu-bar clock.";
+      };
+      showDate = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "The month and day in the menu-bar clock.";
+      };
+      showSeconds = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Seconds in the menu-bar clock.";
+      };
+    };
+    region.firstWeekday = lib.mkOption {
+      type = lib.types.enum [
+        "auto"
+        "sunday"
+        "monday"
+        "saturday"
+      ];
+      default = "auto";
+      description = "First day of the week in Notification Centre's calendar; auto follows the system locale (System Settings > Language & Region).";
+    };
     dock = {
       pins = lib.mkOption {
         type = lib.types.listOf lib.types.str;
@@ -674,6 +706,11 @@ in
                 wallpaper = if cfg.wallpaper == null then "" else "${cfg.wallpaper}";
                 "display.autoBrightness" = cfg.display.autoBrightness;
                 "keyboard.autoBacklight" = cfg.keyboard.autoBacklight;
+                "clock.hour24" = cfg.clock.hour24;
+                "clock.showWeekday" = cfg.clock.showWeekday;
+                "clock.showDate" = cfg.clock.showDate;
+                "clock.showSeconds" = cfg.clock.showSeconds;
+                "region.firstWeekday" = cfg.region.firstWeekday;
                 "dock.pins" = cfg.dock.pins;
                 "dock.magnify" = cfg.dock.magnify;
                 "dock.autohide" = cfg.dock.autohide;

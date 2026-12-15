@@ -32,6 +32,16 @@ var SCHEMA = {
                   "claude-desktop", "thunderbird"],
         nix: "dock.pins", route: "shell"
     },
+    // The menu-bar clock (System Settings > Date & Time) and the calendar's
+    // week start (Language & Region).
+    "clock.hour24": { type: "bool", default: false, nix: "clock.hour24", route: "shell" },
+    "clock.showWeekday": { type: "bool", default: true, nix: "clock.showWeekday", route: "shell" },
+    "clock.showDate": { type: "bool", default: true, nix: "clock.showDate", route: "shell" },
+    "clock.showSeconds": { type: "bool", default: false, nix: "clock.showSeconds", route: "shell" },
+    "region.firstWeekday": {
+        type: "enum", values: ["auto", "sunday", "monday", "saturday"], default: "auto",
+        nix: "region.firstWeekday", route: "shell"
+    },
     "dock.magnify": { type: "bool", default: false, nix: "dock.magnify", route: "shell" },
     "dock.autohide": { type: "bool", default: false, nix: "dock.autohide", route: "shell" },
     "dock.iconSize": { type: "int", min: 32, max: 80, default: 48, nix: "dock.iconSize", route: "shell" },
