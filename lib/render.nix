@@ -131,6 +131,7 @@ in
       notch,
       wallpaper,
       nebulaNetworks ? [ ],
+      caffeineApps ? [ ],
     }:
     let
       n =
@@ -163,6 +164,8 @@ in
           }
           // Nebula VPN networks ([{name, device}]) from services.nebula.networks.
           readonly property var nebulaNetworks: ${builtins.toJSON nebulaNetworks}
+          // Window classes that switch Caffeine on while one is open.
+          readonly property var caffeineApps: ${builtins.toJSON caffeineApps}
       }
     '';
 }

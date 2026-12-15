@@ -16,4 +16,6 @@ QtObject {
     readonly property string wallpaper: ""
     // Nebula VPN networks ([{name, device}]) from services.nebula.networks.
     readonly property var nebulaNetworks: []
+    // Window classes that switch Caffeine on while one is open.
+    readonly property var caffeineApps: []
 }

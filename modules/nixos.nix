@@ -25,6 +25,7 @@ let
       loginUser = cfg.user;
       inherit (cfg) displayName notch wallpaper;
       inherit nebulaNetworks;
+      caffeineApps = cfg.caffeine.apps;
     };
     icons = icons.resolveIcons {
       inherit pkgs;
@@ -65,6 +66,21 @@ in
       type = lib.types.listOf lib.types.attrs;
       default = render.defaultMonitors;
       description = "Monitor rules for the session's and the greeter's Hyprland configs.";
+    };
+
+    caffeine.apps = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [
+        "mpv"
+        "steam"
+      ];
+      description = ''
+        Window classes (as `hyprctl clients` shows them, matched
+        case-insensitively) that keep the screen from dimming, locking or
+        sleeping while one of their windows is open. The Caffeine switch in
+        Control Centre does the same by hand.
+      '';
     };
 
     notch = lib.mkOption {
