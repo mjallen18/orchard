@@ -8,6 +8,7 @@ import "../controlcentre"
 import "../services"
 import "../lib/spotlight.js" as S
 import "../lib/clipboard.js" as C
+import "../lib/settings.js" as St
 
 // Spotlight (⌘Space): a full-screen transparent layer on the focused monitor
 // holding one glass card. The layer rule blurs only non-transparent pixels, so
@@ -29,7 +30,9 @@ PanelWindow {
     property string selectedId: ""
 
     readonly property var q: S.classify(field.text)
-    readonly property var sections: S.sections(root.q, root.appItems(), calculator.result || null, fileSearch.files, root.clipItems)
+    readonly property var sections: S.sections(root.q, root.appItems(), calculator.result || null, fileSearch.files, root.clipItems, root.panes)
+    // System Settings panes matching the text (lib/settings.js keywords).
+    readonly property var panes: S.rankPanes([].concat.apply([], St.SIDEBAR), field.text, Tokens.spotlightMaxPanes)
     // Clipboard history items while the query is "clip ..." (else null).
     readonly property var clipItems: {
         var f = C.trigger(field.text);
@@ -106,6 +109,8 @@ PanelWindow {
         return S.appRows(root.apps, root.allEntries).map(a => ({
                     key: a.key,
                     name: a.name,
+                    score: a.score,
+                    alias: a.alias,
                     icon: root.windows ? String(root.windows.iconFor(a.key)) : ""
                 }));
     }
@@ -143,6 +148,8 @@ PanelWindow {
             root.launcher.activate(p);
         else if (item.kind === "clip")
             root.clipboard.copy(p);
+        else if (item.kind === "pane")
+            Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", p]);
         else if (item.kind === "clipoff")
             Quickshell.execDetached(["qs", "ipc", "call", "settings", "open", "privacy"]);
         else if (item.kind === "maths")

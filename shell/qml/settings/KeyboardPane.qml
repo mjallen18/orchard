@@ -82,7 +82,7 @@ Column {
         width: parent.width
         wrapMode: Text.Wrap
         leftPadding: 4
-        text: "Keyboard layouts come from services.xserver.xkb in the NixOS configuration."
+        text: "Keyboard layouts (input sources) aren't changed here: they are part of the system configuration, so ask whoever set up this computer. On NixOS they are services.xserver.xkb."
         color: Tokens.textSecondary
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.setCaptionSize

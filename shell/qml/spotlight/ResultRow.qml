@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import ".."
+import "../settings"
 
 // One Spotlight result: icon, label and detail on a rounded pill that turns
 // accent blue while selected. `item` is a lib/spotlight.js result item.
@@ -39,16 +40,29 @@ Item {
         color: root.selected ? Tokens.spotlightSelectionColor : "transparent"
     }
 
-    Image {
+    Item {
         id: icon
         x: Tokens.spotlightRowPadding
         anchors.verticalCenter: parent.verticalCenter
         width: root.iconSize
         height: root.iconSize
-        sourceSize.width: root.iconSize
-        sourceSize.height: root.iconSize
-        source: root.iconSource
-        asynchronous: true
+
+        Image {
+            anchors.fill: parent
+            visible: root.kind !== "pane"
+            sourceSize.width: root.iconSize
+            sourceSize.height: root.iconSize
+            source: root.kind !== "pane" ? root.iconSource : ""
+            asynchronous: true
+        }
+        // A Settings pane shows its sidebar tile.
+        SettingsTile {
+            visible: root.kind === "pane"
+            anchors.centerIn: parent
+            size: Math.round(root.iconSize * 0.84)
+            glyph: root.kind === "pane" ? root.item.glyph : ""
+            tint: root.kind === "pane" ? root.item.tint : "transparent"
+        }
     }
 
     Column {

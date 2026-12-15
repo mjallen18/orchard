@@ -5,34 +5,52 @@
 
 var DASH = "—";
 
-// The sidebar, in macOS 27's grouping. `glyph` is an icon slot (../icons).
+// The sidebar, in macOS 27's grouping. `glyph` is an icon slot (../icons);
+// `keywords` are what Spotlight also finds the pane by (lib/spotlight.js).
 var SIDEBAR = [
     [
-        { id: "wifi", label: "Wi-Fi", glyph: "wifi-3", tint: "#0a84ff" },
-        { id: "bluetooth", label: "Bluetooth", glyph: "bluetooth-on", tint: "#0a84ff" },
-        { id: "network", label: "Network", glyph: "network", tint: "#0a84ff" },
-        { id: "vpn", label: "VPN", glyph: "lock", tint: "#0a84ff" }
+        { id: "wifi", label: "Wi-Fi", glyph: "wifi-3", tint: "#0a84ff",
+          keywords: ["wifi", "wireless", "internet"] },
+        { id: "bluetooth", label: "Bluetooth", glyph: "bluetooth-on", tint: "#0a84ff",
+          keywords: ["headphones", "pair", "devices", "wireless"] },
+        { id: "network", label: "Network", glyph: "network", tint: "#0a84ff",
+          keywords: ["ethernet", "internet", "ip address"] },
+        { id: "vpn", label: "VPN", glyph: "lock", tint: "#0a84ff",
+          keywords: ["tunnel", "remote"] }
     ],
     [
-        { id: "battery", label: "Battery", glyph: "battery-full", tint: "#30d158" }
+        { id: "battery", label: "Battery", glyph: "battery-full", tint: "#30d158",
+          keywords: ["power", "energy saver", "low power mode", "sleep", "charge"] }
     ],
     [
-        { id: "general", label: "General", glyph: "gear", tint: "#8e8e93" },
-        { id: "datetime", label: "Date & Time", glyph: "clock", tint: "#0a84ff" },
-        { id: "language", label: "Language & Region", glyph: "globe", tint: "#0a84ff" },
-        { id: "appearance", label: "Appearance", glyph: "appearance", tint: "#1c1c1e" },
-        { id: "desktop", label: "Desktop & Dock", glyph: "dock", tint: "#636366" },
-        { id: "displays", label: "Displays", glyph: "sun", tint: "#0a84ff" }
+        { id: "general", label: "General", glyph: "gear", tint: "#8e8e93",
+          keywords: ["about this mac", "software update", "update", "storage", "disk", "memory", "computer name", "version"] },
+        { id: "datetime", label: "Date & Time", glyph: "clock", tint: "#0a84ff",
+          keywords: ["clock", "time zone", "timezone", "24-hour", "date"] },
+        { id: "language", label: "Language & Region", glyph: "globe", tint: "#0a84ff",
+          keywords: ["region", "locale", "first day of the week"] },
+        { id: "appearance", label: "Appearance", glyph: "appearance", tint: "#1c1c1e",
+          keywords: ["dark mode", "light mode", "accent colour", "accent color", "theme", "fonts", "text size", "pointer", "cursor"] },
+        { id: "desktop", label: "Desktop & Dock", glyph: "dock", tint: "#636366",
+          keywords: ["wallpaper", "background", "hot corners", "magnification"] },
+        { id: "displays", label: "Displays", glyph: "sun", tint: "#0a84ff",
+          keywords: ["brightness", "resolution", "refresh rate", "night shift", "monitor", "screen"] }
     ],
     [
-        { id: "keyboard", label: "Keyboard", glyph: "keyboard", tint: "#8e8e93" },
-        { id: "trackpad", label: "Trackpad", glyph: "trackpad", tint: "#8e8e93" },
-        { id: "printers", label: "Printers", glyph: "printer", tint: "#8e8e93" }
+        { id: "keyboard", label: "Keyboard", glyph: "keyboard", tint: "#8e8e93",
+          keywords: ["key repeat", "typing", "layout", "input sources"] },
+        { id: "trackpad", label: "Trackpad", glyph: "trackpad", tint: "#8e8e93",
+          keywords: ["mouse", "scrolling", "natural scrolling", "tap to click", "tracking speed"] },
+        { id: "printers", label: "Printers", glyph: "printer", tint: "#8e8e93",
+          keywords: ["printer", "print", "printing"] }
     ],
     [
-        { id: "notifications", label: "Notifications", glyph: "bell", tint: "#ff3b30" },
-        { id: "sound", label: "Sound", glyph: "speaker-3", tint: "#ff375f" },
-        { id: "privacy", label: "Privacy & Security", glyph: "shield", tint: "#0a84ff" }
+        { id: "notifications", label: "Notifications", glyph: "bell", tint: "#ff3b30",
+          keywords: ["do not disturb", "banners", "alerts"] },
+        { id: "sound", label: "Sound", glyph: "speaker-3", tint: "#ff375f",
+          keywords: ["volume", "audio", "speakers", "output", "input", "microphone", "mute"] },
+        { id: "privacy", label: "Privacy & Security", glyph: "shield", tint: "#0a84ff",
+          keywords: ["security", "firewall", "camera", "microphone", "screen recording", "clipboard", "fingerprint", "encryption", "filevault", "lock screen"] }
     ]
 ];
 

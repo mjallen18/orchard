@@ -162,7 +162,7 @@ Column {
         SettingsRow {
             first: true
             height: Tokens.setRowHeight + 18
-            title: "Nix store"
+            title: "System disk"
             subtitle: St.storageLabel(root.df)
             Rectangle {
                 width: 200
@@ -188,7 +188,7 @@ Column {
             subtitle: "Built " + root.nixos.build
         }
         SettingsRow {
-            title: "Nixpkgs revision"
+            title: "Software revision"
             Value {
                 text: root.nixos.nixpkgs
                 font.family: "monospace"
@@ -209,7 +209,7 @@ Column {
         width: parent.width
         wrapMode: Text.Wrap
         leftPadding: 4
-        text: "To update, run nixos-rebuild with an updated flake."
+        text: "Updates aren't installed from here. NixOS rebuilds the whole system, apps included, from its configuration, so whoever set up this computer updates it: from a terminal with nixos-rebuild switch --upgrade, or for a flake, nix flake update and then nixos-rebuild switch."
         color: Tokens.textSecondary
         font.family: Tokens.fontFamily
         font.pixelSize: Tokens.setCaptionSize

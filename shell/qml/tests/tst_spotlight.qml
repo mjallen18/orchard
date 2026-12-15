@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../lib/spotlight.js" as S
+import "../lib/settings.js" as St
 
 TestCase {
     name: "Spotlight"
@@ -148,5 +149,77 @@ TestCase {
         compare(rows.length, 1); compare(rows[0].name, "Firefox");
         var secs = S.sections(S.classify("fire"), rows.map(function (r) { return {key: r.key, name: r.name, icon: ""}; }), null, []);
         compare(secs[0].items[0].label, "Firefox");
+    }
+    function test_macNames() {
+        var apps = [
+            {key: "org.gnome.Nautilus", name: "Files", genericName: "", keywords: ["folder"], exec: "nautilus --new-window"},
+            {key: "firefox", name: "Firefox", genericName: "Web Browser", keywords: [], exec: "firefox %u"},
+            {key: "orchard-settings", name: "System Settings", genericName: "Settings", keywords: [], exec: "qs ipc call settings open last"},
+            {key: "org.gnome.TextEditor", name: "Text Editor", genericName: "", keywords: [], exec: "gnome-text-editor %U"},
+            {key: "com.mitchellh.ghostty", name: "Ghostty", genericName: "", keywords: ["terminal"], exec: "ghostty"},
+            {key: "finderz", name: "Finderz", genericName: "", keywords: [], exec: "finderz"}];
+        var now = 1000000000;
+        var r = S.rankApps(apps, "finder", {}, now, 10);
+        compare(ids(r), ["finderz", "org.gnome.Nautilus"]);
+        compare(r[0].alias, ""); compare(r[1].alias, "Finder");
+        compare(ids(S.rankApps(apps, "safari", {}, now, 10)), ["firefox"]);
+        compare(ids(S.rankApps(apps, "system preferences", {}, now, 10)), ["orchard-settings"]);
+        compare(ids(S.rankApps(apps, "preferences", {}, now, 10)), ["orchard-settings"]);
+        compare(ids(S.rankApps(apps, "textedit", {}, now, 10)), ["org.gnome.TextEditor"]);
+        // The app's own name still beats a Mac alias, and terminal apps
+        // get the alias over their keyword.
+        var t = S.rankApps(apps, "terminal", {}, now, 10);
+        compare(ids(t), ["com.mitchellh.ghostty"]); compare(t[0].alias, "Terminal");
+        // Too short for aliases: "fi" doesn't pull in Finder's stand-ins by alias.
+        S.rankApps(apps, "fi", {}, now, 10).forEach(function (x) { compare(x.alias, ""); });
+        compare(S.rankApps(apps, "saf", {}, now, 10)[0].alias, "Safari");
+        var rows = S.appRows(r, apps);
+        compare(rows[1].alias, "Finder");
+        var secs = S.sections(S.classify("finder"), [{key: "n", name: "Files", icon: "", score: 250, alias: "Finder"}], null, []);
+        compare(secs[0].items[0].detail, "Application · Finder on a Mac");
+        secs = S.sections(S.classify("files"), [{key: "n", name: "Files", icon: "", score: 400, alias: ""}], null, []);
+        compare(secs[0].items[0].detail, "Application");
+    }
+    function test_rankPanes() {
+        var panes = [].concat.apply([], St.SIDEBAR);
+        function pids(q) { return S.rankPanes(panes, q, 3).map(function (p) { return p.id; }); }
+        compare(pids("wifi")[0], "wifi");
+        compare(pids("wi-fi")[0], "wifi");
+        compare(pids("keyboard")[0], "keyboard");
+        compare(pids("dark mode"), ["appearance"]);
+        compare(pids("wallpaper"), ["desktop"]);
+        compare(pids("dock"), ["desktop"]);
+        compare(pids("software update"), ["general"]);
+        compare(pids("volume"), ["sound"]);
+        compare(pids("microphone").sort(), ["privacy", "sound"]);
+        compare(pids("w"), []);
+        compare(pids(""), []);
+        compare(pids("zzzz"), []);
+        compare(S.rankPanes(panes, "s", 3).length, 0);
+        verify(S.rankPanes(panes, "o", 3).length <= 3);
+        var p = S.rankPanes(panes, "wifi", 3)[0];
+        compare(p.label, "Wi-Fi"); compare(p.glyph, "wifi-3");
+        // Every pane has keywords to be found by.
+        panes.forEach(function (x) { verify(x.keywords && x.keywords.length > 0, x.id); });
+    }
+    function test_sectionsPanes() {
+        var wifi = S.rankPanes([].concat.apply([], St.SIDEBAR), "wifi", 3);
+        var s = S.sections(S.classify("wifi"), [], null, [], null, wifi);
+        compare(s[0].title, "Top Hit");
+        compare(s[0].items[0].id, "pane:wifi"); compare(s[0].items[0].kind, "pane");
+        compare(s[0].items[0].payload, "wifi"); compare(s[0].items[0].detail, "System Settings");
+        // A better-matching app keeps Top Hit; the pane goes under System Settings.
+        var app = [{key: "k", name: "Keyboard Tool", icon: "", score: 400}];
+        var kb = [{id: "keyboard", label: "Keyboard", glyph: "keyboard", tint: "#000", score: 400}];
+        s = S.sections(S.classify("keyboard"), app, null, [], null, kb);
+        compare(s.map(function (x) { return x.title; }), ["Top Hit", "System Settings", "Search the Web"]);
+        compare(s[0].items[0].id, "app:k"); compare(s[1].items[0].id, "pane:keyboard");
+        // A weaker app match loses Top Hit to the pane.
+        app[0].score = 200;
+        s = S.sections(S.classify("keyboard"), app, null, [], null, kb);
+        compare(s[0].items[0].id, "pane:keyboard"); compare(s[1].title, "Applications");
+        // A URL still wins, and the clipboard view hides panes.
+        compare(S.sections(S.classify("nixos.org"), [], null, [], null, kb)[0].items[0].kind, "url");
+        compare(S.sections(S.classify("clip x"), [], null, [], [], kb), []);
     }
 }

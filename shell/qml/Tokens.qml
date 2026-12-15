@@ -266,6 +266,7 @@ QtObject {
     readonly property int spotlightTopHitIconSize: 40
     readonly property int spotlightSectionFont: 11
     readonly property int spotlightMaxApps: 5
+    readonly property int spotlightMaxPanes: 3
     readonly property int spotlightMaxFiles: 6
     readonly property int spotlightRadius: 26
     readonly property int spotlightDebounceMs: 60
