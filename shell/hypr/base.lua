@@ -434,8 +434,23 @@ local function poll_drag(p)
     end
 end
 
+-- Whether the pointer is inside window w's box.
+local function over(w)
+    local c = hl.get_cursor_pos()
+    if not c then return false end
+    local at, size = w.at, w.size
+    return c.x >= at.x and c.x < at.x + size.x and c.y >= at.y and c.y < at.y + size.y
+end
+
 hl.bind("mouse:272", function()
     local w = hl.get_active_window()
+    -- Clicking a window raises it: follow_mouse has focused it already, but
+    -- focus alone leaves a floating window behind the one covering it. Only
+    -- when the pointer is in its box, so a click on the bar or Dock (which
+    -- leave the focus where it was) does not bring the old window forward.
+    if w and w.floating and over(w) then
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = w }))
+    end
     pressed = (w and w.floating) and { addr = w.address, at = w.at, size = w.size } or nil
     if pressed then hl.timer(poll_drag(pressed), { timeout = POLL_MS, type = "oneshot" }) end
 end, { non_consuming = true, ignore_mods = true })
