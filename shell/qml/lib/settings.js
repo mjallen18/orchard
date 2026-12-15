@@ -31,7 +31,8 @@ var SIDEBAR = [
     ],
     [
         { id: "notifications", label: "Notifications", glyph: "bell", tint: "#ff3b30" },
-        { id: "sound", label: "Sound", glyph: "speaker-3", tint: "#ff375f" }
+        { id: "sound", label: "Sound", glyph: "speaker-3", tint: "#ff375f" },
+        { id: "privacy", label: "Privacy & Security", glyph: "shield", tint: "#0a84ff" }
     ]
 ];
 
@@ -51,6 +52,8 @@ function pane(name, current) {
         n = "desktop";
     else if (n === "dateandtime" || n === "time")
         n = "datetime";
+    else if (n === "privacysecurity" || n === "security")
+        n = "privacy";
     else if (n === "languageregion" || n === "languageandregion" || n === "region")
         n = "language";
     var ids = paneIds();

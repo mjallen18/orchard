@@ -403,7 +403,7 @@ QtObject {
 
     // System Settings window (all "tune" until measured against macOS 27).
     readonly property int setWidth: 715 // tune
-    readonly property int setHeight: 660 // tune
+    readonly property int setHeight: 700 // tune
     readonly property color setWindowFill: dark ? "#1e1e1e" : "#f0f0f0" // tune
     readonly property int setSidebarWidth: 215 // tune
     // The macOS 27 sidebar floats inside the window, inset and rounded.

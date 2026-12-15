@@ -5,7 +5,7 @@ Hyprland. It is a
 Quickshell-based menu bar, Dock, Control Centre, Spotlight, app switcher,
 Mission Control, a System Settings window (Wi-Fi, Bluetooth, Network, VPN,
 Battery, General, Appearance, Desktop & Dock, Displays, Keyboard, Trackpad,
-Printers, Date & Time, Language & Region, Sound),
+Printers, Date & Time, Language & Region, Privacy & Security, Sound),
 notifications (Notification Centre, opened from the clock, has a month
 calendar), lock screen and login screen, plus an optional macOS look for
 GTK/Qt apps. It ships as a NixOS module (greetd, UWSM, system packages) and a
@@ -372,14 +372,23 @@ A dot after the Control Centre button shows an app is using the microphone
 comes from PipeWire, so a camera an app opens directly through
 `/dev/video*` doesn't show.
 
+System Settings > Privacy & Security shows the same, with the apps' names, and
+read-only facts about the machine: disk encryption (LUKS), the firewall
+(NixOS's `firewall.service`), when the screen locks, and enrolled
+fingerprints. It also lists the answers apps got when a desktop portal asked
+for the camera, microphone, location, screen capture or background activity
+(the portal permission store, so mainly sandboxed apps), and Remove forgets
+one so the portal asks again. It changes nothing else: there is no switch
+that turns a device off.
+
 ## Icons
 
 Status and app icons come from the icon theme you configure (Adwaita by
 default, WhiteSur for apps) and are resolved at build time; none are vendored,
-and each theme keeps its own licence. Fourteen icons shipped here are CC0:
+and each theme keeps its own licence. Fifteen icons shipped here are CC0:
 `control-centre.svg`, `lock.svg`, `screenshot.svg`, `gear.svg`,
 `appearance.svg`, `dock.svg`, `keyboard.svg`, `trackpad.svg`, `bell.svg`,
-`caffeine.svg`, `night-shift.svg`, `printer.svg`, `clock.svg` and `globe.svg`.
+`caffeine.svg`, `night-shift.svg`, `printer.svg`, `clock.svg`, `globe.svg` and `shield.svg`.
 
 ## Disclaimer
 

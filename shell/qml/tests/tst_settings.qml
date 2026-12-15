@@ -14,7 +14,9 @@ TestCase {
         compare(St.pane("nope", "battery"), "battery");
         compare(St.paneTitle("bluetooth"), "Bluetooth");
         compare(St.paneTitle("desktop"), "Desktop & Dock");
-        compare(St.paneIds().length, 16);
+        compare(St.paneIds().length, 17);
+        compare(St.pane("Privacy & Security"), "privacy");
+        compare(St.paneTitle("privacy"), "Privacy & Security");
         compare(St.pane("Date & Time"), "datetime");
         compare(St.pane("language-region"), "language");
         compare(St.paneTitle("language"), "Language & Region");

@@ -217,6 +217,7 @@ FloatingWindow {
                         printers: printersPane,
                         datetime: dateTimePane,
                         language: languagePane,
+                        privacy: privacyPane,
                         sound: soundPane
                     })[root.pane] || generalPane
             }
@@ -257,6 +258,14 @@ FloatingWindow {
         Component {
             id: dateTimePane
             DateTimePane {
+                active: true
+                sheetHost: sheets
+                prefs: root.prefs
+            }
+        }
+        Component {
+            id: privacyPane
+            PrivacyPane {
                 active: true
                 sheetHost: sheets
                 prefs: root.prefs
