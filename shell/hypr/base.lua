@@ -549,26 +549,41 @@ local function inside(w, c)
     return c.x >= at.x and c.x < at.x + size.x and c.y >= at.y and c.y < at.y + size.y
 end
 
+-- Workspace ids on screen right now: every monitor's active workspace, plus
+-- the focused special one. The pointer's own monitor is not enough: a
+-- floating window can span monitors (a remote-desktop client across two
+-- screens belongs to one workspace), and clicking its other half must not
+-- raise a window of that monitor's workspace hiding behind it.
+local function shown_workspaces()
+    local shown = {}
+    for _, m in ipairs(hl.get_monitors()) do
+        local aw = m.active_workspace
+        if aw then shown[aw.id] = true end
+    end
+    local special = hl.get_active_special_workspace()
+    if special then shown[special.id] = true end
+    return shown
+end
+
 -- The floating window the pointer is over, topmost first: what a click
 -- lands on. hl.get_windows() is in stacking order (last is on top). The
 -- active window is no use here: with follow_mouse = 1 the bind can run
 -- before focus has moved to the window clicked, so it still names the
--- previous one. Only windows of the shown workspace count.
+-- previous one. Only windows of a shown workspace count.
 local function floating_under_pointer()
     local c = hl.get_cursor_pos()
     if not c then return nil end
     -- The menu bar is not a window: a click on it raises nothing.
     local m = hl.get_monitor_at_cursor()
     if m and c.y < m.y + BAR_H then return nil end
-    local ws = hl.get_active_workspace()
-    local special = hl.get_active_special_workspace()
+    local shown = shown_workspaces()
     local hit
     for _, w in ipairs(hl.get_windows()) do
         local wid = w.workspace and w.workspace.id
-        if w.mapped and not w.hidden and w.floating and wid
-            and (wid == (ws and ws.id) or wid == (special and special.id))
-            and inside(w, c) then
-            hit = w
+        if w.mapped and not w.hidden and wid and shown[wid] and inside(w, c) then
+            -- A fullscreen app covers every floating window below it.
+            if w.fullscreen == 2 then return nil end
+            if w.floating then hit = w end
         end
     end
     return hit
