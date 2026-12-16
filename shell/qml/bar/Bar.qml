@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import ".."
 import "../lib/layout.js" as Layout
 import "../lib/appmenu.js" as AppMenuLib
+import "../lib/fullscreen.js" as F
 
 PanelWindow {
     id: bar
@@ -32,6 +33,14 @@ PanelWindow {
     readonly property color hover: textDark ? Tokens.barHoverDark : Tokens.barHoverLight
     signal pickerRequested(string name)
     signal appleMenuRequested
+    // An app is fullscreen on this screen, so the bar is behind it; while
+    // `revealed` (the pointer rested on the top edge, bar/BarReveal.qml) it
+    // sits on the overlay layer above that app, and goes back after the
+    // pointer has left it (revealReleased).
+    property bool covered: false
+    property bool revealed: false
+    signal revealReleased
+    readonly property bool menuOpen: menu.open || trayMenu.open
 
     // Focused window as the compositor reports it; null on an empty desktop.
     readonly property var active: ToplevelManager.activeToplevel
@@ -42,6 +51,7 @@ PanelWindow {
     implicitHeight: Tokens.barHeight
     exclusiveZone: Tokens.barHeight
     WlrLayershell.namespace: "orchard-bar"
+    WlrLayershell.layer: bar.covered && bar.revealed ? WlrLayer.Overlay : WlrLayer.Top
     anchors {
         top: true
         left: true
@@ -65,6 +75,17 @@ PanelWindow {
     // No background: macOS 26's default bar is clear over the wallpaper.
     Item {
         anchors.fill: parent
+
+        HoverHandler {
+            id: barHover
+        }
+        Timer {
+            id: hideTimer
+            interval: F.HIDE_DELAY_MS
+            running: bar.covered && bar.revealed && !barHover.hovered && !bar.menuOpen
+                && !bar.controlCentreOpen && !bar.notificationCentreOpen
+            onTriggered: bar.revealReleased()
+        }
 
         // The notch strip stays empty: nothing below is laid out inside it.
         Item {

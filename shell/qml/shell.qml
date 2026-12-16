@@ -61,6 +61,11 @@ ShellRoot {
         id: windowsService
     }
 
+    // Which screens an app is fullscreen on, for the bar's reveal.
+    Fullscreen {
+        id: fullscreenService
+    }
+
     Launcher {
         id: launcherService
         windows: windowsService
@@ -470,8 +475,17 @@ ShellRoot {
                 desktopState: desktopStateService
             }
 
+            BarReveal {
+                id: barReveal
+                screen: scope.modelData
+                covered: fullscreenService.on(scope.modelData.name)
+            }
+
             Bar {
                 screen: scope.modelData
+                covered: barReveal.covered
+                revealed: barReveal.revealed
+                onRevealReleased: barReveal.release()
                 visible: !root.chromeHidden
                 controlCentreOpen: cc.open
                 focusOn: focusService.on
