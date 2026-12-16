@@ -754,7 +754,11 @@ in
             # Ghostty draws its own title bar here (Hyprland draws none).
             programs.ghostty = lib.mkIf ghosttyTerminal {
               enable = true;
-              settings.window-decoration = lib.mkDefault "client";
+              enableZshIntegration = lib.mkDefault true;
+              settings = {
+                window-decoration = lib.mkDefault "client";
+                shell-integration-features = lib.mkDefault "ssh-env,ssh-terminfo";
+              };
             };
           }
 
