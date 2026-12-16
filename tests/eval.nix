@@ -149,6 +149,26 @@ let
         }
       ]
     )).config;
+  # programs.orchard.appStore on: Flatpak, Flathub and Bazaar as "App Store".
+  appStoreFull =
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+        { programs.orchard.appStore.enable = true; }
+      ]
+      ++ hmModules
+      ++ [
+        {
+          home-manager.users.alice = {
+            imports = [ hmUser ];
+            programs.orchard.enable = true;
+          };
+        }
+      ]
+    )).config;
+  hasPackage = name: config: lib.any (p: (p.pname or p.name or "") == name) config.environment.systemPackages;
+  bazaarEntry = config: config.home-manager.users.alice.xdg.desktopEntries."io.github.kolunmi.Bazaar" or null;
   hasBtAgent = config: lib.any (p: (p.name or "") == "orchard-bt-agent") config.environment.systemPackages;
   # home-manager keeps dconf lists as GVariant text ("@as ['!AuthAgent']").
   bluemanPlugins = config: config.home-manager.users.alice.dconf.settings."org/blueman/general".plugin-list or null;
@@ -424,6 +444,18 @@ in
     assert lib.assertMsg (
       full.home-manager.users.alice.programs.orchard.wallpaper == null
     ) "wallpaper should default to null";
+    # The App Store is opt-in: off adds nothing; on brings Flatpak, the
+    # Flathub remote, Bazaar and its "App Store" entry with the Mac icon.
+    assert lib.assertMsg (
+      !full.services.flatpak.enable && !hasPackage "bazaar" full && bazaarEntry full == null
+    ) "appStore is off by default but Flatpak, Bazaar or its entry is present";
+    assert lib.assertMsg (
+      appStoreFull.services.flatpak.enable
+      && hasPackage "bazaar" appStoreFull
+      && lib.hasInfix "flathub.flatpakrepo" appStoreFull.systemd.services.orchard-flathub.script
+      && (bazaarEntry appStoreFull).name == "App Store"
+      && (bazaarEntry appStoreFull).icon == "Appstore"
+    ) "appStore.enable lacks Flatpak, Bazaar, the Flathub remote or the App Store entry";
     assert lib.assertMsg (wallpaperHm.programs.orchard.wallpaper == "/etc/wallpaper.jpg")
       "NixOS wallpaper did not reach the home-manager default: ${toString wallpaperHm.programs.orchard.wallpaper}";
     assert lib.assertMsg

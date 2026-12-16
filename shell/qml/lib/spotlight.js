@@ -101,7 +101,8 @@ var MAC_NAMES = [
     { name: "Archive Utility", apps: ["file-roller", "ark"] },
     { name: "Font Book", apps: ["gnome-font-viewer"] },
     { name: "Keychain Access", apps: ["seahorse"] },
-    { name: "Console", apps: ["gnome-logs"] }
+    { name: "Console", apps: ["gnome-logs"] },
+    { name: "App Store", apps: ["io.github.kolunmi.bazaar", "bazaar-daemon", "gnome-software", "org.gnome.software"] }
 ];
 
 // The Mac app `a` stands in for under query `q` (lower-case, 3+ characters,

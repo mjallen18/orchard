@@ -153,6 +153,7 @@ NixOS (`programs.orchard.*`):
 | `greeter.enable` | `true` | Run the Quickshell login screen under greetd. |
 | `vpn.nebula.withoutPassword` | `true` | Let `user`, in the active local session, start and stop the configured `services.nebula.networks` from System Settings > VPN without a password. When false, each toggle asks for an administrator password. |
 | `bluetooth.pairingAgent` | `true` | Install the shell's BlueZ pairing agent, so devices that need a PIN or passkey pair from System Settings > Bluetooth. It replaces blueman-applet's own agent. |
+| `appStore.enable` | `false` | An App Store for Flatpak apps: Flatpak with the Flathub remote, and Bazaar (a GTK 4 Flathub store) shown as "App Store" with the Mac App Store icon. Spotlight finds it as "App Store". Installing system-wide asks for an administrator password. |
 | `localsearch.enable` | `true` | Spotlight/Nautilus file index (localsearch), started at login. |
 | `hyprlandMinimizePatch` | `true` | Patch Hyprland so an app's own minimise button parks the window like Cmd+M (stock Hyprland ignores the request). Hyprland is then built locally rather than fetched from the binary cache. The patch is tested only against Orchard's own nixpkgs pin: if a newer Hyprland in your nixpkgs fails to build with it, set this to `false`. Applies only to the default `programs.hyprland.package`. |
 | `quickshellPackage` | `pkgs.quickshell` | Quickshell package (>= 0.3). |

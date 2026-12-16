@@ -157,7 +157,8 @@ TestCase {
             {key: "orchard-settings", name: "System Settings", genericName: "Settings", keywords: [], exec: "qs ipc call settings open last"},
             {key: "org.gnome.TextEditor", name: "Text Editor", genericName: "", keywords: [], exec: "gnome-text-editor %U"},
             {key: "com.mitchellh.ghostty", name: "Ghostty", genericName: "", keywords: ["terminal"], exec: "ghostty"},
-            {key: "finderz", name: "Finderz", genericName: "", keywords: [], exec: "finderz"}];
+            {key: "finderz", name: "Finderz", genericName: "", keywords: [], exec: "finderz"},
+            {key: "io.github.kolunmi.Bazaar", name: "Bazaar", genericName: "", keywords: [], exec: "bazaar-daemon %U"}];
         var now = 1000000000;
         var r = S.rankApps(apps, "finder", {}, now, 10);
         compare(ids(r), ["finderz", "org.gnome.Nautilus"]);
@@ -166,6 +167,8 @@ TestCase {
         compare(ids(S.rankApps(apps, "system preferences", {}, now, 10)), ["orchard-settings"]);
         compare(ids(S.rankApps(apps, "preferences", {}, now, 10)), ["orchard-settings"]);
         compare(ids(S.rankApps(apps, "textedit", {}, now, 10)), ["org.gnome.TextEditor"]);
+        var store = S.rankApps(apps, "app store", {}, now, 10);
+        compare(ids(store), ["io.github.kolunmi.Bazaar"]); compare(store[0].alias, "App Store");
         // The app's own name still beats a Mac alias, and terminal apps
         // get the alias over their keyword.
         var t = S.rankApps(apps, "terminal", {}, now, 10);

@@ -701,6 +701,30 @@ in
               terminal = false;
             };
 
+            # programs.orchard.appStore (NixOS): Bazaar as "App Store", with
+            # WhiteSur's Mac App Store icon when the macOS look is on. Same
+            # id as Bazaar's own entry, so this one replaces it and the Dock
+            # maps its window here.
+            xdg.desktopEntries."io.github.kolunmi.Bazaar" = lib.mkIf (osConfig.programs.orchard.appStore.enable or false) {
+              name = "App Store";
+              genericName = "App Store";
+              comment = "Find, install and update Flatpak apps from Flathub";
+              exec = "bazaar-daemon %U";
+              icon = if cfg.appearance.enable then "Appstore" else "io.github.kolunmi.Bazaar";
+              categories = [ "GTK" "Utility" ];
+              settings.Keywords = "Software;Flatpak;Flathub;Install;Apps;Store;";
+              mimeType = [
+                "x-scheme-handler/appstream"
+                "x-scheme-handler/flatpak"
+                "x-scheme-handler/flatpak+https"
+                "application/vnd.flatpak"
+                "application/vnd.flatpak.ref"
+                "application/x-freedesktop-appstream-component"
+              ];
+              startupNotify = true;
+              terminal = false;
+            };
+
             systemd.user.services.quickshell = {
               Unit = {
                 Description = "Quickshell (macOS-like shell)";

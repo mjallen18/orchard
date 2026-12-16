@@ -157,6 +157,18 @@ in
       description = "Spotlight/Nautilus file index (localsearch), started at login.";
     };
 
+    appStore.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        An App Store for Flatpak apps: enables Flatpak with the Flathub
+        remote (added system-wide at boot) and installs Bazaar, a GTK 4
+        Flathub store, which the home-manager module shows as "App Store"
+        with the Mac App Store icon. Installing system-wide asks for an
+        administrator password through the polkit agent.
+      '';
+    };
+
     hyprlandMinimizePatch = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -434,6 +446,26 @@ in
           settings.default_session = {
             command = "env HYPRLAND_NO_SD_TARGET=1 ${lib.getExe' config.programs.hyprland.package "Hyprland"} -c ${pkgs.writeText "greeter.lua" cfg.internal.greeterLua}";
             user = "greeter";
+          };
+        };
+      })
+
+      (lib.mkIf cfg.appStore.enable {
+        services.flatpak.enable = true;
+        environment.systemPackages = [ pkgs.bazaar ];
+        # Bazaar's daemon and GNOME search provider are D-Bus-activated.
+        services.dbus.packages = [ pkgs.bazaar ];
+        # Flatpak ships no remotes; Bazaar lists only what they offer.
+        systemd.services.orchard-flathub = {
+          description = "Add the Flathub Flatpak remote";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+          path = [ pkgs.flatpak ];
+          script = "flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo";
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
           };
         };
       })
