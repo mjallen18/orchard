@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pam
 import ".."
 import "../lib/wallpaper.js" as W
+import "../lib/lock.js" as L
 
 // One screen of the lock: wallpaper, clock and notification / media stack at
 // the top, status top right, and the avatar with the password field at the
@@ -87,7 +88,9 @@ WlSessionLockSurface {
 
             Avatar {
                 anchors.horizontalCenter: parent.horizontalCenter
-                name: Machine.displayName !== "" ? Machine.displayName : Machine.loginUser
+                name: L.accountName(Machine.users, Quickshell.env("USER") || "", Machine.loginUser, Machine.displayName)
+                // The session can read its own ~/.face directly.
+                source: Quickshell.env("HOME") ? "file://" + Quickshell.env("HOME") + "/.face" : ""
                 fill: Tokens.lockControlTint
             }
 

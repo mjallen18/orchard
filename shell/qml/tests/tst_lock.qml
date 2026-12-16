@@ -76,4 +76,12 @@ TestCase {
         verify(!L.capsLockOn('{"keyboards":[]}'));
         verify(!L.capsLockOn("nope"));
     }
+    function test_accountNameFollowsTheSignedInUser() {
+        var users = [{name: "alice", displayName: "Alice"}, {name: "bob", displayName: "Bob B"}];
+        compare(L.accountName(users, "bob", "alice", "Alice"), "Bob B");
+        compare(L.accountName(users, "alice", "alice", "Alice"), "Alice");
+        compare(L.accountName([], "alice", "alice", "Alice"), "Alice");
+        compare(L.accountName([], "carol", "alice", "Alice"), "carol");
+        compare(L.accountName([], "", "alice", ""), "alice");
+    }
 }

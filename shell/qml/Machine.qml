@@ -8,6 +8,9 @@ QtObject {
     readonly property string loginUser: ""
     // Name shown in "Log Out <name>…"; falls back to loginUser when empty.
     readonly property string displayName: ""
+    // Every account the greeter offers ([{name, displayName}], loginUser
+    // first); empty means loginUser alone.
+    readonly property var users: []
     // Output with a camera notch ("" = none) and its extent in logical px.
     readonly property string notchOutput: ""
     readonly property int notchLeft: 0

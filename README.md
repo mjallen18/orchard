@@ -153,7 +153,8 @@ NixOS (`programs.orchard.*`):
 | `greeter.enable` | `true` | Run the Quickshell login screen under greetd. |
 | `vpn.nebula.withoutPassword` | `true` | Let `user`, in the active local session, start and stop the configured `services.nebula.networks` from System Settings > VPN without a password. When false, each toggle asks for an administrator password. |
 | `bluetooth.pairingAgent` | `true` | Install the shell's BlueZ pairing agent, so devices that need a PIN or passkey pair from System Settings > Bluetooth. It replaces blueman-applet's own agent. |
-| `appStore.enable` | `false` | An App Store for Flatpak apps: Flatpak with the Flathub remote, and Bazaar (a GTK 4 Flathub store) shown as "App Store" with the Mac App Store icon. Spotlight finds it as "App Store". Installing system-wide asks for an administrator password. |
+| `extraUsers` | `[ ]` | More accounts for the login screen (`[{ name, displayName }]`). With any, it opens on a row of accounts like the macOS login window: pick one, then type its password. Each needs its own home-manager `programs.orchard`. |
+| `appStore.enable` | `false` | Flatpak with the Flathub remote, for an App Store. Each user who wants it sets home-manager's `programs.orchard.appStore.enable`, which installs Bazaar (a GTK 4 Flathub store) shown as "App Store" with the Mac App Store icon; Spotlight finds it as "App Store". Installing system-wide asks for an administrator password. |
 | `localsearch.enable` | `true` | Spotlight/Nautilus file index (localsearch), started at login. |
 | `hyprlandMinimizePatch` | `true` | Patch Hyprland so an app's own minimise button parks the window like Cmd+M (stock Hyprland ignores the request). Hyprland is then built locally rather than fetched from the binary cache. The patch is tested only against Orchard's own nixpkgs pin: if a newer Hyprland in your nixpkgs fails to build with it, set this to `false`. Applies only to the default `programs.hyprland.package`. |
 | `quickshellPackage` | `pkgs.quickshell` | Quickshell package (>= 0.3). |
@@ -191,6 +192,7 @@ home-manager (`programs.orchard.*`):
 | `lockedSettings` | `[ ]` | Settings keys or `prefix.*` patterns (the names in `~/.config/orchard/defaults.json`, such as `idle.*`) that System Settings can't change: overrides are ignored and the controls are disabled ("Set by your administrator"). |
 | `firefox.profiles` | `[ ]` | Firefox profile directories (relative to home) that get the WhiteSur theme. |
 | `localsearch.directories` | documents, downloads, desktop, pictures, music, videos | Directories LocalSearch indexes recursively for Spotlight file results. |
+| `appStore.enable` | `false` | The App Store (Bazaar, shown as "App Store") for this user. Needs the NixOS `appStore.enable`. |
 | `nightShift.enable` | `true` | Night Shift: runs hyprsunset and puts its button on Control Centre's Display card. |
 | `nightShift.temperature` | `4000` | Colour temperature (kelvin, 1000–6500) while Night Shift is on; lower is warmer. A default: System Settings > Displays can override it. |
 | `nightShift.schedule` | `null` | `{ from = "22:00"; to = "07:00"; }` turns Night Shift on and off at those local times. A default: System Settings > Displays can override it. |

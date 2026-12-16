@@ -143,6 +143,7 @@ in
     {
       loginUser,
       displayName,
+      users ? [ ],
       notch,
       wallpaper,
       nebulaNetworks ? [ ],
@@ -169,6 +170,9 @@ in
           readonly property string loginUser: ${escapeString loginUser}
           // Name shown in "Log Out <name>…"; falls back to loginUser when empty.
           readonly property string displayName: ${escapeString displayName}
+          // Every account the greeter offers ([{name, displayName}], loginUser
+          // first); empty means loginUser alone.
+          readonly property var users: ${builtins.toJSON users}
           // Output with a camera notch ("" = none) and its extent in logical px.
           readonly property string notchOutput: ${escapeString n.output}
           readonly property int notchLeft: ${toString n.left}

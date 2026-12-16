@@ -12,6 +12,14 @@ let
   # of failing evaluation with conflicting definitions.
   serviceDefault = lib.mkOverride 1100;
   shellLib = import ../lib { inherit lib; };
+  # The accounts the login screen offers, `user` first.
+  loginUsers = [
+    {
+      name = cfg.user;
+      inherit (cfg) displayName;
+    }
+  ]
+  ++ map (u: { inherit (u) name displayName; }) cfg.extraUsers;
   # Enabled Nebula networks, for System Settings > VPN: the shell shows and
   # toggles nebula@<name>.service and reads the tun device's address.
   nebulaNetworks = lib.mapAttrsToList (name: net: {
@@ -24,6 +32,7 @@ let
     machine = {
       loginUser = cfg.user;
       inherit (cfg) displayName notch wallpaper;
+      users = loginUsers;
       inherit nebulaNetworks;
       caffeineApps = cfg.caffeine.apps;
     };
@@ -49,6 +58,37 @@ in
       type = lib.types.str;
       default = "";
       description = "Name shown on the greeter and lock screen.";
+    };
+
+    extraUsers = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            name = lib.mkOption {
+              type = lib.types.str;
+              description = "Account name.";
+            };
+            displayName = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Name shown under the account on the login screen.";
+            };
+          };
+        }
+      );
+      default = [ ];
+      example = [
+        {
+          name = "alice";
+          displayName = "Alice";
+        }
+      ];
+      description = ''
+        More accounts the login screen offers besides `user`. With any, it
+        opens on a row of accounts, like the macOS login window: pick one,
+        then type its password. Each needs its own home-manager
+        programs.orchard for the Orchard desktop.
+      '';
     };
 
     vpn.nebula.withoutPassword = lib.mkOption {
@@ -161,10 +201,11 @@ in
       type = lib.types.bool;
       default = false;
       description = ''
-        An App Store for Flatpak apps: enables Flatpak with the Flathub
-        remote (added system-wide at boot) and installs Bazaar, a GTK 4
-        Flathub store, which the home-manager module shows as "App Store"
-        with the Mac App Store icon. Installing system-wide asks for an
+        Flatpak for an App Store: enables Flatpak with the Flathub remote
+        (added system-wide at boot) and Bazaar's D-Bus services. Each user
+        who wants the App Store (Bazaar, shown as "App Store" with the Mac
+        App Store icon) sets home-manager's programs.orchard.appStore.enable;
+        nobody else sees it. Installing system-wide asks for an
         administrator password through the polkit agent.
       '';
     };
@@ -276,14 +317,24 @@ in
             assertion = config.users.users ? ${cfg.user};
             message = "programs.orchard.user '${cfg.user}' is not in users.users";
           }
+        ]
+        ++ map (u: {
+          assertion = config.users.users ? ${u.name};
+          message = "programs.orchard.extraUsers: '${u.name}' is not in users.users";
+        }) cfg.extraUsers
+        ++ [
+          {
+            assertion = lib.allUnique (map (u: u.name) loginUsers);
+            message = "programs.orchard.extraUsers repeats an account (or lists programs.orchard.user)";
+          }
         ];
 
-        warnings =
-          lib.optional
-            (
-              !(config ? home-manager && (config.home-manager.users.${cfg.user}.programs.orchard.enable or false))
-            )
-            "programs.orchard: no home-manager user '${cfg.user}' enables programs.orchard; the session will start with Hyprland's stock config";
+        warnings = lib.concatMap (
+          u:
+          lib.optional (
+            !(config ? home-manager && (config.home-manager.users.${u.name}.programs.orchard.enable or false))
+          ) "programs.orchard: no home-manager user '${u.name}' enables programs.orchard; the session will start with Hyprland's stock config"
+        ) loginUsers;
 
         programs.hyprland = {
           enable = true;
@@ -302,6 +353,12 @@ in
         # keyring module adds it to the `login` PAM service, which greetd's
         # stack includes.
         services.gnome.gnome-keyring.enable = serviceDefault true;
+
+        # User pictures for the login screen. Homes are private, so the
+        # greeter can't read ~/.face; the session hands it to AccountsService
+        # (home-manager's orchard-face), which keeps a world-readable copy in
+        # /var/lib/AccountsService/icons/<user>.
+        services.accounts-daemon.enable = serviceDefault true;
 
         # Password check for the Quickshell lock screen (lock.qml). It also
         # unlocks the login keyring, should something have locked it.
@@ -452,8 +509,9 @@ in
 
       (lib.mkIf cfg.appStore.enable {
         services.flatpak.enable = true;
-        environment.systemPackages = [ pkgs.bazaar ];
-        # Bazaar's daemon and GNOME search provider are D-Bus-activated.
+        # Bazaar itself is per user (home-manager's appStore.enable); its
+        # daemon and search provider are D-Bus-activated, which needs the
+        # services on the bus, not on PATH.
         services.dbus.packages = [ pkgs.bazaar ];
         # Flatpak ships no remotes; Bazaar lists only what they offer.
         systemd.services.orchard-flathub = {

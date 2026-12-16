@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "../controlcentre"
 import ".."
@@ -45,7 +46,7 @@ Column {
         root.refresh();
         crypt.running = true;
         fw.running = true;
-        var fpArgs = S.fingerprintArgs(Machine.loginUser);
+        var fpArgs = S.fingerprintArgs(Quickshell.env("USER") || Machine.loginUser);
         if (fpArgs.length > 0) {
             fp.command = fpArgs;
             fp.running = true;

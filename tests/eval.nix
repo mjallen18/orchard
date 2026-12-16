@@ -149,13 +149,24 @@ let
         }
       ]
     )).config;
-  # programs.orchard.appStore on: Flatpak, Flathub and Bazaar as "App Store".
+  # Two accounts on the login screen; Flatpak for the machine and the App
+  # Store for bob alone.
   appStoreFull =
     (mkSystem (
       [
         self.nixosModules.default
         enableShell
-        { programs.orchard.appStore.enable = true; }
+        {
+          users.users.bob.isNormalUser = true;
+          programs.orchard.displayName = "Alice";
+          programs.orchard.extraUsers = [
+            {
+              name = "bob";
+              displayName = "Bob";
+            }
+          ];
+          programs.orchard.appStore.enable = true;
+        }
       ]
       ++ hmModules
       ++ [
@@ -164,11 +175,22 @@ let
             imports = [ hmUser ];
             programs.orchard.enable = true;
           };
+          home-manager.users.bob = {
+            home.stateVersion = "25.05";
+            home.username = "bob";
+            home.homeDirectory = "/home/bob";
+            programs.orchard.enable = true;
+            programs.orchard.appStore.enable = true;
+          };
         }
       ]
     )).config;
   hasPackage = name: config: lib.any (p: (p.pname or p.name or "") == name) config.environment.systemPackages;
-  bazaarEntry = config: config.home-manager.users.alice.xdg.desktopEntries."io.github.kolunmi.Bazaar" or null;
+  hasHomePackage =
+    name: config: user:
+    lib.any (p: (p.pname or p.name or "") == name) config.home-manager.users.${user}.home.packages;
+  bazaarEntry =
+    config: user: config.home-manager.users.${user}.xdg.desktopEntries."io.github.kolunmi.Bazaar" or null;
   hasBtAgent = config: lib.any (p: (p.name or "") == "orchard-bt-agent") config.environment.systemPackages;
   # home-manager keeps dconf lists as GVariant text ("@as ['!AuthAgent']").
   bluemanPlugins = config: config.home-manager.users.alice.dconf.settings."org/blueman/general".plugin-list or null;
@@ -447,15 +469,31 @@ in
     # The App Store is opt-in: off adds nothing; on brings Flatpak, the
     # Flathub remote, Bazaar and its "App Store" entry with the Mac icon.
     assert lib.assertMsg (
-      !full.services.flatpak.enable && !hasPackage "bazaar" full && bazaarEntry full == null
+      !full.services.flatpak.enable && !hasPackage "bazaar" full && bazaarEntry full "alice" == null
     ) "appStore is off by default but Flatpak, Bazaar or its entry is present";
     assert lib.assertMsg (
       appStoreFull.services.flatpak.enable
-      && hasPackage "bazaar" appStoreFull
       && lib.hasInfix "flathub.flatpakrepo" appStoreFull.systemd.services.orchard-flathub.script
-      && (bazaarEntry appStoreFull).name == "App Store"
-      && (bazaarEntry appStoreFull).icon == "Appstore"
-    ) "appStore.enable lacks Flatpak, Bazaar, the Flathub remote or the App Store entry";
+      && hasHomePackage "bazaar" appStoreFull "bob"
+      && (bazaarEntry appStoreFull "bob").name == "App Store"
+      && (bazaarEntry appStoreFull "bob").icon == "Appstore"
+    ) "appStore.enable lacks Flatpak, the Flathub remote, or bob's Bazaar and App Store entry";
+    assert lib.assertMsg (
+      full.services.accounts-daemon.enable
+      && lib.hasInfix "SetIconFile"
+        (builtins.readFile (lib.head (lib.toList full.home-manager.users.alice.systemd.user.services.orchard-face.Service.ExecStart)))
+      && full.home-manager.users.alice.systemd.user.paths.orchard-face.Path.PathChanged == "%h/.face"
+    ) "~/.face does not reach the login screen: AccountsService or the orchard-face units are missing";
+    assert lib.assertMsg (
+      !hasPackage "bazaar" appStoreFull
+      && !hasHomePackage "bazaar" appStoreFull "alice"
+      && bazaarEntry appStoreFull "alice" == null
+    ) "the App Store reached alice, who did not enable it";
+    assert lib.assertMsg (
+      lib.hasInfix
+        ''users: [{"displayName":"Alice","name":"alice"},{"displayName":"Bob","name":"bob"}]''
+        (builtins.readFile "${appStoreFull.programs.orchard.shellConfig}/Machine.qml")
+    ) "Machine.qml does not list both login accounts, alice first";
     assert lib.assertMsg (wallpaperHm.programs.orchard.wallpaper == "/etc/wallpaper.jpg")
       "NixOS wallpaper did not reach the home-manager default: ${toString wallpaperHm.programs.orchard.wallpaper}";
     assert lib.assertMsg

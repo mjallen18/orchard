@@ -62,3 +62,17 @@ function capsLockOn(devicesJsonText) {
         return false;
     }
 }
+
+// The name to show for the signed-in account (Apple menu, lock screen):
+// its displayName from Machine.users, else displayName when it is the
+// configured loginUser, else the account name itself.
+function accountName(users, user, loginUser, displayName) {
+    var list = users || [];
+    for (var i = 0; i < list.length; i++) {
+        if (list[i].name === user && list[i].displayName)
+            return list[i].displayName;
+    }
+    if (user === loginUser && displayName)
+        return displayName;
+    return user || displayName || loginUser || "";
+}

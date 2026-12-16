@@ -631,6 +631,17 @@ in
       ];
       description = "Directories LocalSearch indexes recursively, for Spotlight file results.";
     };
+
+    appStore.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        An App Store for this user: installs Bazaar, a GTK 4 Flathub store,
+        shown as "App Store" with the Mac App Store icon when the macOS look
+        is on. Needs the NixOS module's programs.orchard.appStore.enable,
+        which sets up Flatpak and Flathub for the machine.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable (
@@ -640,6 +651,10 @@ in
           {
             assertion = osEnabled;
             message = "programs.orchard (home-manager) needs the NixOS module: set programs.orchard.enable and .user in your NixOS config";
+          }
+          {
+            assertion = !cfg.appStore.enable || (osConfig.programs.orchard.appStore.enable or false);
+            message = "programs.orchard.appStore.enable (home-manager) needs Flatpak: set programs.orchard.appStore.enable in your NixOS config";
           }
         ];
       }
@@ -701,11 +716,11 @@ in
               terminal = false;
             };
 
-            # programs.orchard.appStore (NixOS): Bazaar as "App Store", with
-            # WhiteSur's Mac App Store icon when the macOS look is on. Same
-            # id as Bazaar's own entry, so this one replaces it and the Dock
-            # maps its window here.
-            xdg.desktopEntries."io.github.kolunmi.Bazaar" = lib.mkIf (osConfig.programs.orchard.appStore.enable or false) {
+            # Bazaar as "App Store", with WhiteSur's Mac App Store icon when
+            # the macOS look is on. Same id as Bazaar's own entry, so this
+            # one replaces it and the Dock maps its window here.
+            home.packages = lib.mkIf cfg.appStore.enable [ pkgs.bazaar ];
+            xdg.desktopEntries."io.github.kolunmi.Bazaar" = lib.mkIf cfg.appStore.enable {
               name = "App Store";
               genericName = "App Store";
               comment = "Find, install and update Flatpak apps from Flathub";
@@ -750,6 +765,42 @@ in
                   )
                   ++ wallpaperEnv;
               };
+              Install.WantedBy = [ "graphical-session.target" ];
+            };
+
+            # ~/.face as the login screen's picture: AccountsService copies it
+            # (as this user, so only what the user can read) to
+            # /var/lib/AccountsService/icons/<user>, which the greeter reads.
+            # At login, and again whenever ~/.face changes.
+            systemd.user.services.orchard-face = lib.mkIf (osConfig.services.accounts-daemon.enable or false) {
+              Unit = {
+                Description = "Share ~/.face with the login screen";
+                After = [ "graphical-session.target" ];
+              };
+              Service = {
+                Type = "oneshot";
+                ExecStart = lib.getExe (
+                  pkgs.writeShellApplication {
+                    name = "orchard-face";
+                    runtimeInputs = [
+                      pkgs.coreutils
+                      pkgs.systemd
+                    ];
+                    text = ''
+                      face="$HOME/.face"
+                      [ -e "$face" ] || exit 0
+                      busctl --system call org.freedesktop.Accounts \
+                        "/org/freedesktop/Accounts/User$(id -u)" \
+                        org.freedesktop.Accounts.User SetIconFile s "$(readlink -f "$face")"
+                    '';
+                  }
+                );
+              };
+              Install.WantedBy = [ "graphical-session.target" ];
+            };
+            systemd.user.paths.orchard-face = lib.mkIf (osConfig.services.accounts-daemon.enable or false) {
+              Unit.Description = "Watch ~/.face for the login screen";
+              Path.PathChanged = "%h/.face";
               Install.WantedBy = [ "graphical-session.target" ];
             };
 

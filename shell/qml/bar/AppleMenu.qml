@@ -1,13 +1,15 @@
 import Quickshell
 import ".."
 import "../lib/applemenu.js" as AppleLib
+import "../lib/lock.js" as L
 
 // The Apple menu under the logo, at the bar's left edge like macOS.
 MenuSurface {
     id: root
 
     // Account shown in "Log Out <user>…".
-    property string user: Machine.displayName !== "" ? Machine.displayName : Machine.loginUser
+    // The signed-in account, which need not be Machine.loginUser.
+    property string user: L.accountName(Machine.users, Quickshell.env("USER") || "", Machine.loginUser, Machine.displayName)
 
     anchorX: Tokens.barPaddingX
     model: AppleLib.appleMenuModel(user)
