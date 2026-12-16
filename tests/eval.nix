@@ -490,8 +490,13 @@ in
     assert lib.assertMsg
       (lib.elem "ORCHARD_GHOSTTY_FONT=1" full.home-manager.users.alice.systemd.user.services.quickshell.Service.Environment)
       "Ghostty's default font is Orchard's, but ORCHARD_GHOSTTY_FONT is unset";
+    # Without the macOS look, Ghostty keeps only the session's own settings
+    # (its title bar, SSH shell integration), no theme or font.
     assert lib.assertMsg (
-      plainGhostty == { window-decoration = [ "client" ]; }
+      plainGhostty == {
+        window-decoration = [ "client" ];
+        shell-integration-features = [ "ssh-env,ssh-terminfo" ];
+      }
     ) "appearance.enable = false still sets Ghostty settings: ${builtins.toJSON plainGhostty}";
     assert lib.assertMsg (lib.hasInfix ''cursor = { name = "macOS", size = 24 }''
       full.home-manager.users.alice.xdg.configFile."hypr/hyprland.lua".text
