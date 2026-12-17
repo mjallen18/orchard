@@ -148,6 +148,7 @@ in
       wallpaper,
       nebulaNetworks ? [ ],
       caffeineApps ? [ ],
+      polkitAgent ? false,
     }:
     let
       n =
@@ -185,6 +186,8 @@ in
           readonly property var nebulaNetworks: ${builtins.toJSON nebulaNetworks}
           // Window classes that switch Caffeine on while one is open.
           readonly property var caffeineApps: ${builtins.toJSON caffeineApps}
+          // Run the polkit agent (administrator password sheet) in the shell.
+          readonly property bool polkitAgent: ${lib.boolToString polkitAgent}
       }
     '';
 }

@@ -149,6 +149,43 @@ let
         }
       ]
     )).config;
+  # PIN prompts: yubikey-agent and both gpg-agents (NixOS', home-manager's)
+  # with nothing else set, a desktop module's mkDefault, an explicit choice.
+  pinentrySystem =
+    extra: hmExtra:
+    (mkSystem (
+      [
+        self.nixosModules.default
+        enableShell
+        {
+          services.yubikey-agent.enable = true;
+          programs.gnupg.agent.enable = true;
+        }
+        extra
+      ]
+      ++ hmModules
+      ++ [
+        {
+          home-manager.users.alice = {
+            imports = [ hmUser ];
+            programs.orchard.enable = true;
+            services.gpg-agent.enable = true;
+          }
+          // hmExtra;
+        }
+      ]
+    )).config;
+  pinentryNames =
+    config:
+    let
+      nameOf = p: if p == null then null else p.name;
+    in
+    {
+      nixos = nameOf config.programs.gnupg.agent.pinentryPackage;
+      yubikey = map nameOf (config.systemd.user.services.yubikey-agent.path or [ ]);
+      hm = nameOf config.home-manager.users.alice.services.gpg-agent.pinentry.package;
+    };
+
   # Two accounts on the login screen; Flatpak for the machine and the App
   # Store for bob alone.
   appStoreFull =
@@ -720,6 +757,53 @@ in
     assert lib.assertMsg (bluemanPlugins noBtAgent == null)
       "pairingAgent = false still changes blueman's plugins: ${builtins.toJSON (bluemanPlugins noBtAgent)}";
     pkgs.runCommand "eval-bt-agent" { } "touch $out";
+
+  eval-pinentry =
+    let
+      plain = pinentryNames (pinentrySystem { } { });
+      desktop = pinentryNames (
+        pinentrySystem { programs.gnupg.agent.pinentryPackage = lib.mkDefault pkgs.pinentry-qt; } { }
+      );
+      chosen = pinentryNames (
+        pinentrySystem { programs.gnupg.agent.pinentryPackage = pkgs.pinentry-curses; } {
+          services.gpg-agent.pinentry.package = pkgs.pinentry-curses;
+        }
+      );
+      off = pinentryNames (pinentrySystem { programs.orchard.pinentry.enable = false; } { });
+      show = builtins.toJSON;
+    in
+    assert lib.assertMsg (
+      plain.nixos == "orchard-pinentry"
+      && plain.hm == "orchard-pinentry"
+      && lib.elem "orchard-pinentry" plain.yubikey
+    ) "orchard-pinentry is not the default pinentry: ${show plain}";
+    assert lib.assertMsg (
+      desktop.nixos == "orchard-pinentry"
+    ) "a desktop module's mkDefault pinentry wins: ${show desktop}";
+    assert lib.assertMsg (
+      lib.hasPrefix "pinentry-curses" chosen.nixos && lib.hasPrefix "pinentry-curses" chosen.hm
+    ) "an explicit pinentry is overridden: ${show chosen}";
+    assert lib.assertMsg (
+      off.nixos != "orchard-pinentry" && off.hm != "orchard-pinentry"
+    ) "pinentry.enable = false still sets orchard-pinentry: ${show off}";
+    pkgs.runCommand "eval-pinentry" { } "touch $out";
+
+  # The shell is the polkit agent by default; hyprpolkitagent only without it.
+  eval-polkit-agent =
+    let
+      machineOf = config: "${config.programs.orchard.shellConfig}/Machine.qml";
+      hasHypr = config: config.systemd.user.services ? hyprpolkitagent;
+      off = (pinentrySystem { programs.orchard.polkitAgent.enable = false; } { });
+    in
+    assert lib.assertMsg (!hasHypr full) "hyprpolkitagent still runs beside the shell's polkit agent";
+    assert lib.assertMsg (hasHypr off) "polkitAgent.enable = false leaves no polkit agent";
+    pkgs.runCommand "eval-polkit-agent" { } ''
+      grep -qF 'readonly property bool polkitAgent: true' ${machineOf full} \
+        || { echo "Machine.qml does not enable the polkit agent"; exit 1; }
+      grep -qF 'readonly property bool polkitAgent: false' ${machineOf off} \
+        || { echo "polkitAgent.enable = false still enables it in Machine.qml"; exit 1; }
+      touch $out
+    '';
 
   # Without the app set Orchard sets no file associations; with it the
   # generated mimeapps.list opens each type in its app.

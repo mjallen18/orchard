@@ -675,6 +675,12 @@ in
               fi
             '';
 
+            # gpg-agent from home-manager: the Orchard PIN dialog too (see
+            # the NixOS option programs.orchard.pinentry.enable).
+            services.gpg-agent.pinentry.package = lib.mkIf (sysCfg.pinentry.enable or false) (
+              lib.mkOverride 900 sysCfg.pinentry.package
+            );
+
             xdg.configFile."hypr/hyprland.lua".text = shellLib.render.renderHyprland {
               inherit (sysCfg) monitors;
               inherit (cfg) keybindings terminal;

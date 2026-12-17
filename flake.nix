@@ -35,10 +35,13 @@
             | ${pkgs.findutils}/bin/xargs -0 ${pkgs.lib.getExe pkgs.nixfmt} "$@"
         ''
       );
-      # The BlueZ pairing agent the shell starts (System Settings > Bluetooth).
+      # Helpers: the BlueZ pairing agent the shell starts (System Settings >
+      # Bluetooth) and the pinentry behind the PIN dialog.
       packages = forAllSystems (
         _: pkgs: {
           orchard-bt-agent = (import ./lib { inherit (pkgs) lib; }).btAgent { inherit pkgs; };
+          # The pinentry gpg-agent / yubikey-agent run (YubiKey PIN dialog).
+          orchard-pinentry = (import ./lib { inherit (pkgs) lib; }).pinentry { inherit pkgs; };
         }
       );
       checks = forAllSystems (

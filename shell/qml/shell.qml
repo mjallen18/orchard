@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "auth"
 import "bar"
 import "controlcentre"
 import "dock"
@@ -11,6 +12,7 @@ import "hotcorners"
 import "missioncontrol"
 import "notifications"
 import "osd"
+import "pinentry"
 import "snap"
 import "screenshot"
 import "settings"
@@ -378,6 +380,35 @@ ShellRoot {
             root.closeControlCentres();
             settingsWindow.show("bluetooth");
         }
+    }
+
+    // YubiKey PINs and key passphrases from gpg-agent and yubikey-agent
+    // (orchard-pinentry): a centred dialog with keyboard focus. Panels that
+    // hold the keyboard close so it can have it.
+    Pinentry {
+        id: pinentryService
+        onRequested: {
+            spotlight.open = false;
+            forceQuit.open = false;
+        }
+    }
+
+    PinPrompt {
+        service: pinentryService
+    }
+
+    // Administrator passwords for apps (polkit): the shell is the session's
+    // polkit agent when the NixOS module says so (Machine.polkitAgent).
+    AdminAuth {
+        id: adminAuthService
+        onRequested: {
+            spotlight.open = false;
+            forceQuit.open = false;
+        }
+    }
+
+    AdminPrompt {
+        flow: adminAuthService.flow
     }
 
     SettingsWindow {

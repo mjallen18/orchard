@@ -123,6 +123,12 @@ QtObject {
     readonly property int forceQuitRowHeight: 26 // tune
     readonly property int forceQuitIconSize: 18 // tune
     readonly property color forceQuitListFill: dark ? Qt.rgba(0, 0, 0, 0.20) : Qt.rgba(1, 1, 1, 0.60) // tune
+    // PIN / passphrase prompt (orchard-pinentry): a confirm sheet with a
+    // field, a little wider for the agent's description.
+    readonly property int pinentryWidth: 300 // tune
+    readonly property int pinentryIconSize: 40 // tune
+    readonly property int pinentryFieldHeight: 28 // tune
+    readonly property color pinentryError: dark ? "#ff453a" : "#ff3b30"
     // Push buttons (About panel, notifications): macOS 27 About This Mac
     // "More Info..." is 24 pt tall with 6 pt corners.
     readonly property int buttonHeight: 24

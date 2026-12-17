@@ -591,6 +591,23 @@ in
       touch $out
     '';
 
+  # The pinentry builds (flake8), its Assuan handling passes, and it hands
+  # over to the fallback when no shell is listening.
+  pinentry =
+    let
+      pe = shellLib.pinentry {
+        inherit pkgs;
+        fallback = pkgs.writeShellScriptBin "fake-fallback" "echo fallback-ran";
+      };
+    in
+    pkgs.runCommand "pinentry-self-test" { } ''
+      ${pe}/bin/orchard-pinentry --self-test
+      [ "$(readlink ${pe}/bin/pinentry)" = orchard-pinentry ]
+      out_txt=$(XDG_RUNTIME_DIR=$TMPDIR ${pe}/bin/pinentry </dev/null)
+      [ "$out_txt" = fallback-ran ] || { echo "no fallback: $out_txt"; exit 1; }
+      touch $out
+    '';
+
   # Status icons are resolved from an icon theme at build time. Parity
   # hashes pin that Adwaita 51 gives the same files the shell used to vendor.
   icons-adwaita =

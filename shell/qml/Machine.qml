@@ -21,4 +21,6 @@ QtObject {
     readonly property var nebulaNetworks: []
     // Window classes that switch Caffeine on while one is open.
     readonly property var caffeineApps: []
+    // Run the polkit agent (administrator password sheet) in the shell.
+    readonly property bool polkitAgent: false
 }

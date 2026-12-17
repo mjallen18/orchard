@@ -5,6 +5,7 @@
   icons = import ./icons.nix { inherit lib; };
   mkShellConfig = import ./mkShellConfig.nix { inherit lib; };
   btAgent = import ./btAgent.nix;
+  pinentry = import ./pinentry.nix;
   lockCmd = import ./lockCmd.nix;
   screenshotCmd = import ./screenshotCmd.nix;
   themeCmd = import ./themeCmd.nix;

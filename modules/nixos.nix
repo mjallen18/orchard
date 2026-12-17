@@ -35,6 +35,7 @@ let
       users = loginUsers;
       inherit nebulaNetworks;
       caffeineApps = cfg.caffeine.apps;
+      polkitAgent = cfg.polkitAgent.enable;
     };
     icons = icons.resolveIcons {
       inherit pkgs;
@@ -189,6 +190,55 @@ in
         home-manager module turns off blueman-applet's own agent
         (AuthAgent) so the two don't race for that at login.
       '';
+    };
+
+    polkitAgent.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Make the shell the session's polkit agent: an app that needs an
+        administrator (the App Store installing, GNOME Disks, run0) asks in
+        an Orchard sheet. It runs the `polkit-1` PAM stack, so where that
+        tries Touch ID, a security key or a fingerprint first, the sheet
+        waits for it before asking for the password. Off: hyprpolkitagent
+        runs instead, as before.
+      '';
+    };
+
+    pinentry = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Show PIN and passphrase prompts (a YubiKey's PIN for gpg-agent or
+          yubikey-agent, an OpenPGP key's passphrase) as an Orchard dialog.
+          This makes orchard-pinentry the default
+          `programs.gnupg.agent.pinentryPackage` (yubikey-agent uses that
+          too) and, with the home-manager module, the default
+          `services.gpg-agent.pinentry.package`. Either one set explicitly
+          elsewhere wins. Outside the Orchard session (a TTY, another
+          desktop) the prompt goes to `pinentry.fallback` instead.
+        '';
+      };
+      fallback = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.pinentry-gnome3;
+        defaultText = lib.literalExpression "pkgs.pinentry-gnome3";
+        description = ''
+          The pinentry used when the Orchard shell isn't running.
+          pinentry-gnome3 itself falls back to a terminal prompt.
+        '';
+      };
+      package = lib.mkOption {
+        type = lib.types.package;
+        readOnly = true;
+        default = shellLib.pinentry {
+          inherit pkgs;
+          inherit (cfg.pinentry) fallback;
+        };
+        defaultText = lib.literalMD "orchard-pinentry, built with `pinentry.fallback`";
+        description = "The orchard-pinentry package (for other gpg-agent setups).";
+      };
     };
 
     localsearch.enable = lib.mkOption {
@@ -382,7 +432,9 @@ in
           '';
         };
 
-        systemd.user.services.hyprpolkitagent = {
+        # The shell is the polkit agent unless polkitAgent.enable is off;
+        # only one agent can register for the session.
+        systemd.user.services.hyprpolkitagent = lib.mkIf (!cfg.polkitAgent.enable) {
           description = "Hyprland polkit authentication agent";
           wantedBy = [ "graphical-session.target" ];
           partOf = [ "graphical-session.target" ];
@@ -451,6 +503,15 @@ in
           enable = serviceDefault true;
           nssmdns4 = serviceDefault true;
         };
+
+        # YubiKey PINs and key passphrases in an Orchard dialog. Weaker than
+        # an explicit setting, stronger than a desktop module's mkDefault
+        # (Plasma sets pinentry-qt that way), so neither conflicts.
+        programs.gnupg.agent.pinentryPackage = lib.mkIf cfg.pinentry.enable (
+          lib.mkOverride 900 cfg.pinentry.package
+        );
+        # pinentry-gnome3 (the fallback) asks gcr's prompter over D-Bus.
+        services.dbus.packages = lib.mkIf cfg.pinentry.enable [ pkgs.gcr_3 ];
 
         environment.systemPackages = [
           cfg.quickshellPackage
