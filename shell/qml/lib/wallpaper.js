@@ -101,6 +101,45 @@ function barTextDark(luminance) {
     return luminance > 0.6;
 }
 
+// How busy a w-pixel-wide RGBA strip is: the mean luminance step (0..1)
+// between each pixel and its right and lower neighbours. Fine texture such
+// as snowy treetops scores high even when the mean brightness is ordinary.
+// Returns -1 for an empty strip. Depends on the sampling width, so callers
+// measure at a fixed one (Tokens.wallpaperProbeWidth).
+function edgeContrast(rgba, w) {
+    var h = w > 0 ? Math.floor(rgba.length / 4 / w) : 0;
+    if (h === 0)
+        return -1;
+    function lum(i) {
+        return (0.2126 * rgba[i] + 0.7152 * rgba[i + 1] + 0.0722 * rgba[i + 2]) / 255;
+    }
+    var sum = 0;
+    var n = 0;
+    for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+            var i = (y * w + x) * 4;
+            var l = lum(i);
+            if (x + 1 < w) {
+                sum += Math.abs(lum(i + 4) - l);
+                n++;
+            }
+            if (y + 1 < h) {
+                sum += Math.abs(lum(i + w * 4) - l);
+                n++;
+            }
+        }
+    }
+    return n === 0 ? -1 : sum / n;
+}
+
+// Whether the clear bar needs a blurred backdrop to keep its text readable:
+// the wallpaper under it is too busy (edgeContrast at an 864 px wide sample).
+// Calibrated on Bing's 2026-12-17 snowy forest (0.060) against ordinary
+// photos (0.007..0.038). -1 (unmeasured) keeps the bar clear.
+function barNeedsBackdrop(edge) {
+    return edge > 0.045;
+}
+
 // The part of an iw x ih image that a PreserveAspectCrop fill of a w x h
 // window shows in its top `barH` rows: {x, y, w, h} in image pixels.
 function barStrip(iw, ih, w, h, barH) {

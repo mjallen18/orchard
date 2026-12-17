@@ -76,6 +76,22 @@ TestCase {
         verify(!W.barTextDark(0.6));
         verify(W.barTextDark(0.85));
     }
+    function test_edgeContrast() {
+        compare(W.edgeContrast([], 4), -1);
+        compare(W.edgeContrast([1, 2, 3, 255], 0), -1);
+        // Flat strip: no steps.
+        compare(W.edgeContrast([9, 9, 9, 255, 9, 9, 9, 255, 9, 9, 9, 255, 9, 9, 9, 255], 2), 0);
+        // 2x2 checkerboard of black and white: every step is a full one.
+        compare(W.edgeContrast([0, 0, 0, 255, 255, 255, 255, 255,
+                                255, 255, 255, 255, 0, 0, 0, 255], 2), 1);
+        // One row, black then white then white: steps 1 and 0.
+        compare(W.edgeContrast([0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255], 3), 0.5);
+    }
+    function test_barNeedsBackdrop() {
+        verify(!W.barNeedsBackdrop(-1));
+        verify(!W.barNeedsBackdrop(0.038));
+        verify(W.barNeedsBackdrop(0.06));
+    }
     function test_barStrip() {
         // A 16:9 image on the 1728x1117 panel: full height, sides cropped.
         var r = W.barStrip(3456, 1944, 1728, 1117, 37);

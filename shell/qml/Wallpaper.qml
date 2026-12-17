@@ -18,6 +18,9 @@ PanelWindow {
     // Brightness of the wallpaper strip under the bar; -1 until measured.
     property real barLuminance: -1
     readonly property bool barTextDark: W.barTextDark(barLuminance)
+    // How busy that strip is; -1 until measured. Busy: the bar gets a backdrop.
+    property real barTexture: -1
+    readonly property bool barBackdrop: W.barNeedsBackdrop(barTexture)
     // Same for the strip under the Dock (dots, divider go dark over it).
     property real dockLuminance: -1
     readonly property bool dockInkDark: W.barTextDark(dockLuminance)
@@ -128,13 +131,13 @@ PanelWindow {
     }
 
     // Draws the whole picture tiny (at its own aspect, taken from the decoded
-    // Image) and averages the rows the bar covers. It sits below the opaque
+    // Image) and averages the rows the bar covers (and how busy they are). It sits below the opaque
     // wallpaper image, so it is painted but never seen. Drawing the Image item
     // itself yields nothing, hence the URL.
     Canvas {
         id: probe
         z: -1
-        width: 192
+        width: Tokens.wallpaperProbeWidth
         height: picture.implicitWidth > 0 ? Math.max(1, Math.round(width * picture.implicitHeight / picture.implicitWidth)) : 1
         onImageLoaded: requestPaint()
         onPaint: {
@@ -144,14 +147,17 @@ PanelWindow {
             ctx.clearRect(0, 0, width, height);
             ctx.drawImage(root.imageUrl, 0, 0, width, height);
             const r = W.barStrip(width, height, root.width, root.height, Tokens.barHeight);
+            const rw = Math.max(1, Math.round(r.w));
             const data = ctx.getImageData(Math.floor(r.x), Math.floor(r.y),
-                                          Math.max(1, Math.round(r.w)), Math.max(1, Math.ceil(r.h))).data;
+                                          rw, Math.max(1, Math.ceil(r.h))).data;
             root.barLuminance = W.meanLuminance(data);
+            root.barTexture = W.edgeContrast(data, rw);
             const b = W.bottomStrip(width, height, root.width, root.height, Tokens.dockProbeHeight);
             const bdata = ctx.getImageData(Math.floor(b.x), Math.floor(b.y),
                                            Math.max(1, Math.round(b.w)), Math.max(1, Math.ceil(b.h))).data;
             root.dockLuminance = W.meanLuminance(bdata);
             console.info("wallpaper: bar strip luminance", root.barLuminance.toFixed(3),
+                         "texture", root.barTexture.toFixed(4),
                          "dock strip", root.dockLuminance.toFixed(3));
             // Free the full-size decode; the Image keeps its own copy.
             unloadImage(root.imageUrl);

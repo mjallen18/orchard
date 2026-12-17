@@ -528,6 +528,7 @@ ShellRoot {
                 recording: screenshotService.recording
                 onStopRecordingRequested: screenshotService.stopRecording()
                 textDark: wallpaper.barTextDark
+                backdrop: wallpaper.barBackdrop
                 notificationCentreOpen: nc.open
                 onPickerRequested: name => {
                     if (nc.open) {

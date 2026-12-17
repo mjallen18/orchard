@@ -31,6 +31,9 @@ PanelWindow {
     property bool textDark: false
     readonly property color fg: textDark ? Tokens.barTextDarkColor : Tokens.barTextLightColor
     readonly property color hover: textDark ? Tokens.barHoverDark : Tokens.barHoverLight
+    // The wallpaper under the bar is too busy for clear text: show a faint
+    // fill, blurred behind by the compositor.
+    property bool backdrop: false
     signal pickerRequested(string name)
     signal appleMenuRequested
     // An app is fullscreen on this screen, so the bar is behind it; while
@@ -72,7 +75,21 @@ PanelWindow {
         Tokens.barPaddingX, [logo.width, nameText.implicitWidth], Tokens.barLogoGap, bar.notchL)
     readonly property real nameX: Tokens.barPaddingX + logo.width + Tokens.barLogoGap
 
-    // No background: macOS 26's default bar is clear over the wallpaper.
+    // No background: macOS 26's default bar is clear over the wallpaper,
+    // except over a busy one (`backdrop`), where a faint fill brings the
+    // compositor blur in. Fully transparent pixels are never blurred.
+    Rectangle {
+        anchors.fill: parent
+        color: bar.textDark ? Tokens.barBackdropLight : Tokens.barBackdropDark
+        opacity: bar.backdrop ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 200
+            }
+        }
+    }
+
     Item {
         anchors.fill: parent
 

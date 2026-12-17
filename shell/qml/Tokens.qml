@@ -19,6 +19,9 @@ QtObject {
     // Wallpaper
     readonly property color wallpaperFallback: "#1c1c1e" // tune
     readonly property int wallpaperRefreshMs: 3 * 60 * 60 * 1000
+    // Width the wallpaper is sampled at for the bar and Dock strips. Fine
+    // enough to see texture (lib/wallpaper.js edgeContrast is tuned to it).
+    readonly property int wallpaperProbeWidth: 864
 
     // Typography.
     readonly property string fontFamily: "Inter"
@@ -80,6 +83,10 @@ QtObject {
     readonly property color barHoverLight: Qt.rgba(1, 1, 1, 0.22)
     readonly property color barTextDarkColor: Qt.rgba(0, 0, 0, 0.85)
     readonly property color barHoverDark: Qt.rgba(0, 0, 0, 0.12)
+    // Over a busy wallpaper the bar gets a faint fill, which the compositor
+    // blurs behind (the orchard-bar layer rule), tinted away from the text.
+    readonly property color barBackdropLight: Qt.rgba(1, 1, 1, 0.28) // tune; under dark text
+    readonly property color barBackdropDark: Qt.rgba(0, 0, 0, 0.18) // tune; under light text
     readonly property int menuMinWidth: 220
     // Tray menus grow with their longest label up to this width.
     readonly property int menuMaxWidth: 420
